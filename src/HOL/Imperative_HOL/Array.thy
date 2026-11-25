@@ -135,7 +135,7 @@ lemma update_swap_neqIndex:
 
 lemma get_alloc:
   "get (snd (alloc xs h)) (fst (alloc ys h)) = xs"
-  by (simp add: Let_def split_def alloc_def)
+  by (simp add: Let_def case_prod_unfold alloc_def)
 
 lemma length_alloc:
   "length (snd (alloc (xs :: 'a::heap list) h)) (fst (alloc (ys :: 'a list) h)) = List.length xs"
@@ -145,7 +145,7 @@ lemma set:
   "set (fst (alloc ls h))
      new_ls (snd (alloc ls h))
        = snd (alloc new_ls h)"
-  by (simp add: Let_def split_def alloc_def)
+  by (simp add: Let_def case_prod_unfold alloc_def)
 
 lemma present_update [simp]: 
   "present (update b i v h) = present h"

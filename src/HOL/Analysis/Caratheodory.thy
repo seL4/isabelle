@@ -376,7 +376,7 @@ proof (simp add: countably_subadditive_def, safe)
     from B have B_in_M: "\<And>i j. B i j \<in> M"
       by (rule range_subsetD)
     then have C: "range C \<subseteq> M"
-      by (auto simp add: C_def split_def)
+      by (auto simp add: C_def case_prod_unfold)
     have A_C: "(\<Union>i. A i) \<subseteq> (\<Union>i. C i)"
       using sbB by (auto simp add: C_def subset_eq) (metis prod.case prod_encode_inverse)
 

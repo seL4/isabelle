@@ -392,7 +392,7 @@ proof -
         by (auto simp add: eq sum.reindex [OF inj] intro!: sum.cong)
       then show ?thesis
         using \<gamma> [OF \<open>f \<in> F\<close> tag' fine'] integral_reflect
-        by (metis (mono_tags, lifting) Henstock_Kurzweil_Integration.integral_cong comp_apply split_def sum.cong)
+        by (metis (mono_tags, lifting) Henstock_Kurzweil_Integration.integral_cong comp_apply case_prod_unfold sum.cong)
     qed
   qed
    show ?thesis
@@ -1112,7 +1112,7 @@ next
           qed
           have "norm (\<Sum>(x,K) \<in> T'. ?CI K h x)
                 \<le> (\<Sum>(x,K) \<in> T'. norm (?CI K h x))"
-            by (simp add: norm_sum split_def)
+            by (simp add: norm_sum case_prod_unfold)
           also have "... < \<epsilon>/3"
             by (intro h_less3 T'_tagged fine' that)
           finally have "norm (\<Sum>(x,K) \<in> T'. ?CI K h x) < \<epsilon>/3" .
@@ -1158,7 +1158,7 @@ next
                 using \<open>B \<subseteq> T''\<close> fine'' by (blast intro: fine_subset)+
               have "norm (\<Sum>(x,K) \<in> T''. ?CI K h x - ?CI K f x)
                           \<le> (\<Sum>(x,K) \<in> T''. norm (?CI K h x - ?CI K f x))"
-                by (simp add: norm_sum split_def)
+                by (simp add: norm_sum case_prod_unfold)
               also have "... = (\<Sum>(x,K) \<in> A. norm (?CI K h x - ?CI K f x)) +
                                (\<Sum>(x,K) \<in> B. norm (?CI K h x - ?CI K f x))"
                 by (simp add: sum.union_disjoint T''_eq disj \<open>finite A\<close> \<open>finite B\<close>)

@@ -1699,7 +1699,7 @@ inductive rel_filter :: "('a \<Rightarrow> 'b \<Rightarrow> bool) \<Rightarrow> 
 lemma rel_filter_eq [relator_eq]: "rel_filter (=) = (=)"
 proof(intro ext iffI)+
   show "F = G" if "rel_filter (=) F G" for F G using that
-    by cases(clarsimp simp add: filter_eq_iff eventually_map_filter_on split_def cong: rev_conj_cong)
+    by cases(clarsimp simp add: filter_eq_iff eventually_map_filter_on case_prod_unfold cong: rev_conj_cong)
   show "rel_filter (=) F G" if "F = G" for F G unfolding \<open>F = G\<close>
   proof
     let ?Z = "map_filter_on UNIV (\<lambda>x. (x, x)) G"
@@ -1717,7 +1717,7 @@ proof(clarify elim!: rel_filter.cases)
   proof
     let ?Z = "map_filter_on {(x, y). A x y} id Z"
     show "\<forall>\<^sub>F (x, y) in ?Z. B x y" using le that
-      by(simp add: eventually_map_filter_on le_fun_def split_def conj_commute cong: conj_cong)
+      by(simp add: eventually_map_filter_on le_fun_def case_prod_unfold conj_commute cong: conj_cong)
     have [simp]: "{(x, y). A x y} \<subseteq> {(x, y). B x y}" using le by auto
     show "map_filter_on {(x, y). B x y} fst ?Z = ?X" "map_filter_on {(x, y). B x y} snd ?Z = ?Y"
       using le that by(simp_all add: le_fun_def map_filter_on_comp)
@@ -1752,19 +1752,19 @@ proof(safe intro!: ext elim!: rel_filter.cases)
     proof
       let ?Z = "map_filter_on ?AB (\<lambda>(x, y). (x, SOME z. A x z \<and> B z y)) Z"
       show "\<forall>\<^sub>F (x, y) in ?Z. A x y" using that
-        by(auto simp add: eventually_map_filter_on split_def elim!: eventually_mono intro: someI2)
+        by(auto simp add: eventually_map_filter_on case_prod_unfold elim!: eventually_mono intro: someI2)
       have [simp]: "(\<lambda>p. (fst p, SOME z. A (fst p) z \<and> B z (snd p))) ` {p. (A OO B) (fst p) (snd p)} \<subseteq> {p. A (fst p) (snd p)}" by(auto intro: someI2)
       show "map_filter_on {(x, y). A x y} fst ?Z = ?F" "map_filter_on {(x, y). A x y} snd ?Z = ?G"
-        using that by(simp_all add: map_filter_on_comp split_def o_def)
+        using that by(simp_all add: map_filter_on_comp case_prod_unfold o_def)
     qed
     show "rel_filter B ?G ?H"
     proof
       let ?Z = "map_filter_on ?AB (\<lambda>(x, y). (SOME z. A x z \<and> B z y, y)) Z"
       show "\<forall>\<^sub>F (x, y) in ?Z. B x y" using that
-        by(auto simp add: eventually_map_filter_on split_def elim!: eventually_mono intro: someI2)
+        by(auto simp add: eventually_map_filter_on case_prod_unfold elim!: eventually_mono intro: someI2)
       have [simp]: "(\<lambda>p. (SOME z. A (fst p) z \<and> B z (snd p), snd p)) ` {p. (A OO B) (fst p) (snd p)} \<subseteq> {p. B (fst p) (snd p)}" by(auto intro: someI2)
       show "map_filter_on {(x, y). B x y} fst ?Z = ?G" "map_filter_on {(x, y). B x y} snd ?Z = ?H"
-        using that by(simp_all add: map_filter_on_comp split_def o_def)
+        using that by(simp_all add: map_filter_on_comp case_prod_unfold o_def)
     qed
   qed
 
@@ -1783,7 +1783,7 @@ proof(safe intro!: ext elim!: rel_filter.cases)
       by(auto simp add: P'_def Q'_def)
     moreover
     from P Q F G have P': "eventually ?P F" and Q': "eventually ?Q G" 
-      by(simp_all add: eventually_conj_iff split_def)
+      by(simp_all add: eventually_conj_iff case_prod_unfold)
     from P' F have "\<forall>\<^sub>F y in ?Y1. \<exists>x. P (x, y) \<and> A x y"
       by(auto simp add: eventually_map_filter_on elim!: eventually_mono)
     from this[folded eq] obtain Q'' where Q'': "eventually Q'' G"
@@ -1823,32 +1823,32 @@ proof(safe intro!: ext elim!: rel_filter.cases)
     have "?Y (\<lambda>(x, z). P x \<and> (A OO B) x z) \<longleftrightarrow> (\<forall>\<^sub>F (x, y) in F. P x \<and> A x y)" (is "?lhs = ?rhs") for P
     proof
       show ?lhs if ?rhs using G F that
-        by(auto 4 3 intro: exI[where x="\<lambda>_. True"] simp add: eventually_map_filter_on split_def)
+        by(auto 4 3 intro: exI[where x="\<lambda>_. True"] simp add: eventually_map_filter_on case_prod_unfold)
       assume ?lhs
       then obtain X Z where "\<forall>\<^sub>F (x, y) in F. X x \<and> A x y"
         and "\<forall>\<^sub>F (x, y) in G. Z y \<and> B x y"
         and "(\<lambda>(x, z). X x \<and> Z z \<and> (A OO B) x z) \<le> (\<lambda>(x, z). P x \<and> (A OO B) x z)"
-        using F G by(auto simp add: eventually_map_filter_on split_def)
+        using F G by(auto simp add: eventually_map_filter_on case_prod_unfold)
       from step[OF this(1, 2)] this(3)
       show ?rhs by(clarsimp elim!: eventually_rev_mp simp add: le_fun_def)(fastforce intro: always_eventually)
     qed
     then show "map_filter_on ?AB fst Y = ?X"
-      by(simp add: filter_eq_iff YY eventually_map_filter_on)(simp add: eventually_Y eventually_map_filter_on F G; simp add: split_def)
+      by(simp add: filter_eq_iff YY eventually_map_filter_on)(simp add: eventually_Y eventually_map_filter_on F G; simp add: case_prod_unfold)
 
     have "?Y (\<lambda>(x, z). P z \<and> (A OO B) x z) \<longleftrightarrow> (\<forall>\<^sub>F (x, y) in G. P y \<and> B x y)" (is "?lhs = ?rhs") for P
     proof
       show ?lhs if ?rhs using G F that
-        by(auto 4 3 intro: exI[where x="\<lambda>_. True"] simp add: eventually_map_filter_on split_def)
+        by(auto 4 3 intro: exI[where x="\<lambda>_. True"] simp add: eventually_map_filter_on case_prod_unfold)
       assume ?lhs
       then obtain X Z where "\<forall>\<^sub>F (x, y) in F. X x \<and> A x y"
         and "\<forall>\<^sub>F (x, y) in G. Z y \<and> B x y"
         and "(\<lambda>(x, z). X x \<and> Z z \<and> (A OO B) x z) \<le> (\<lambda>(x, z). P z \<and> (A OO B) x z)"
-        using F G by(auto simp add: eventually_map_filter_on split_def)
+        using F G by(auto simp add: eventually_map_filter_on case_prod_unfold)
       from step[OF this(1, 2)] this(3)
       show ?rhs by(clarsimp elim!: eventually_rev_mp simp add: le_fun_def)(fastforce intro: always_eventually)
     qed
     then show "map_filter_on ?AB snd Y = ?Z"
-      by(simp add: filter_eq_iff YY eventually_map_filter_on)(simp add: eventually_Y eventually_map_filter_on F G; simp add: split_def)
+      by(simp add: filter_eq_iff YY eventually_map_filter_on)(simp add: eventually_Y eventually_map_filter_on F G; simp add: case_prod_unfold)
   qed
 qed
 
@@ -1861,11 +1861,11 @@ proof(intro rel_funI; erule rel_filter.cases; hypsubst)
   proof
     let ?Z = "map_filter_on {(x, y). A x y} (map_prod f g) Z"
     show "\<forall>\<^sub>F (x, y) in ?Z. B x y" using fg Z
-      by(auto simp add: eventually_map_filter_on split_def elim!: eventually_mono rel_funD)
+      by(auto simp add: eventually_map_filter_on case_prod_unfold elim!: eventually_mono rel_funD)
     have [simp]: "map_prod f g ` {p. A (fst p) (snd p)} \<subseteq> {p. B (fst p) (snd p)}"
       using fg by(auto dest: rel_funD)
     show "map_filter_on {(x, y). B x y} fst ?Z = ?F" "map_filter_on {(x, y). B x y} snd ?Z = ?G"
-      using Z by(auto simp add: map_filter_on_comp split_def)
+      using Z by(auto simp add: map_filter_on_comp case_prod_unfold)
   qed
   thus "rel_filter B (filtermap f (map_filter_on {(x, y). A x y} fst Z)) (filtermap g (map_filter_on {(x, y). A x y} snd Z))"
     using Z by(simp add: map_filter_on_UNIV[symmetric] map_filter_on_comp)

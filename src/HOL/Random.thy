@@ -56,7 +56,7 @@ definition range :: "natural \<Rightarrow> seed \<Rightarrow> natural \<times> s
 
 lemma range:
   "k > 0 \<Longrightarrow> fst (range k s) < k"
-  by (simp add: range_def split_def less_natural_def del: log.simps iterate.simps)
+  by (simp add: range_def case_prod_unfold less_natural_def del: log.simps iterate.simps)
 
 definition select :: "'a list \<Rightarrow> seed \<Rightarrow> 'a \<times> seed" where
   "select xs = range (natural_of_nat (length xs))
@@ -108,7 +108,7 @@ proof -
     have "fst (range (sum_list (map fst xs)) s) < sum_list (map fst xs)" .
   with pick_member
     have "pick xs (fst (range (sum_list (map fst xs)) s)) \<in> set (map snd xs)" .
-  then show ?thesis by (simp add: select_weight_def scomp_def split_def) 
+  then show ?thesis by (simp add: select_weight_def scomp_def case_prod_unfold) 
 qed
 
 lemma select_weight_cons_zero:
@@ -132,7 +132,7 @@ proof -
   moreover have "sum_list (map fst (map (Pair 1) xs)) = natural_of_nat (length xs)"
     by (induct xs) simp_all
   ultimately show ?thesis
-    by (auto simp add: select_weight_def select_def scomp_def split_def
+    by (auto simp add: select_weight_def select_def scomp_def case_prod_unfold
       fun_eq_iff pick_same [symmetric] less_natural_def)
 qed
 

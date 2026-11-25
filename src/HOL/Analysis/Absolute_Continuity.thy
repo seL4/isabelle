@@ -1327,7 +1327,7 @@ proof (cases \<open>a<b\<close>)
           \<comment> \<open>Rewrite goal using * and combine sums\<close>
           have \<open>norm ((\<Sum>(x,k)\<in>\<D>. content k *\<^sub>R g x) - (f b - f a))
               = norm (\<Sum>(x,k)\<in>\<D>. content k *\<^sub>R g x - (f (Sup k) - f (Inf k)))\<close>
-            by (smt (verit) "*" split_def sum.cong sum_subtractf)
+            by (smt (verit) "*" case_prod_unfold sum.cong sum_subtractf)
           \<comment> \<open>Split into @{term S} and non-@{term S} parts\<close>
           also have \<open>\<dots> = norm ((\<Sum>(x,k)\<in>\<D>S. content k *\<^sub>R g x - (f (Sup k) - f (Inf k)))
                             + (\<Sum>(x,k)\<in>\<D>N. content k *\<^sub>R g x - (f (Sup k) - f (Inf k))))\<close>
@@ -1344,7 +1344,7 @@ proof (cases \<open>a<b\<close>)
               by (simp add: g_def split: prod.splits)
           qed
           also have \<open>\<dots> = - (\<Sum>(x,k)\<in>\<D>S. f (Sup k) - f (Inf k))\<close>
-            by (simp add: split_def sum_subtractf)
+            by (simp add: case_prod_unfold sum_subtractf)
           also have \<open>norm (- (\<Sum>(x,k)\<in>\<D>S. f (Sup k) - f (Inf k))
                          + (\<Sum>(x,k)\<in>\<D>N. content k *\<^sub>R g x - (f (Sup k) - f (Inf k))))
                    \<le> norm (\<Sum>(x,k)\<in>\<D>S. f (Sup k) - f (Inf k))
@@ -5206,7 +5206,7 @@ proof -
         using tagged_partial_division_ofD(4)[OF td_partial]
         by simp
       also have "\<dots> \<le> (\<Sum>(x,k)\<in>p. norm (integral k f') + norm (content k *\<^sub>R f' x - integral k f'))"
-        by (smt (verit) norm_triangle_ineq2 split_def sum_mono)
+        by (smt (verit) norm_triangle_ineq2 case_prod_unfold sum_mono)
       also have "\<dots> = (\<Sum>(x,k)\<in>p. norm (integral k f')) + (\<Sum>(x,k)\<in>p. norm (content k *\<^sub>R f' x - integral k f'))"
         by (simp add: sum.distrib case_prod_unfold)
       finally show ?thesis .

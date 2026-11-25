@@ -3982,7 +3982,7 @@ lemma open_diagonal_complement:
   "open {(x,y) |x y. x \<noteq> (y::('a::t2_space))}"
 proof -
   have "open {(x, y). x \<noteq> (y::'a)}"
-    unfolding split_def by (intro open_Collect_neq continuous_intros)
+    unfolding case_prod_unfold by (intro open_Collect_neq continuous_intros)
   also have "{(x, y). x \<noteq> (y::'a)} = {(x, y) |x y. x \<noteq> (y::'a)}"
     by auto
   finally show ?thesis .
@@ -3999,7 +3999,7 @@ lemma open_superdiagonal:
   "open {(x,y) | x y. x > (y::'a::{linorder_topology})}"
 proof -
   have "open {(x, y). x > (y::'a)}"
-    unfolding split_def by (intro open_Collect_less continuous_intros)
+    unfolding case_prod_unfold by (intro open_Collect_less continuous_intros)
   also have "{(x, y). x > (y::'a)} = {(x, y) |x y. x > (y::'a)}"
     by auto
   finally show ?thesis .
@@ -4016,7 +4016,7 @@ lemma open_subdiagonal:
   "open {(x,y) | x y. x < (y::'a::{linorder_topology})}"
 proof -
   have "open {(x, y). x < (y::'a)}"
-    unfolding split_def by (intro open_Collect_less continuous_intros)
+    unfolding case_prod_unfold by (intro open_Collect_less continuous_intros)
   also have "{(x, y). x < (y::'a)} = {(x, y) |x y. x < (y::'a)}"
     by auto
   finally show ?thesis .

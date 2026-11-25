@@ -296,7 +296,7 @@ fun define_map_functions
         val bottom_rules =
           @{thms fst_strict snd_strict deflation_bottom simp_thms}
         val tuple_rules =
-          @{thms split_def fst_conv snd_conv}
+          @{thms case_prod_unfold fst_conv snd_conv}
         val deflation_rules =
           @{thms conjI deflation_ID}
           @ deflation_abs_rep_thms
@@ -607,7 +607,7 @@ fun gen_domain_isomorphism
         val bottom_rules =
           @{thms fst_strict snd_strict isodefl_bottom simp_thms}
         val tuple_rules =
-          @{thms split_def fst_conv snd_conv}
+          @{thms case_prod_unfold fst_conv snd_conv}
         val map_ID_thms = Domain_Take_Proofs.get_map_ID_thms thy
         val map_ID_simps = map (fn th => th RS sym) map_ID_thms
         val isodefl_rules =
@@ -683,7 +683,7 @@ fun gen_domain_isomorphism
         val map_ID_thms = Domain_Take_Proofs.get_map_ID_thms thy
         val start_rules =
             @{thms lub_Pair [symmetric] ch2ch_Pair} @ chain_take_thms
-            @ @{thms prod.collapse split_def}
+            @ @{thms prod.collapse case_prod_unfold}
             @ map_apply_thms @ map_ID_thms
         val rules0 =
             @{thms iterate_0 Pair_strict} @ take_0_thms

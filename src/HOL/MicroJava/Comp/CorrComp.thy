@@ -545,7 +545,7 @@ lemma progression_lvar_init [rule_format (no_asm)]:
 
   apply (simp only: wf_java_mdecl_def)
   apply (subgoal_tac "(\<forall>y\<in>set pns. y \<notin> set (map fst lvars))")
-   apply (simp add: init_vars_def locvars_xstate_def locvars_locals_def galldefs unique_def split_def map_of_map_as_map_upd del: map_map)
+   apply (simp add: init_vars_def locvars_xstate_def locvars_locals_def galldefs unique_def case_prod_unfold map_of_map_as_map_upd del: map_map)
    apply (intro strip)
    apply (simp (no_asm_simp) only: append_Cons [symmetric])
    apply (rule progression_lvar_init_aux)

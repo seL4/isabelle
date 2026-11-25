@@ -1568,7 +1568,7 @@ next
   then have e: "e \<ge> 0"
     by (meson ex_in_conv assms(2) norm_ge_zero order_trans)
   have sum_le: "sum (content \<circ> snd) p \<le> content (cbox a b)"
-    unfolding additive_content_tagged_division[OF p, symmetric] split_def
+    unfolding additive_content_tagged_division[OF p, symmetric] case_prod_unfold
     by (auto intro: eq_refl)
   have con: "\<And>xk. xk \<in> p \<Longrightarrow> 0 \<le> content (snd xk)"
     using tagged_division_ofD(4) [OF p] content_pos_le
@@ -1583,7 +1583,7 @@ next
       unfolding sum_distrib_right[symmetric]
       using con sum_le by (auto simp: mult.commute intro: mult_left_mono [OF _ e])
     ultimately show ?thesis
-      unfolding split_def norm_scaleR
+      unfolding case_prod_unfold norm_scaleR
       by (metis (no_types, lifting) mult_left_mono[OF _ abs_ge_zero]   order_trans[OF sum_mono])
   qed
   finally show ?thesis .
@@ -1595,7 +1595,7 @@ lemma rsum_diff_bound:
   shows "norm (sum (\<lambda>(x,k). content k *\<^sub>R f x) p - sum (\<lambda>(x,k). content k *\<^sub>R g x) p) \<le>
          e * content (cbox a b)"
   using order_trans[OF _ rsum_bound[OF assms]]
-  by (simp add: split_def scaleR_diff_right sum_subtractf eq_refl)
+  by (simp add: case_prod_unfold scaleR_diff_right sum_subtractf eq_refl)
 
 lemma has_integral_bound:
   fixes f :: "'a::euclidean_space \<Rightarrow> 'b::real_normed_vector"
@@ -1642,7 +1642,7 @@ have "\<And>a b. (a, b) \<in> p \<Longrightarrow> content b *\<^sub>R f a \<bull
   by (metis assms(2) inner_commute inner_scaleR_right mult_left_mono
       measure_nonneg p tag_in_interval)
   then show ?thesis
-    by (simp add: inner_sum_left split_def sum_mono)
+    by (simp add: inner_sum_left case_prod_unfold sum_mono)
 qed
 
 lemma has_integral_component_le:
@@ -2179,7 +2179,7 @@ proof clarify
                       \<And>y. y\<in>\<D> \<Longrightarrow> \<exists>x. (x,y) \<in> T \<and> f(y) \<le> g(x,y)\<rbrakk> \<Longrightarrow> sum f \<D> \<le> sum g T" for f g T
         by (rule sum_le_included[of \<D> T g snd f]; force)
       have "norm (\<Sum>(x,K) \<in> \<D>. content K *\<^sub>R f x) \<le> (\<Sum>(x,K) \<in> \<D>. norm (content K *\<^sub>R f x))"
-        unfolding split_def by (rule norm_sum)
+        unfolding case_prod_unfold by (rule norm_sum)
       also have "\<dots> \<le> (\<Sum>(i, j) \<in> Sigma {..N + 1} q.
                           (real i + 1) * (case j of (x, K) \<Rightarrow> content K *\<^sub>R indicator S x))"
       proof (rule sum_le_inc, safe)
@@ -2714,7 +2714,7 @@ proof safe
         using \<open>u \<le> v\<close> by (simp add: k)
     qed
     with \<open>a \<le> b\<close> show "norm ((\<Sum>(x, K)\<in>p. content K *\<^sub>R f' x) - (f b - f a)) \<le> e * content (cbox a b)"
-      by (auto simp: ba split_def sum_subtractf [symmetric] sum_distrib_left)
+      by (auto simp: ba case_prod_unfold sum_subtractf [symmetric] sum_distrib_left)
   qed
 qed
 
@@ -3380,7 +3380,7 @@ proof (cases "cbox a b = {}")
         using r by (auto intro!: * sum.cong simp: bij_betw_def dest!: p(4))
       finally
       have "(\<Sum>(x, K)\<in>(\<lambda>(x,K). (g x, g ` K)) ` p. content K *\<^sub>R f x) - i = r *\<^sub>R (\<Sum>(x,K)\<in>p. content K *\<^sub>R f (g x)) - i" 
-        by (simp add: scaleR_right.sum split_def)
+        by (simp add: scaleR_right.sum case_prod_unfold)
       also have "\<dots> = r *\<^sub>R ((\<Sum>(x,K)\<in>p. content K *\<^sub>R f (g x)) - (1 / r) *\<^sub>R i)" 
         using \<open>0 < r\<close> by (auto simp: scaleR_diff_right)
       finally show "norm ((\<Sum>(x,K)\<in>p. content K *\<^sub>R f (g x)) - (1 / r) *\<^sub>R i) < e"
@@ -3860,7 +3860,7 @@ lemma integral_reflect_real[simp]: "integral {-b .. -a} (\<lambda>x. f (-x)) = i
 subsection \<open>Stronger form of FCT; quite a tedious proof\<close>
 
 lemma split_minus[simp]: "(\<lambda>(x, k). f x k) x - (\<lambda>(x, k). g x k) x = (\<lambda>(x, k). f x k - g x k) x"
-  by (simp add: split_def)
+  by (simp add: case_prod_unfold)
 
 theorem fundamental_theorem_of_calculus_interior:
   fixes f :: "real \<Rightarrow> 'a::real_normed_vector"
@@ -5703,7 +5703,7 @@ proof (rule field_le_epsilon)
     by (auto simp: algebra_simps)
 
   have "?lhs =  norm (?SUM p - (\<Sum>(x, k)\<in>p. integral k f))"
-    unfolding split_def sum_subtractf ..
+    unfolding case_prod_unfold sum_subtractf ..
   also have "\<dots> \<le> e + k"
   proof (rule norm_le[OF less_e])
     have lessk: "k * real (card r) / (1 + real (card r)) < k"
@@ -5726,7 +5726,7 @@ proof (rule field_le_epsilon)
     qed
     then have "(\<Sum>(x, K)\<in>p. integral K f) = (\<Sum>K\<in>snd ` p. integral K f)"
       apply (subst sum.reindex_nontrivial [OF \<open>finite p\<close>])
-      unfolding split_paired_all split_def by auto
+      unfolding split_paired_all case_prod_unfold by auto
     then show "(\<Sum>(x, k)\<in>p. integral k f) + (\<Sum>k\<in>r. integral k f) = integral (cbox a b) f"
       unfolding integral_combine_division_topdown[OF intf qdiv] r_def
       by (metis add.commute q q'(1) sum.subset_diff)
@@ -5746,14 +5746,14 @@ proof -
   have "finite p"
     using tag tagged_partial_division_ofD by blast
   then show ?thesis
-    unfolding split_def
+    unfolding case_prod_unfold
   proof (rule sum_norm_allsubsets_bound)
     fix Q
     assume Q: "Q \<subseteq> p"
     then have fine: "d fine Q"
       by (simp add: \<open>d fine p\<close> fine_subset)
     show "norm (\<Sum>x\<in>Q. content (snd x) *\<^sub>R f (fst x) - integral (snd x) f) \<le> e"
-      apply (rule Henstock_lemma_part1[OF fed less_e, unfolded split_def])
+      apply (rule Henstock_lemma_part1[OF fed less_e, unfolded case_prod_unfold])
       using Q tag tagged_partial_division_subset by (force simp: fine)+
   qed
 qed
@@ -5897,7 +5897,7 @@ next
             by (simp add: algebra_simps)
         qed
         also have "\<dots> = (e/(4 * content (cbox a b))) * (\<Sum>(x, k)\<in>\<D>. content k)"
-          by (simp add: sum_distrib_left sum_divide_distrib split_def mult.commute)
+          by (simp add: sum_distrib_left sum_divide_distrib case_prod_unfold mult.commute)
         also have "\<dots> \<le> e/4"
           by (metis False additive_content_tagged_division [OF ptag] nonzero_mult_divide_mult_cancel_right order_refl times_divide_eq_left)
         finally show "\<bar>(\<Sum>(x,K)\<in>\<D>. content K *\<^sub>R g x) - (\<Sum>(x,K)\<in>\<D>. content K *\<^sub>R f (m x) x)\<bar> \<le> e/4" .
@@ -5905,7 +5905,7 @@ next
       next
         have "norm ((\<Sum>(x,K)\<in>\<D>. content K *\<^sub>R f (m x) x) - (\<Sum>(x,K)\<in>\<D>. integral K (f (m x))))
               \<le> norm (\<Sum>j = 0..s. \<Sum>(x,K)\<in>{xk \<in> \<D>. m (fst xk) = j}. content K *\<^sub>R f (m x) x - integral K (f (m x)))"
-          using s by (subst sum.group) (auto simp: sum_subtractf split_def p')
+          using s by (subst sum.group) (auto simp: sum_subtractf case_prod_unfold p')
         also have "\<dots> < e/2"
         proof -
           have "norm (\<Sum>j = 0..s. \<Sum>(x, k)\<in>{xk \<in> \<D>. m (fst xk) = j}. content k *\<^sub>R f (m x) x - integral k (f (m x)))
@@ -6237,7 +6237,7 @@ proof -
           by simp
       qed
       then show "norm (\<Sum>(x, k)\<in>\<D>. content k *\<^sub>R f x) \<le> (\<Sum>(x, k)\<in>\<D>. content k *\<^sub>R g x)"
-        by (simp add: sum_norm_le split_def)
+        by (simp add: sum_norm_le case_prod_unfold)
       show "norm ((\<Sum>(x, k)\<in>\<D>. content k *\<^sub>R f x) - integral (cbox a b) f) < e/2"
         using \<open>\<gamma> fine \<D>\<close> \<gamma> p(1) by simp
       show "\<bar>(\<Sum>(x, k)\<in>\<D>. content k *\<^sub>R g x) - integral (cbox a b) g\<bar> < e/2"

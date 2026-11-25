@@ -59,7 +59,7 @@ where
 
 lemma yield_Seq [simp, code]:
   "yield (Lazy_Sequence f) = f ()"
-  by (cases "f ()") (simp_all add: yield_def split_def)
+  by (cases "f ()") (simp_all add: yield_def case_prod_unfold)
 
 lemma case_yield_eq [simp]: "case_option g h (yield xq) =
   case_list g (\<lambda>x. curry h x \<circ> lazy_sequence_of_list) (list_of_lazy_sequence xq)"

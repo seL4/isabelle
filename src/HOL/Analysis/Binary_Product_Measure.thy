@@ -1124,7 +1124,7 @@ proof -
     by(rule nn_integral_fst_count_space)
   also have "\<dots> = \<integral>\<^sup>+ xy. f xy \<partial>count_space ((\<lambda>(x, y). (y, x)) ` UNIV)"
     by(subst nn_integral_bij_count_space[OF inj_on_imp_bij_betw, symmetric])
-      (simp_all add: inj_on_def split_def)
+      (simp_all add: inj_on_def case_prod_unfold)
   also have "\<dots> = ?rhs" by(rule nn_integral_count_space_eq) auto
   finally show ?thesis .
 qed

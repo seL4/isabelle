@@ -600,16 +600,16 @@ next
       also have "\<dots> = \<bar>(\<Sum>(u, x, v)\<leftarrow>D. f v - f u) - rsum D f'\<bar>"
         by (rule abs_minus_commute)
       also have "\<dots> = \<bar>\<Sum>(u, x, v)\<leftarrow>D. (f v - f u) - f' x * (v - u)\<bar>"
-        by (simp only: rsum_def sum_list_subtractf split_def)
+        by (simp only: rsum_def sum_list_subtractf case_prod_unfold)
       also have "\<dots> \<le> (\<Sum>(u, x, v)\<leftarrow>D. \<bar>(f v - f u) - f' x * (v - u)\<bar>)"
-        by (rule ord_le_eq_trans [OF sum_list_abs], simp add: o_def split_def)
+        by (rule ord_le_eq_trans [OF sum_list_abs], simp add: o_def case_prod_unfold)
       also have "\<dots> \<le> (\<Sum>(u, x, v)\<leftarrow>D. (e / (b - a)) * (v - u))"
         apply (rule sum_list_mono, clarify, rename_tac u x v)
         using D apply (simp add: \<delta> mem_fine mem_fine2 mem_fine3)
         done
       also have "\<dots> = e"
         using fine_sum_list_eq_diff [OF D, where f="\<lambda>x. x"]
-        unfolding split_def sum_list_const_mult
+        unfolding case_prod_unfold sum_list_const_mult
         using \<open>a < b\<close> by simp
       finally show "\<bar>rsum D f' - (f b - f a)\<bar> \<le> e" .
     qed

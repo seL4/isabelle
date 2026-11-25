@@ -298,7 +298,7 @@ qed
 lemma compare_prod_lex_apply:
   \<open>compare (prod_lex cmp1 cmp2) p q =
     (case compare (key fst cmp1) p q of Less \<Rightarrow> Less | Equiv \<Rightarrow> compare (key snd cmp2) p q | Greater \<Rightarrow> Greater)\<close>
-  by transfer (simp add: split_def)
+  by transfer (simp add: case_prod_unfold)
 
 
 subsection \<open>Direct implementations for linear orders on selected types\<close>

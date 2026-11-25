@@ -1042,7 +1042,7 @@ next
     using rs
     by (auto simp add: t)
   ultimately show ?thesis
-    by (simp add: divmod_def prod_eq_iff split_def Let_def
+    by (simp add: divmod_def prod_eq_iff case_prod_unfold Let_def
         not_less mod_eq_0_iff_dvd Rings.mod_eq_0_iff_dvd False not_le *)
     (simp add: flip: of_nat_numeral of_nat_mult add.commute [of 1] of_nat_div of_nat_mod of_nat_Suc of_nat_diff)
 qed
@@ -1198,7 +1198,7 @@ proof -
   have "int (fst (divmod m n)) = fst (divmod m n)"
     by (simp only: fst_divmod divide_int_def) auto
   then show ?thesis
-    by (auto simp add: split_def Let_def adjust_div_def divides_aux_def divide_int_def)
+    by (auto simp add: case_prod_unfold Let_def adjust_div_def divides_aux_def divide_int_def)
 qed
 
 lemma minus_numeral_mod_numeral [simp]:
@@ -1222,7 +1222,7 @@ proof -
   have "int (fst (divmod m n)) = fst (divmod m n)"
     by (simp only: fst_divmod divide_int_def) auto
   then show ?thesis
-    by (auto simp add: split_def Let_def adjust_div_def divides_aux_def divide_int_def)
+    by (auto simp add: case_prod_unfold Let_def adjust_div_def divides_aux_def divide_int_def)
 qed
 
 lemma numeral_mod_minus_numeral [simp]:

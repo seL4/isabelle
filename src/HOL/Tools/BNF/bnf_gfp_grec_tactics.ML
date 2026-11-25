@@ -239,7 +239,7 @@ fun mk_eval_core_k_as_ssig_tac ctxt pre_map_comp dead_pre_map_id sig_map_comp ss
     Lam_natural_pointful Lam_Inr flat_VLeaf eval_core_simps =
   HEADGOAL (asm_simp_tac (ss_only_silent (dead_pre_map_id :: flat_VLeaf :: (Lam_Inr RS sym) ::
     o_apply :: id_apply :: @{thm id_def[symmetric]} ::
-    unfold_thms ctxt @{thms map_prod_def split_def} Lam_natural_pointful :: ssig_maps @
+    unfold_thms ctxt @{thms map_prod_def case_prod_unfold} Lam_natural_pointful :: ssig_maps @
     eval_core_simps @ map (unfold_thms ctxt [o_def]) [pre_map_comp, sig_map_comp]) ctxt));
 
 fun mk_eval_embL_tac ctxt dead_pre_map_comp0 dtor_unfold_unique embL_pointful_natural eval_core_embL

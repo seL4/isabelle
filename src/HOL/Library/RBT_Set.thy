@@ -59,7 +59,7 @@ definition fold_keys :: "('a :: linorder \<Rightarrow> 'b \<Rightarrow> 'b) \<Ri
 
 lemma fold_keys_def_alt:
   "fold_keys f t s = List.fold f (RBT.keys t) s"
-by (auto simp: fold_map o_def split_def fold_def_alt keys_def_alt fold_keys_def)
+by (auto simp: fold_map o_def case_prod_unfold fold_def_alt keys_def_alt fold_keys_def)
 
 lemma finite_fold_fold_keys:
   assumes "comp_fun_commute f"

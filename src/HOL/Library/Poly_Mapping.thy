@@ -518,7 +518,7 @@ proof
         by (simp add: prod_fun_unfold_prod)
       also have "\<dots> = (\<Sum>(ab, c). (\<Sum>(a, b). f a * g b * h c when k = ab + c when ab = a + b))"
         using fin_fg
-        apply (simp add: Sum_any_left_distrib split_def flip: Sum_any_when_independent)
+        apply (simp add: Sum_any_left_distrib case_prod_unfold flip: Sum_any_when_independent)
         apply (simp add: when_when when_mult mult_when conj_commute)
         done
       also have "\<dots> = (\<Sum>(ab, c, a, b). f a * g b * h c when k = ab + c when ab = a + b)"
@@ -526,23 +526,23 @@ proof
         apply (auto simp: finite_cartesian_product_iff fin_fg fin_fg' fin_h dest: mult_not_zero)
         done
       also have "\<dots> = (\<Sum>(ab, c, a, b). f a * g b * h c when k = a + b + c when ab = a + b)"
-        by (rule Sum_any.cong) (simp add: split_def when_def)
+        by (rule Sum_any.cong) (simp add: case_prod_unfold when_def)
       also have "\<dots> = (\<Sum>(ab, cab). (case cab of (c, a, b) \<Rightarrow> f a * g b * h c when k = a + b + c)
         when ab = (case cab of (c, a, b) \<Rightarrow> a + b))"
-        by (simp add: split_def)
+        by (simp add: case_prod_unfold)
       also have "\<dots> = (\<Sum>(c, a, b). f a * g b * h c when k = a + b + c)"
         by (simp add: Sum_any_when_dependent_prod_left)
       also have "\<dots> = (\<Sum>(bc, cab). (case cab of (c, a, b) \<Rightarrow> f a * g b * h c when k = a + b + c)
         when bc = (case cab of (c, a, b) \<Rightarrow> b + c))"
         by (simp add: Sum_any_when_dependent_prod_left)
       also have "\<dots> = (\<Sum>(bc, c, a, b). f a * g b * h c when k = a + b + c when bc = b + c)"
-        by (simp add: split_def)
+        by (simp add: case_prod_unfold)
       also have "\<dots> = (\<Sum>(bc, c, a, b). f a * g b * h c when bc = b + c when k = a + bc)"
-        by (rule Sum_any.cong) (simp add: split_def when_def ac_simps)
+        by (rule Sum_any.cong) (simp add: case_prod_unfold when_def ac_simps)
       also have "\<dots> = (\<Sum>(a, bc, b, c). f a * g b * h c when bc = b + c when k = a + bc)"
       proof -
         have "bij (\<lambda>(a, d, b, c). (d, c, a, b))"
-          by (auto intro!: bijI injI surjI [of _ "\<lambda>(d, c, a, b). (a, d, b, c)"] simp add: split_def)
+          by (auto intro!: bijI injI surjI [of _ "\<lambda>(d, c, a, b). (a, d, b, c)"] simp add: case_prod_unfold)
         then show ?thesis
           by (rule Sum_any.reindex_cong) auto
       qed
@@ -552,9 +552,9 @@ proof
         done
       also have "\<dots> = (\<Sum>(a, bc). f a * (\<Sum>(b, c). g b * h c when bc = b + c) when k = a + bc)"
         apply (subst Sum_any_right_distrib)
-        using fin_gh apply (simp add: split_def)
+        using fin_gh apply (simp add: case_prod_unfold)
         apply (subst Sum_any_when_independent [symmetric])
-        apply (simp add: when_when when_mult mult_when split_def ac_simps)
+        apply (simp add: when_when when_mult mult_when case_prod_unfold ac_simps)
         done
       also from fin_f fin_g fin_h fin_gh''
       have "\<dots> = ?rhs k"
@@ -823,7 +823,7 @@ proof
     define q where "q = Max F + Max G"
     have "(\<Sum>(a, b). f a * g b when q = a + b) =
       (\<Sum>(a, b). f a * g b when q = a + b when a \<in> F \<and> b \<in> G)"
-      by (rule Sum_any.cong) (auto simp: split_def when_def q_def intro: ccontr)
+      by (rule Sum_any.cong) (auto simp: case_prod_unfold when_def q_def intro: ccontr)
     also have "\<dots> =
       (\<Sum>(a, b). f a * g b when (Max F, Max G) = (a, b))"
     proof (rule Sum_any.cong)
@@ -836,11 +836,11 @@ proof
         by auto
       show "(case ab of (a, b) \<Rightarrow> f a * g b when q = a + b when a \<in> F \<and> b \<in> G) =
          (case ab of (a, b) \<Rightarrow> f a * g b when (Max F, Max G) = (a, b))"
-        by (auto simp: split_def when_def q_def dest: add_strict_mono [of a "Max F" b "Max G"])
+        by (auto simp: case_prod_unfold when_def q_def dest: add_strict_mono [of a "Max F" b "Max G"])
     qed
     also have "\<dots> = (\<Sum>ab. (case ab of (a, b) \<Rightarrow> f a * g b) when
       (Max F, Max G) = ab)"
-      unfolding split_def when_def by auto
+      unfolding case_prod_unfold when_def by auto
     also have "\<dots> \<noteq> 0"
       by simp
     finally have "prod_fun f g q \<noteq> 0"

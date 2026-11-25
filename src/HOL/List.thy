@@ -1826,10 +1826,10 @@ primrec partition :: "('a \<Rightarrow> bool) \<Rightarrow>'a list \<Rightarrow>
    in if P x then (x # yes, no) else (yes, x # no))"
 
 lemma partition_filter1: "fst (partition P xs) = filter P xs"
-  by (induct xs) (auto simp add: Let_def split_def)
+  by (induct xs) (auto simp add: Let_def case_prod_unfold)
 
 lemma partition_filter2: "snd (partition P xs) = filter (Not \<circ> P) xs"
-  by (induct xs) (auto simp add: Let_def split_def)
+  by (induct xs) (auto simp add: Let_def case_prod_unfold)
 
 lemma partition_P:
   assumes "partition P xs = (yes, no)"

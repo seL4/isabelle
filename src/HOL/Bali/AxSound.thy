@@ -119,7 +119,7 @@ proof -
         for C sig
         by (rule Methd_triple_valid2_0)
       thus ?thesis
-        by (simp add: mtriples_def split_def)
+        by (simp add: mtriples_def case_prod_unfold)
     qed
   next
     case (Suc m)
@@ -141,12 +141,12 @@ proof -
         hence "\<forall>t\<in>{{P} body G-\<succ> {Q} | ms}.  G\<Turnstile>m\<Colon>t"
           by (rule rec)
         with m have "G\<Turnstile>m\<Colon>{Normal (P C sig)} body G C sig-\<succ> {Q C sig}"
-          by (auto simp add: mtriples_def split_def)
+          by (auto simp add: mtriples_def case_prod_unfold)
         thus ?thesis
           by (rule Methd_triple_valid2_SucI)
       qed
       thus ?thesis
-        by (simp add: mtriples_def split_def)
+        by (simp add: mtriples_def case_prod_unfold)
     qed
   qed
   with recursive show ?thesis

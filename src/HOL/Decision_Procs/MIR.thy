@@ -834,8 +834,8 @@ proof (induct t rule: split_int.induct)
   let ?bi = "snd (split_int b)"
   have "split_int b = (?bv,?bi)" by simp
   with 2(1) have b:"Inum bs (Add ?bv ?bi) = Inum bs b" and bii: "isint ?bi bs" by blast+
-  from 2(2) have tibi: "ti = ?bi" by (simp add: Let_def split_def)
-  from 2(2) b[symmetric] bii show ?case by (auto simp add: Let_def split_def)
+  from 2(2) have tibi: "ti = ?bi" by (simp add: Let_def case_prod_unfold)
+  from 2(2) b[symmetric] bii show ?case by (auto simp add: Let_def case_prod_unfold)
 next
   case (3 c a b tv ti)
   let ?bv = "fst (split_int b)"
@@ -843,13 +843,13 @@ next
   have "split_int b = (?bv,?bi)" by simp
   with 3(1) have b:"Inum bs (Add ?bv ?bi) = Inum bs b" and bii: "isint ?bi bs" by blast+
   from 3(2) have tibi: "ti = CF c a ?bi"
-    by (simp add: Let_def split_def)
+    by (simp add: Let_def case_prod_unfold)
   from 3(2) b[symmetric] bii show ?case
-    by (auto simp add: Let_def split_def isint_Floor isint_add isint_Mul isint_CF)
-qed (auto simp add: Let_def isint_iff isint_Floor isint_add isint_Mul split_def algebra_simps)
+    by (auto simp add: Let_def case_prod_unfold isint_Floor isint_add isint_Mul isint_CF)
+qed (auto simp add: Let_def isint_iff isint_Floor isint_add isint_Mul case_prod_unfold algebra_simps)
 
 lemma split_int_nb: "numbound0 t \<Longrightarrow> numbound0 (fst (split_int t)) \<and> numbound0 (snd (split_int t)) "
-  by (induct t rule: split_int.induct) (auto simp add: Let_def split_def)
+  by (induct t rule: split_int.induct) (auto simp add: Let_def case_prod_unfold)
 
 definition numfloor:: "num \<Rightarrow> num"
 where
@@ -864,7 +864,7 @@ proof-
   have tvti:"split_int t = (?tv,?ti)" by simp
   {assume H: "\<forall> v. ?tv \<noteq> C v"
     hence th1: "?n t = ?N (Add (Floor ?tv) ?ti)"
-      by (cases ?tv) (auto simp add: numfloor_def Let_def split_def)
+      by (cases ?tv) (auto simp add: numfloor_def Let_def case_prod_unfold)
     from split_int[OF tvti] have "?N (Floor t) = ?N (Floor(Add ?tv ?ti))" and tii:"isint ?ti bs" by simp+
     hence "?N (Floor t) = real_of_int \<lfloor>?N (Add ?tv ?ti)\<rfloor>" by simp
     also have "\<dots> = real_of_int (\<lfloor>?N ?tv\<rfloor> + \<lfloor>?N ?ti\<rfloor>)"
@@ -877,13 +877,13 @@ proof-
     also have "\<dots> = real_of_int (\<lfloor>?N ?tv\<rfloor> + \<lfloor>?N ?ti\<rfloor>)"
       by (simp,subst tii[simplified isint_iff, symmetric]) simp
     also have "\<dots> = ?N (Add (Floor ?tv) ?ti)" by (simp add: tii[simplified isint_iff])
-    finally have ?thesis by (simp add: H numfloor_def Let_def split_def) }
+    finally have ?thesis by (simp add: H numfloor_def Let_def case_prod_unfold) }
   ultimately show ?thesis by auto
 qed
 
 lemma numfloor_nb[simp]: "numbound0 t \<Longrightarrow> numbound0 (numfloor t)"
   using split_int_nb[where t="t"]
-  by (cases "fst (split_int t)") (auto simp add: numfloor_def Let_def split_def)
+  by (cases "fst (split_int t)") (auto simp add: numfloor_def Let_def case_prod_unfold)
 
 fun simpnum:: "num \<Rightarrow> num"
 where
@@ -924,10 +924,10 @@ lemma numsub_nz: "nozerocoeff a \<Longrightarrow> nozerocoeff b \<Longrightarrow
   by (simp add: numsub_def numneg_nz numadd_nz)
 
 lemma split_int_nz: "nozerocoeff t \<Longrightarrow> nozerocoeff (fst (split_int t)) \<and> nozerocoeff (snd (split_int t))"
-  by (induct t rule: split_int.induct) (auto simp add: Let_def split_def)
+  by (induct t rule: split_int.induct) (auto simp add: Let_def case_prod_unfold)
 
 lemma numfloor_nz: "nozerocoeff t \<Longrightarrow> nozerocoeff (numfloor t)"
-  by (simp add: numfloor_def Let_def split_def)
+  by (simp add: numfloor_def Let_def case_prod_unfold)
     (cases "fst (split_int t)", simp_all add: split_int_nz numadd_nz)
 
 lemma simpnum_nz: "nozerocoeff (simpnum t)"
@@ -1318,7 +1318,7 @@ next
     {fix v assume "?sa = C v" hence ?case using sa[symmetric] inz cond
         by (cases "\<bar>i\<bar> = 1", auto simp add: int_rdvd_iff) }
     moreover {assume H:"\<not> (\<exists> v. ?sa = C v)"
-      hence th: "simpfm (Dvd i a) = Dvd (fst (simpdvd i ?sa)) (snd (simpdvd i ?sa))" using inz cond by (cases ?sa, auto simp add: Let_def split_def)
+      hence th: "simpfm (Dvd i a) = Dvd (fst (simpdvd i ?sa)) (snd (simpdvd i ?sa))" using inz cond by (cases ?sa, auto simp add: Let_def case_prod_unfold)
       from simpnum_nz have nz:"nozerocoeff ?sa" by simp
       from simpdvd [OF nz inz] th have ?case using sa by simp}
     ultimately have ?case by blast}
@@ -1344,7 +1344,7 @@ next
         by (cases "\<bar>i\<bar> = 1", auto simp add: int_rdvd_iff) }
     moreover {assume H:"\<not> (\<exists> v. ?sa = C v)"
       hence th: "simpfm (NDvd i a) = NDvd (fst (simpdvd i ?sa)) (snd (simpdvd i ?sa))" using inz cond
-        by (cases ?sa, auto simp add: Let_def split_def)
+        by (cases ?sa, auto simp add: Let_def case_prod_unfold)
       from simpnum_nz have nz:"nozerocoeff ?sa" by simp
       from simpdvd [OF nz inz] th have ?case using sa by simp}
     ultimately have ?case by blast}
@@ -1352,7 +1352,7 @@ next
 qed (induct p rule: simpfm.induct, simp_all)
 
 lemma simpdvd_numbound0: "numbound0 t \<Longrightarrow> numbound0 (snd (simpdvd d t))"
-  by (simp add: simpdvd_def Let_def split_def reducecoeffh_numbound0)
+  by (simp add: simpdvd_def Let_def case_prod_unfold reducecoeffh_numbound0)
 
 lemma simpfm_bound0[simp]: "bound0 p \<Longrightarrow> bound0 (simpfm p)"
 proof(induct p rule: simpfm.induct)
@@ -1382,16 +1382,16 @@ next
 next
   case (12 i a) hence nb: "numbound0 a" by simp
   hence "numbound0 (simpnum a)" by (simp only: simpnum_numbound0[OF nb])
-  thus ?case by (cases "simpnum a", auto simp add: Let_def reducecoeff_numbound0 simpdvd_numbound0 split_def)
+  thus ?case by (cases "simpnum a", auto simp add: Let_def reducecoeff_numbound0 simpdvd_numbound0 case_prod_unfold)
 next
   case (13 i a) hence nb: "numbound0 a" by simp
   hence "numbound0 (simpnum a)" by (simp only: simpnum_numbound0[OF nb])
-  thus ?case by (cases "simpnum a", auto simp add: Let_def reducecoeff_numbound0 simpdvd_numbound0 split_def)
+  thus ?case by (cases "simpnum a", auto simp add: Let_def reducecoeff_numbound0 simpdvd_numbound0 case_prod_unfold)
 qed(auto simp add: disj_def imp_def iff_def conj_def)
 
 lemma simpfm_qf[simp]: "qfree p \<Longrightarrow> qfree (simpfm p)"
 by (induct p rule: simpfm.induct, auto simp add: Let_def)
-(case_tac "simpnum a",auto simp add: split_def Let_def)+
+(case_tac "simpnum a",auto simp add: case_prod_unfold Let_def)+
 
 
   (* Generic quantifier elimination *)
@@ -1429,7 +1429,7 @@ proof(clarify)
   with qe have cno_qf:"qfree (qe ?cno )"
     and noE: "Ifm bs (qe ?cno) = Ifm bs (E ?cno)" by blast+
   from cno_qf yes_qf have qf: "qfree (CJNB qe p)"
-    by (simp add: CJNB_def Let_def split_def)
+    by (simp add: CJNB_def Let_def case_prod_unfold)
   {fix bs
     from conjuncts have "Ifm bs p = (\<forall>q\<in> set ?cjs. Ifm bs q)" by blast
     also have "\<dots> = ((\<forall>q\<in> set ?yes. Ifm bs q) \<and> (\<forall>q\<in> set ?no. Ifm bs q))"
@@ -1443,7 +1443,7 @@ proof(clarify)
   also have "\<dots> = (Ifm bs (conj (decr ?cyes) (qe ?cno)))"
     using qe[rule_format, OF no_qf] by auto
   finally have "Ifm bs (E p) = Ifm bs (CJNB qe p)"
-    by (simp add: Let_def CJNB_def split_def)
+    by (simp add: Let_def CJNB_def case_prod_unfold)
   with qf show "qfree (CJNB qe p) \<and> Ifm bs (CJNB qe p) = Ifm bs (E p)" by blast
 qed
 
@@ -1500,7 +1500,7 @@ next
   let ?nt = "fst (zsplit0 t)"
   let ?at = "snd (zsplit0 t)"
   have abj: "zsplit0 t = (?nt,?at)" by simp hence th: "a=Neg ?at \<and> n=-?nt" using 5
-    by (simp add: Let_def split_def)
+    by (simp add: Let_def case_prod_unfold)
   from abj 5 have th2: "(?I x (CN 0 ?nt ?at) = ?I x t) \<and> ?N ?at" by blast
   from th2[simplified] th[simplified] show ?case by simp
 next
@@ -1512,7 +1512,7 @@ next
   have abjs: "zsplit0 s = (?ns,?as)" by simp
   moreover have abjt:  "zsplit0 t = (?nt,?at)" by simp
   ultimately have th: "a=Add ?as ?at \<and> n=?ns + ?nt" using 6
-    by (simp add: Let_def split_def)
+    by (simp add: Let_def case_prod_unfold)
   from abjs[symmetric] have bluddy: "\<exists> x y. (x,y) = zsplit0 s" by blast
   from 6 have "(\<exists> x y. (x,y) = zsplit0 s) \<longrightarrow> (\<forall>xa xb. zsplit0 t = (xa, xb) \<longrightarrow> Inum (real_of_int x # bs) (CN 0 xa xb) = Inum (real_of_int x # bs) t \<and> numbound0 xb)" by blast (*FIXME*)
   with bluddy abjt have th3: "(?I x (CN 0 ?nt ?at) = ?I x t) \<and> ?N ?at" by blast
@@ -1528,7 +1528,7 @@ next
   have abjs: "zsplit0 s = (?ns,?as)" by simp
   moreover have abjt:  "zsplit0 t = (?nt,?at)" by simp
   ultimately have th: "a=Sub ?as ?at \<and> n=?ns - ?nt" using 7
-    by (simp add: Let_def split_def)
+    by (simp add: Let_def case_prod_unfold)
   from abjs[symmetric] have bluddy: "\<exists> x y. (x,y) = zsplit0 s" by blast
   from 7 have "(\<exists> x y. (x,y) = zsplit0 s) \<longrightarrow> (\<forall>xa xb. zsplit0 t = (xa, xb) \<longrightarrow> Inum (real_of_int x # bs) (CN 0 xa xb) = Inum (real_of_int x # bs) t \<and> numbound0 xb)" by blast (*FIXME*)
   with bluddy abjt have th3: "(?I x (CN 0 ?nt ?at) = ?I x t) \<and> ?N ?at" by blast
@@ -1540,7 +1540,7 @@ next
   let ?nt = "fst (zsplit0 t)"
   let ?at = "snd (zsplit0 t)"
   have abj: "zsplit0 t = (?nt,?at)" by simp hence th: "a=Mul i ?at \<and> n=i*?nt" using 8
-    by (simp add: Let_def split_def)
+    by (simp add: Let_def case_prod_unfold)
   from abj 8 have th2: "(?I x (CN 0 ?nt ?at) = ?I x t) \<and> ?N ?at" by blast
   hence "?I x (Mul i t) = (real_of_int i) * ?I x (CN 0 ?nt ?at)" by simp
   also have "\<dots> = ?I x (CN 0 (i*?nt) (Mul i ?at))" by (simp add: distrib_left)
@@ -1550,7 +1550,7 @@ next
   let ?nt = "fst (zsplit0 t)"
   let ?at = "snd (zsplit0 t)"
   have abj: "zsplit0 t = (?nt,?at)" by simp hence th: "a= Floor ?at \<and> n=?nt" using 9
-    by (simp add: Let_def split_def)
+    by (simp add: Let_def case_prod_unfold)
   from abj 9 have th2: "(?I x (CN 0 ?nt ?at) = ?I x t) \<and> ?N ?at" by blast
   hence na: "?N a" using th by simp
   have th': "(real_of_int ?nt)*(real_of_int x) = real_of_int (?nt * x)" by simp
@@ -1736,20 +1736,20 @@ proof(induct p rule: zlfm.induct)
   have "?c = 0 \<or> (?c >0 \<and> ?c\<noteq>0) \<or> (?c<0 \<and> ?c\<noteq>0)" by arith
   moreover
   {assume "?c=0" hence ?case using zsplit0_I[OF spl, where x="i" and bs="bs"]
-      by (cases "?r", simp_all add: Let_def split_def,rename_tac nat a b,case_tac "nat", simp_all)}
+      by (cases "?r", simp_all add: Let_def case_prod_unfold,rename_tac nat a b,case_tac "nat", simp_all)}
   moreover
   {assume cp: "?c > 0" and cnz: "?c\<noteq>0" hence l: "?L (?l (Lt a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
-    have "?I (Lt a) = (real_of_int (?c * i) + (?N ?r) < 0)" using Ia by (simp add: Let_def split_def)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
+    have "?I (Lt a) = (real_of_int (?c * i) + (?N ?r) < 0)" using Ia by (simp add: Let_def case_prod_unfold)
     also have "\<dots> = (?I (?l (Lt a)))"
       unfolding split_int_less_real'[where a="?c*i" and b="?N ?r"]
-      by (simp add: Ia cp cnz Let_def split_def)
+      by (simp add: Ia cp cnz Let_def case_prod_unfold)
     finally have ?case using l by simp}
   moreover
   {assume cn: "?c < 0" and cnz: "?c\<noteq>0" hence l: "?L (?l (Lt a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
-    have "?I (Lt a) = (real_of_int (?c * i) + (?N ?r) < 0)" using Ia by (simp add: Let_def split_def)
-    also from cn cnz have "\<dots> = (?I (?l (Lt a)))" by (simp only: split_int_less_real'[where a="?c*i" and b="?N ?r"]) (simp add: Ia Let_def split_def ac_simps, arith)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
+    have "?I (Lt a) = (real_of_int (?c * i) + (?N ?r) < 0)" using Ia by (simp add: Let_def case_prod_unfold)
+    also from cn cnz have "\<dots> = (?I (?l (Lt a)))" by (simp only: split_int_less_real'[where a="?c*i" and b="?N ?r"]) (simp add: Ia Let_def case_prod_unfold ac_simps, arith)
     finally have ?case using l by simp}
   ultimately show ?case by blast
 next
@@ -1763,18 +1763,18 @@ next
   have "?c = 0 \<or> (?c >0 \<and> ?c\<noteq>0) \<or> (?c<0 \<and> ?c\<noteq>0)" by arith
   moreover
   {assume "?c=0" hence ?case using zsplit0_I[OF spl, where x="i" and bs="bs"]
-      by (cases "?r", simp_all add: Let_def split_def, rename_tac nat a b, case_tac "nat",simp_all)}
+      by (cases "?r", simp_all add: Let_def case_prod_unfold, rename_tac nat a b, case_tac "nat",simp_all)}
   moreover
   {assume cp: "?c > 0" and cnz: "?c\<noteq>0" hence l: "?L (?l (Le a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
-    have "?I (Le a) = (real_of_int (?c * i) + (?N ?r) \<le> 0)" using Ia by (simp add: Let_def split_def)
-    also have "\<dots> = (?I (?l (Le a)))" by (simp only: split_int_le_real'[where a="?c*i" and b="?N ?r"]) (simp add: Ia cp cnz Let_def split_def)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
+    have "?I (Le a) = (real_of_int (?c * i) + (?N ?r) \<le> 0)" using Ia by (simp add: Let_def case_prod_unfold)
+    also have "\<dots> = (?I (?l (Le a)))" by (simp only: split_int_le_real'[where a="?c*i" and b="?N ?r"]) (simp add: Ia cp cnz Let_def case_prod_unfold)
     finally have ?case using l by simp}
   moreover
   {assume cn: "?c < 0" and cnz: "?c\<noteq>0" hence l: "?L (?l (Le a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
-    have "?I (Le a) = (real_of_int (?c * i) + (?N ?r) \<le> 0)" using Ia by (simp add: Let_def split_def)
-    also from cn cnz have "\<dots> = (?I (?l (Le a)))" by (simp only: split_int_le_real'[where a="?c*i" and b="?N ?r"]) (simp add: Ia Let_def split_def ac_simps, arith)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
+    have "?I (Le a) = (real_of_int (?c * i) + (?N ?r) \<le> 0)" using Ia by (simp add: Let_def case_prod_unfold)
+    also from cn cnz have "\<dots> = (?I (?l (Le a)))" by (simp only: split_int_le_real'[where a="?c*i" and b="?N ?r"]) (simp add: Ia Let_def case_prod_unfold ac_simps, arith)
     finally have ?case using l by simp}
   ultimately show ?case by blast
 next
@@ -1788,18 +1788,18 @@ next
   have "?c = 0 \<or> (?c >0 \<and> ?c\<noteq>0) \<or> (?c<0 \<and> ?c\<noteq>0)" by arith
   moreover
   {assume "?c=0" hence ?case using zsplit0_I[OF spl, where x="i" and bs="bs"]
-      by (cases "?r", simp_all add: Let_def split_def, rename_tac nat a b, case_tac "nat", simp_all)}
+      by (cases "?r", simp_all add: Let_def case_prod_unfold, rename_tac nat a b, case_tac "nat", simp_all)}
   moreover
   {assume cp: "?c > 0" and cnz: "?c\<noteq>0" hence l: "?L (?l (Gt a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
-    have "?I (Gt a) = (real_of_int (?c * i) + (?N ?r) > 0)" using Ia by (simp add: Let_def split_def)
-    also have "\<dots> = (?I (?l (Gt a)))" by (simp only: split_int_gt_real'[where a="?c*i" and b="?N ?r"]) (simp add: Ia cp cnz Let_def split_def)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
+    have "?I (Gt a) = (real_of_int (?c * i) + (?N ?r) > 0)" using Ia by (simp add: Let_def case_prod_unfold)
+    also have "\<dots> = (?I (?l (Gt a)))" by (simp only: split_int_gt_real'[where a="?c*i" and b="?N ?r"]) (simp add: Ia cp cnz Let_def case_prod_unfold)
     finally have ?case using l by simp}
   moreover
   {assume cn: "?c < 0" and cnz: "?c\<noteq>0" hence l: "?L (?l (Gt a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
-    have "?I (Gt a) = (real_of_int (?c * i) + (?N ?r) > 0)" using Ia by (simp add: Let_def split_def)
-    also from cn cnz have "\<dots> = (?I (?l (Gt a)))" by (simp only: split_int_gt_real'[where a="?c*i" and b="?N ?r"]) (simp add: Ia Let_def split_def ac_simps, arith)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
+    have "?I (Gt a) = (real_of_int (?c * i) + (?N ?r) > 0)" using Ia by (simp add: Let_def case_prod_unfold)
+    also from cn cnz have "\<dots> = (?I (?l (Gt a)))" by (simp only: split_int_gt_real'[where a="?c*i" and b="?N ?r"]) (simp add: Ia Let_def case_prod_unfold ac_simps, arith)
     finally have ?case using l by simp}
   ultimately show ?case by blast
 next
@@ -1813,18 +1813,18 @@ next
   have "?c = 0 \<or> (?c >0 \<and> ?c\<noteq>0) \<or> (?c<0 \<and> ?c\<noteq>0)" by arith
   moreover
   {assume "?c=0" hence ?case using zsplit0_I[OF spl, where x="i" and bs="bs"]
-      by (cases "?r", simp_all add: Let_def split_def, rename_tac nat a b, case_tac "nat", simp_all)}
+      by (cases "?r", simp_all add: Let_def case_prod_unfold, rename_tac nat a b, case_tac "nat", simp_all)}
   moreover
   {assume cp: "?c > 0" and cnz: "?c\<noteq>0" hence l: "?L (?l (Ge a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
-    have "?I (Ge a) = (real_of_int (?c * i) + (?N ?r) \<ge> 0)" using Ia by (simp add: Let_def split_def)
-    also have "\<dots> = (?I (?l (Ge a)))" by (simp only: split_int_ge_real'[where a="?c*i" and b="?N ?r"]) (simp add: Ia cp cnz Let_def split_def)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
+    have "?I (Ge a) = (real_of_int (?c * i) + (?N ?r) \<ge> 0)" using Ia by (simp add: Let_def case_prod_unfold)
+    also have "\<dots> = (?I (?l (Ge a)))" by (simp only: split_int_ge_real'[where a="?c*i" and b="?N ?r"]) (simp add: Ia cp cnz Let_def case_prod_unfold)
     finally have ?case using l by simp}
   moreover
   {assume cn: "?c < 0" and cnz: "?c\<noteq>0" hence l: "?L (?l (Ge a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
-    have "?I (Ge a) = (real_of_int (?c * i) + (?N ?r) \<ge> 0)" using Ia by (simp add: Let_def split_def)
-    also from cn cnz have "\<dots> = (?I (?l (Ge a)))" by (simp only: split_int_ge_real'[where a="?c*i" and b="?N ?r"]) (simp add: Ia Let_def split_def ac_simps, arith)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
+    have "?I (Ge a) = (real_of_int (?c * i) + (?N ?r) \<ge> 0)" using Ia by (simp add: Let_def case_prod_unfold)
+    also from cn cnz have "\<dots> = (?I (?l (Ge a)))" by (simp only: split_int_ge_real'[where a="?c*i" and b="?N ?r"]) (simp add: Ia Let_def case_prod_unfold ac_simps, arith)
     finally have ?case using l by simp}
   ultimately show ?case by blast
 next
@@ -1838,18 +1838,18 @@ next
   have "?c = 0 \<or> (?c >0 \<and> ?c\<noteq>0) \<or> (?c<0 \<and> ?c\<noteq>0)" by arith
   moreover
   {assume "?c=0" hence ?case using zsplit0_I[OF spl, where x="i" and bs="bs"]
-      by (cases "?r", simp_all add: Let_def split_def, rename_tac nat a b, case_tac "nat", simp_all)}
+      by (cases "?r", simp_all add: Let_def case_prod_unfold, rename_tac nat a b, case_tac "nat", simp_all)}
   moreover
   {assume cp: "?c > 0" and cnz: "?c\<noteq>0" hence l: "?L (?l (Eq a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
-    have "?I (Eq a) = (real_of_int (?c * i) + (?N ?r) = 0)" using Ia by (simp add: Let_def split_def)
-    also have "\<dots> = (?I (?l (Eq a)))" using cp cnz  by (simp only: split_int_eq_real'[where a="?c*i" and b="?N ?r"]) (simp add: Let_def split_def Ia of_int_mult[symmetric] del: of_int_mult)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
+    have "?I (Eq a) = (real_of_int (?c * i) + (?N ?r) = 0)" using Ia by (simp add: Let_def case_prod_unfold)
+    also have "\<dots> = (?I (?l (Eq a)))" using cp cnz  by (simp only: split_int_eq_real'[where a="?c*i" and b="?N ?r"]) (simp add: Let_def case_prod_unfold Ia of_int_mult[symmetric] del: of_int_mult)
     finally have ?case using l by simp}
   moreover
   {assume cn: "?c < 0" and cnz: "?c\<noteq>0" hence l: "?L (?l (Eq a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
-    have "?I (Eq a) = (real_of_int (?c * i) + (?N ?r) = 0)" using Ia by (simp add: Let_def split_def)
-    also from cn cnz have "\<dots> = (?I (?l (Eq a)))" by (simp only: split_int_eq_real'[where a="?c*i" and b="?N ?r"]) (simp add: Let_def split_def Ia of_int_mult[symmetric] del: of_int_mult,arith)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
+    have "?I (Eq a) = (real_of_int (?c * i) + (?N ?r) = 0)" using Ia by (simp add: Let_def case_prod_unfold)
+    also from cn cnz have "\<dots> = (?I (?l (Eq a)))" by (simp only: split_int_eq_real'[where a="?c*i" and b="?N ?r"]) (simp add: Let_def case_prod_unfold Ia of_int_mult[symmetric] del: of_int_mult,arith)
     finally have ?case using l by simp}
   ultimately show ?case by blast
 next
@@ -1863,18 +1863,18 @@ next
   have "?c = 0 \<or> (?c >0 \<and> ?c\<noteq>0) \<or> (?c<0 \<and> ?c\<noteq>0)" by arith
   moreover
   {assume "?c=0" hence ?case using zsplit0_I[OF spl, where x="i" and bs="bs"]
-      by (cases "?r", simp_all add: Let_def split_def, rename_tac nat a b, case_tac "nat", simp_all)}
+      by (cases "?r", simp_all add: Let_def case_prod_unfold, rename_tac nat a b, case_tac "nat", simp_all)}
   moreover
   {assume cp: "?c > 0" and cnz: "?c\<noteq>0" hence l: "?L (?l (NEq a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
-    have "?I (NEq a) = (real_of_int (?c * i) + (?N ?r) \<noteq> 0)" using Ia by (simp add: Let_def split_def)
-    also have "\<dots> = (?I (?l (NEq a)))" using cp cnz  by (simp only: split_int_eq_real'[where a="?c*i" and b="?N ?r"]) (simp add: Let_def split_def Ia of_int_mult[symmetric] del: of_int_mult)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
+    have "?I (NEq a) = (real_of_int (?c * i) + (?N ?r) \<noteq> 0)" using Ia by (simp add: Let_def case_prod_unfold)
+    also have "\<dots> = (?I (?l (NEq a)))" using cp cnz  by (simp only: split_int_eq_real'[where a="?c*i" and b="?N ?r"]) (simp add: Let_def case_prod_unfold Ia of_int_mult[symmetric] del: of_int_mult)
     finally have ?case using l by simp}
   moreover
   {assume cn: "?c < 0" and cnz: "?c\<noteq>0" hence l: "?L (?l (NEq a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
-    have "?I (NEq a) = (real_of_int (?c * i) + (?N ?r) \<noteq> 0)" using Ia by (simp add: Let_def split_def)
-    also from cn cnz have "\<dots> = (?I (?l (NEq a)))" by (simp only: split_int_eq_real'[where a="?c*i" and b="?N ?r"]) (simp add: Let_def split_def Ia of_int_mult[symmetric] del: of_int_mult,arith)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
+    have "?I (NEq a) = (real_of_int (?c * i) + (?N ?r) \<noteq> 0)" using Ia by (simp add: Let_def case_prod_unfold)
+    also from cn cnz have "\<dots> = (?I (?l (NEq a)))" by (simp only: split_int_eq_real'[where a="?c*i" and b="?N ?r"]) (simp add: Let_def case_prod_unfold Ia of_int_mult[symmetric] del: of_int_mult,arith)
     finally have ?case using l by simp}
   ultimately show ?case by blast
 next
@@ -1892,26 +1892,26 @@ next
   moreover
   {assume "?c=0" and "j\<noteq>0" hence ?case
       using zsplit0_I[OF spl, where x="i" and bs="bs"] rdvd_abs1[where d="j"]
-      by (cases "?r", simp_all add: Let_def split_def, rename_tac nat a b, case_tac "nat", simp_all)}
+      by (cases "?r", simp_all add: Let_def case_prod_unfold, rename_tac nat a b, case_tac "nat", simp_all)}
   moreover
   {assume cp: "?c > 0" and cnz: "?c\<noteq>0" and jnz: "j\<noteq>0" hence l: "?L (?l (Dvd j a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
     have "?I (Dvd j a) = (real_of_int j rdvd (real_of_int (?c * i) + (?N ?r)))"
-      using Ia by (simp add: Let_def split_def)
+      using Ia by (simp add: Let_def case_prod_unfold)
     also have "\<dots> = (real_of_int \<bar>j\<bar> rdvd real_of_int (?c*i) + (?N ?r))"
       by (simp only: rdvd_abs1[where d="j" and t="real_of_int (?c*i) + ?N ?r", symmetric]) simp
     also have "\<dots> = (\<bar>j\<bar> dvd \<lfloor>(?N ?r) + real_of_int (?c*i)\<rfloor> \<and>
        (real_of_int \<lfloor>(?N ?r) + real_of_int (?c*i)\<rfloor> = (real_of_int (?c*i) + (?N ?r))))"
       by(simp only: int_rdvd_real[where i="\<bar>j\<bar>" and x="real_of_int (?c*i) + (?N ?r)"]) (simp only: ac_simps)
     also have "\<dots> = (?I (?l (Dvd j a)))" using cp cnz jnz
-      by (simp add: Let_def split_def int_rdvd_iff[symmetric]
+      by (simp add: Let_def case_prod_unfold int_rdvd_iff[symmetric]
         del: of_int_mult) (auto simp add: ac_simps)
     finally have ?case using l jnz  by simp }
   moreover
   {assume cn: "?c < 0" and cnz: "?c\<noteq>0" and jnz: "j\<noteq>0" hence l: "?L (?l (Dvd j a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
     have "?I (Dvd j a) = (real_of_int j rdvd (real_of_int (?c * i) + (?N ?r)))"
-      using Ia by (simp add: Let_def split_def)
+      using Ia by (simp add: Let_def case_prod_unfold)
     also have "\<dots> = (real_of_int \<bar>j\<bar> rdvd real_of_int (?c*i) + (?N ?r))"
       by (simp only: rdvd_abs1[where d="j" and t="real_of_int (?c*i) + ?N ?r", symmetric]) simp
     also have "\<dots> = (\<bar>j\<bar> dvd \<lfloor>(?N ?r) + real_of_int (?c*i)\<rfloor> \<and>
@@ -1919,7 +1919,7 @@ next
       by(simp only: int_rdvd_real[where i="\<bar>j\<bar>" and x="real_of_int (?c*i) + (?N ?r)"]) (simp only: ac_simps)
     also have "\<dots> = (?I (?l (Dvd j a)))" using cn cnz jnz
       using rdvd_minus [where d="\<bar>j\<bar>" and t="real_of_int (?c*i + \<lfloor>?N ?r\<rfloor>)", simplified, symmetric]
-      by (simp add: Let_def split_def int_rdvd_iff[symmetric]
+      by (simp add: Let_def case_prod_unfold int_rdvd_iff[symmetric]
         del: of_int_mult) (auto simp add: ac_simps)
     finally have ?case using l jnz by blast }
   ultimately show ?case by blast
@@ -1938,26 +1938,26 @@ next
   moreover
   {assume "?c=0" and "j\<noteq>0" hence ?case
       using zsplit0_I[OF spl, where x="i" and bs="bs"] rdvd_abs1[where d="j"]
-      by (cases "?r", simp_all add: Let_def split_def, rename_tac nat a b, case_tac "nat", simp_all)}
+      by (cases "?r", simp_all add: Let_def case_prod_unfold, rename_tac nat a b, case_tac "nat", simp_all)}
   moreover
   {assume cp: "?c > 0" and cnz: "?c\<noteq>0" and jnz: "j\<noteq>0" hence l: "?L (?l (NDvd j a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
     have "?I (NDvd j a) = (\<not> (real_of_int j rdvd (real_of_int (?c * i) + (?N ?r))))"
-      using Ia by (simp add: Let_def split_def)
+      using Ia by (simp add: Let_def case_prod_unfold)
     also have "\<dots> = (\<not> (real_of_int \<bar>j\<bar> rdvd real_of_int (?c*i) + (?N ?r)))"
       by (simp only: rdvd_abs1[where d="j" and t="real_of_int (?c*i) + ?N ?r", symmetric]) simp
     also have "\<dots> = (\<not> (\<bar>j\<bar> dvd \<lfloor>(?N ?r) + real_of_int (?c*i)\<rfloor> \<and>
        (real_of_int \<lfloor>(?N ?r) + real_of_int (?c*i)\<rfloor> = (real_of_int (?c*i) + (?N ?r)))))"
       by(simp only: int_rdvd_real[where i="\<bar>j\<bar>" and x="real_of_int (?c*i) + (?N ?r)"]) (simp only: ac_simps)
     also have "\<dots> = (?I (?l (NDvd j a)))" using cp cnz jnz
-      by (simp add: Let_def split_def int_rdvd_iff[symmetric]
+      by (simp add: Let_def case_prod_unfold int_rdvd_iff[symmetric]
         del: of_int_mult) (auto simp add: ac_simps)
     finally have ?case using l jnz  by simp }
   moreover
   {assume cn: "?c < 0" and cnz: "?c\<noteq>0" and jnz: "j\<noteq>0" hence l: "?L (?l (NDvd j a))"
-      by (simp add: nb Let_def split_def isint_Floor isint_neg)
+      by (simp add: nb Let_def case_prod_unfold isint_Floor isint_neg)
     have "?I (NDvd j a) = (\<not> (real_of_int j rdvd (real_of_int (?c * i) + (?N ?r))))"
-      using Ia by (simp add: Let_def split_def)
+      using Ia by (simp add: Let_def case_prod_unfold)
     also have "\<dots> = (\<not> (real_of_int \<bar>j\<bar> rdvd real_of_int (?c*i) + (?N ?r)))"
       by (simp only: rdvd_abs1[where d="j" and t="real_of_int (?c*i) + ?N ?r", symmetric]) simp
     also have "\<dots> = (\<not> (\<bar>j\<bar> dvd \<lfloor>(?N ?r) + real_of_int (?c*i)\<rfloor> \<and>
@@ -1965,7 +1965,7 @@ next
       by(simp only: int_rdvd_real[where i="\<bar>j\<bar>" and x="real_of_int (?c*i) + (?N ?r)"]) (simp only: ac_simps)
     also have "\<dots> = (?I (?l (NDvd j a)))" using cn cnz jnz
       using rdvd_minus [where d="\<bar>j\<bar>" and t="real_of_int (?c*i + \<lfloor>?N ?r\<rfloor>)", simplified, symmetric]
-      by (simp add: Let_def split_def int_rdvd_iff[symmetric]
+      by (simp add: Let_def case_prod_unfold int_rdvd_iff[symmetric]
         del: of_int_mult) (auto simp add: ac_simps)
     finally have ?case using l jnz by blast }
   ultimately show ?case by blast
@@ -3304,7 +3304,7 @@ qed
 lemma mirror_\<alpha>_\<rho>:   assumes lp: "iszlfm p (a#bs)"
   shows "(\<lambda> (t,k). (Inum (a#bs) t, k)) ` set (\<alpha>_\<rho> p) = (\<lambda> (t,k). (Inum (a#bs) t,k)) ` set (\<rho> (mirror p))"
   using lp
-  by (induct p rule: mirror.induct) (simp_all add: split_def image_Un)
+  by (induct p rule: mirror.induct) (simp_all add: case_prod_unfold image_Un)
 
 text \<open>The \<open>\<real>\<close> part\<close>
 
@@ -3375,7 +3375,7 @@ proof(induct t rule: rsplit0.induct)
     fix M :: "('a\<times>'b\<times>'c) set" and f :: "('a\<times>'b\<times>'c) \<Rightarrow> 'd list" and g
     assume "\<forall> (a,b,c) \<in> M. f (a,b,c) = g a b c"
     thus "(\<Union>(a, b, c)\<in>M. set (f (a, b, c))) = (\<Union>(a, b, c)\<in>M. set (g a b c))"
-      by (auto simp add: split_def)
+      by (auto simp add: case_prod_unfold)
   qed
   have U3': "\<forall> (p,n,s) \<in> {(p,n,s). (p,n,s) \<in> ?SS a \<and> n<0}. ?ff (p,n,s) = map (?f(p,n,s)) [n..0]"
     by auto
@@ -3385,7 +3385,7 @@ proof(induct t rule: rsplit0.induct)
     fix M :: "('a\<times>'b\<times>'c) set" and f :: "('a\<times>'b\<times>'c) \<Rightarrow> 'd list" and g
     assume "\<forall> (a,b,c) \<in> M. f (a,b,c) = g a b c"
     thus "(\<Union>(a, b, c)\<in>M. set (f (a, b, c))) = (\<Union>(a, b, c)\<in>M. set (g a b c))"
-      by (auto simp add: split_def)
+      by (auto simp add: case_prod_unfold)
   qed
   have "?SS (Floor a) = \<Union> ((\<lambda>x. set (?ff x)) ` ?SS a)"
     by auto
@@ -3493,7 +3493,7 @@ proof(induct t rule: rsplit0.induct)
 next
   case (3 a b) then show ?case
     by auto
-qed (auto simp add: Let_def split_def algebra_simps)
+qed (auto simp add: Let_def case_prod_unfold algebra_simps)
 
 lemma real_in_int_intervals:
   assumes xb: "real_of_int m \<le> x \<and> x < real_of_int ((n::int) + 1)"
@@ -3534,7 +3534,7 @@ next
     fix M :: "('a\<times>'b\<times>'c) set" and f :: "('a\<times>'b\<times>'c) \<Rightarrow> 'd list" and g
     assume "\<forall> (a,b,c) \<in> M. f (a,b,c) = g a b c"
     thus "(\<Union>(a, b, c)\<in>M. set (f (a, b, c))) = (\<Union>(a, b, c)\<in>M. set (g a b c))"
-      by (auto simp add: split_def)
+      by (auto simp add: case_prod_unfold)
   qed
   have U3': "\<forall> (p,n,s) \<in> {(p,n,s). (p,n,s) \<in> ?SS a \<and> n<0}. ?ff (p,n,s) = map (?f(p,n,s)) [n..0]"
     by auto
@@ -3543,7 +3543,7 @@ next
     fix M :: "('a\<times>'b\<times>'c) set" and f :: "('a\<times>'b\<times>'c) \<Rightarrow> 'd list" and g
     assume "\<forall> (a,b,c) \<in> M. f (a,b,c) = g a b c"
     thus "(\<Union>(a, b, c)\<in>M. set (f (a, b, c))) = (\<Union>(a, b, c)\<in>M. set (g a b c))"
-      by (auto simp add: split_def)
+      by (auto simp add: case_prod_unfold)
   qed
 
   have "?SS (Floor a) = \<Union> ((\<lambda>x. set (?ff x)) ` ?SS a)" by auto
@@ -3638,7 +3638,7 @@ next
       rule exI [where x="n"],rule exI [where x="s"],simp_all add: nn)
   }
   ultimately show ?case by blast
-qed (auto simp add: Let_def split_def)
+qed (auto simp add: Let_def case_prod_unfold)
 
     (* Linearize a formula where Bound 0 ranges over [0,1) *)
 
@@ -3658,7 +3658,7 @@ lemma foldr_disj_map_rlfm:
 using lf \<phi> by (induct xs, auto)
 
 lemma rsplit_ex: "Ifm bs (rsplit f a) = (\<exists> (\<phi>,n,s) \<in> set (rsplit0 a). Ifm bs (conj \<phi> (f n s)))"
-using foldr_disj_map[where xs="rsplit0 a"] rsplit_def by (simp add: split_def)
+using foldr_disj_map[where xs="rsplit0 a"] rsplit_def by (simp add: case_prod_unfold)
 
 lemma rsplit_l: assumes lf: "\<forall> n s. numbound0 s \<longrightarrow> isrlfm (f n s)"
   shows "isrlfm (rsplit f a)"
@@ -4129,12 +4129,12 @@ next
 next
   case (Dvd i a) hence "bound0 (Dvd i a)" by auto hence bn:"bound0 (simpfm (Dvd i a))"
     using simpfm_bound0 by blast
-  have "isatom (simpfm (Dvd i a))" by (cases "simpnum a", auto simp add: Let_def split_def)
+  have "isatom (simpfm (Dvd i a))" by (cases "simpnum a", auto simp add: Let_def case_prod_unfold)
   with bn bound0at_l show ?case by blast
 next
   case (NDvd i a)  hence "bound0 (NDvd i a)" by auto hence bn:"bound0 (simpfm (NDvd i a))"
     using simpfm_bound0 by blast
-  have "isatom (simpfm (NDvd i a))" by (cases "simpnum a", auto simp add: Let_def split_def)
+  have "isatom (simpfm (NDvd i a))" by (cases "simpnum a", auto simp add: Let_def case_prod_unfold)
   with bn bound0at_l show ?case by blast
 qed(auto simp add: conj_def imp_def disj_def iff_def Let_def)
 
@@ -4895,7 +4895,7 @@ proof-
     then obtain t n s m where aU:"(t,n) \<in> ?U" and bU:"(s,m)\<in> ?U" and rqx: "?I x (\<upsilon> ?rq (Add (Mul m t) (Mul n s), 2*n*m))" by blast
     from qf have lrq:"isrlfm ?rq"using rlfm_l[OF qf]
       by (auto simp add: rsplit_def lt_def ge_def)
-    from aU bU \<Upsilon>_l[OF lrq] have tnb: "numbound0 t" and np:"real_of_int n > 0" and snb: "numbound0 s" and mp:"real_of_int m > 0" by (auto simp add: split_def)
+    from aU bU \<Upsilon>_l[OF lrq] have tnb: "numbound0 t" and np:"real_of_int n > 0" and snb: "numbound0 s" and mp:"real_of_int m > 0" by (auto simp add: case_prod_unfold)
     let ?st = "Add (Mul m t) (Mul n s)"
     from tnb snb have stnb: "numbound0 ?st" by simp
     from np mp have mnp: "real_of_int (2*n*m) > 0" by (simp add: mult.commute)
@@ -4928,7 +4928,7 @@ proof(auto)
        \<in> (\<lambda>((t, n), s, m).
              (Inum (x # bs) t / real_of_int n + Inum (x # bs) s / real_of_int m) / 2) `
          (set U \<times> set U)"using mnz nnz th
-    by (force simp add: th add_divide_distrib algebra_simps split_def image_def)
+    by (force simp add: th add_divide_distrib algebra_simps case_prod_unfold image_def)
 next
   fix t n s m
   assume tnU: "(t,n) \<in> set U" and smU:"(s,m) \<in> set U"
@@ -4988,7 +4988,7 @@ proof
   from U' tnU' have tnb': "numbound0 t'" and np': "real_of_int n' > 0" by auto
   from \<upsilon>_I[OF lp mnp stnb, where bs="bs" and x="x"] Pst
   have Pst2: "Ifm (Inum (x # bs) (Add (Mul m t) (Mul n s)) / real_of_int (2 * n * m) # bs) p" by simp
-  from conjunct1[OF \<upsilon>_I[OF lp np' tnb', where bs="bs" and x="x"], symmetric] th[simplified split_def fst_conv snd_conv,symmetric] Pst2[simplified st[symmetric]]
+  from conjunct1[OF \<upsilon>_I[OF lp np' tnb', where bs="bs" and x="x"], symmetric] th[simplified case_prod_unfold fst_conv snd_conv,symmetric] Pst2[simplified st[symmetric]]
   have "Ifm (x # bs) (\<upsilon> p (t', n')) " by (simp only: st)
   then show ?rhs using tnU' by auto
 next
@@ -5010,7 +5010,7 @@ next
   have st: "(?N t / real_of_int n + ?N s / real_of_int m)/2 = ?N ?st / real_of_int (2*n*m)"
    using mp np by (simp add: algebra_simps add_divide_distrib)
   from U' tnU' have tnb': "numbound0 t'" and np': "real_of_int n' > 0" by auto
-  from \<upsilon>_I[OF lp np' tnb', where bs="bs" and x="x",simplified th[simplified split_def fst_conv snd_conv] st] Pt'
+  from \<upsilon>_I[OF lp np' tnb', where bs="bs" and x="x",simplified th[simplified case_prod_unfold fst_conv snd_conv] st] Pt'
   have Pst2: "Ifm (Inum (x # bs) (Add (Mul m t) (Mul n s)) / real_of_int (2 * n * m) # bs) p" by simp
   with \<upsilon>_I[OF lp mnp stnb, where x="x" and bs="bs"] tnU smU show ?lhs by blast
 qed
@@ -5046,7 +5046,7 @@ proof-
     { fix t n assume tnY: "(t,n) \<in> set ?Y"
       hence "(t,n) \<in> set ?SS" by simp
       hence "\<exists> (t',n') \<in> set ?S. simp_num_pair (t',n') = (t,n)"
-        by (auto simp add: split_def simp del: map_map)
+        by (auto simp add: case_prod_unfold simp del: map_map)
            (rule_tac x="((aa,ba),(ab,bb))" in bexI, simp_all)
       then obtain t' n' where tn'S: "(t',n') \<in> set ?S" and tns: "simp_num_pair (t',n') = (t,n)" by blast
       from tn'S Snb have tnb: "numbound0 t'" and np: "n' > 0" by auto
@@ -5080,12 +5080,12 @@ proof-
     by auto
 
   from fr_eq_01[OF qf, where bs="bs" and x="x"] have "?lhs = ?F ?q"
-    by (simp only: split_def fst_conv snd_conv)
+    by (simp only: case_prod_unfold fst_conv snd_conv)
   also have "\<dots> = (\<exists> (t,n) \<in> set ?Y. ?I x (\<upsilon> ?q (t,n)))" using \<Upsilon>_cong[OF lq YU U_l Y_l]
-    by (simp only: split_def fst_conv snd_conv)
+    by (simp only: case_prod_unfold fst_conv snd_conv)
   also have "\<dots> = (Ifm (x#bs) ?ep)"
     using evaldjf_ex[where ps="?Y" and bs = "x#bs" and f="\<upsilon> ?q",symmetric]
-    by (simp only: split_def prod.collapse)
+    by (simp only: case_prod_unfold prod.collapse)
   also have "\<dots> = (Ifm bs (decr ?ep))" using decr[OF ep_nb] by blast
   finally have lr: "?lhs = ?rhs" by (simp only: ferrack01_def Let_def)
   from decr_qf[OF ep_nb] have "qfree (ferrack01 p)" by (simp only: Let_def ferrack01_def)
@@ -5229,7 +5229,7 @@ proof-
   also have "\<dots>= ((\<exists> j\<in> set ?js. ?I j ?smq) \<or> (\<exists> t \<in> (\<lambda> (b,j). ?N (Add b (C j))) ` set ?bjs. Ifm (t #bs) ?q))" by simp
   also have "\<dots>= ((\<exists> j\<in> set ?js. ?I j ?smq) \<or> (\<exists> t \<in> (\<lambda> (b,j). ?N (simpnum (Add b (C j)))) ` set ?bjs. Ifm (t #bs) ?q))" by (simp only: simpnum_ci)
   also  have "\<dots>= ((\<exists> j\<in> set ?js. ?I j ?smq) \<or> (\<exists> t \<in> set ?sbjs. Ifm (?N t #bs) ?q))"
-    by (auto simp add: split_def)
+    by (auto simp add: case_prod_unfold)
   also have "\<dots> = ((\<exists> j\<in> set ?js. (\<lambda> j. ?I i (simpfm (subst0 (C j) ?smq))) j) \<or> (\<exists> t \<in> set (remdups ?sbjs). (\<lambda> t. ?I i (simpfm (subst0 t ?q))) t))"
     by (simp only: simpfm subst0_I[OF qfq] Inum.simps subst0_I[OF qfmq] set_remdups)
   also have "\<dots> = ((?I i (evaldjf (\<lambda> j. simpfm (subst0 (C j) ?smq)) ?js)) \<or> (?I i (evaldjf (\<lambda> t. simpfm (subst0 t ?q)) (remdups ?sbjs))))" by (simp only: evaldjf_ex)
@@ -5237,13 +5237,13 @@ proof-
   hence mdqd2: "?lhs = (Ifm bs (decr (disj ?md ?qd)))" using decr [OF mdqdb] by simp
   {assume mdT: "?md = T"
     hence cT:"cooper p = T"
-      by (simp only: cooper_def unit_def split_def Let_def if_True) simp
+      by (simp only: cooper_def unit_def case_prod_unfold Let_def if_True) simp
     from mdT mdqd have lhs:"?lhs" by auto
-    from mdT have "?rhs" by (simp add: cooper_def unit_def split_def)
+    from mdT have "?rhs" by (simp add: cooper_def unit_def case_prod_unfold)
     with lhs cT have ?thesis by simp }
   moreover
   {assume mdT: "?md \<noteq> T" hence "cooper p = decr (disj ?md ?qd)"
-      by (simp only: cooper_def unit_def split_def Let_def if_False)
+      by (simp only: cooper_def unit_def case_prod_unfold Let_def if_False)
     with mdqd2 decr_qf[OF mdqdb] have ?thesis by simp }
   ultimately show ?thesis by blast
 qed
@@ -5345,18 +5345,18 @@ proof-
   have lq: "iszlfm ?q (real_of_int (i::int)#bs)" .
   from \<delta>[OF lq] have dp:"?d >0" by blast
   let ?N = "\<lambda> (t,c). (Inum (real_of_int (i::int)#bs) t,c)"
-  have "?N ` set ?B' = ((?N o ?f) ` ?B)" by (simp add: split_def image_comp)
+  have "?N ` set ?B' = ((?N o ?f) ` ?B)" by (simp add: case_prod_unfold image_comp)
   also have "\<dots> = ?N ` ?B"
-    by(simp add: split_def image_comp simpnum_ci[where bs="real_of_int i #bs"] image_def)
+    by(simp add: case_prod_unfold image_comp simpnum_ci[where bs="real_of_int i #bs"] image_def)
   finally have BB': "?N ` set ?B' = ?N ` ?B" .
-  have "?N ` set ?A' = ((?N o ?f) ` ?A)" by (simp add: split_def image_comp)
+  have "?N ` set ?A' = ((?N o ?f) ` ?A)" by (simp add: case_prod_unfold image_comp)
   also have "\<dots> = ?N ` ?A" using simpnum_ci[where bs="real_of_int i #bs"]
-    by(simp add: split_def image_comp simpnum_ci[where bs="real_of_int i #bs"] image_def)
+    by(simp add: case_prod_unfold image_comp simpnum_ci[where bs="real_of_int i #bs"] image_def)
   finally have AA': "?N ` set ?A' = ?N ` ?A" .
   from \<rho>_l[OF lq] have B_nb:"\<forall> (e,c)\<in> set ?B'. numbound0 e \<and> c > 0"
-    by (simp add: split_def)
+    by (simp add: case_prod_unfold)
   from \<alpha>_\<rho>_l[OF lq] have A_nb: "\<forall> (e,c)\<in> set ?A'. numbound0 e \<and> c > 0"
-    by (simp add: split_def)
+    by (simp add: case_prod_unfold)
     {assume "length ?B' \<le> length ?A'"
     hence q:"q=?q" and "B = ?B'" and d:"d = ?d"
       using qBd by (auto simp add: Let_def chooset_def)
@@ -5382,7 +5382,7 @@ definition stage :: "fm \<Rightarrow> int \<Rightarrow> (num \<times> int) \<Rig
   "stage p d \<equiv> (\<lambda> (e,c). evaldjf (\<lambda> j. simpfm (\<sigma> p c (Add e (C j)))) [1..c*d])"
 lemma stage:
   shows "Ifm bs (stage p d (e,c)) = (\<exists> j\<in>{1 .. c*d}. Ifm bs (\<sigma> p c (Add e (C j))))"
-  by (unfold stage_def split_def ,simp only: evaldjf_ex simpfm) simp
+  by (unfold stage_def case_prod_unfold ,simp only: evaldjf_ex simpfm) simp
 
 lemma stage_nb: assumes lp: "iszlfm p (a#bs)" and cp: "c >0" and nb:"numbound0 e"
   shows "bound0 (stage p d (e,c))"
@@ -5395,7 +5395,7 @@ proof-
     from simpfm_bound0[OF \<sigma>_nb[OF lp nb', where k="c"]]
     show "bound0 (simpfm (\<sigma> p c (Add e (C j))))" .
   qed
-  from evaldjf_bound0[OF th] show ?thesis by (unfold stage_def split_def) simp
+  from evaldjf_bound0[OF th] show ?thesis by (unfold stage_def case_prod_unfold) simp
 qed
 
 definition redlove :: "fm \<Rightarrow> fm" where
@@ -5443,7 +5443,7 @@ proof-
   from trans [OF pq_ex rl_thm'[OF lq B]] dd
   have "?lhs = ((\<exists> j\<in> {1.. ?d}. ?I j ?mq) \<or> (\<exists> (e,c)\<in> set ?B. \<exists> j\<in> {1 .. c*?d}. Ifm (real_of_int i#bs) (\<sigma> ?q c (Add e (C j)))))" by auto
   also have "\<dots> = ((\<exists> j\<in> {1.. ?d}. ?I j ?smq) \<or> (\<exists> (e,c)\<in> set ?B. ?I i (stage ?q ?d (e,c) )))"
-    by (simp add: stage split_def)
+    by (simp add: stage case_prod_unfold)
   also have "\<dots> = ((\<exists> j\<in> {1 .. ?d}. ?I i (subst0 (C j) ?smq))  \<or> ?I i ?qd)"
     by (simp add: evaldjf_ex subst0_I[OF qfmq])
   finally have mdqd:"?lhs = (?I i ?md \<or> ?I i ?qd)" by (simp only: evaldjf_ex set_upto simpfm)
@@ -5451,13 +5451,13 @@ proof-
   also have "\<dots> = (Ifm bs (decr (disj ?md ?qd)))" by (simp only: decr [OF mdqdb])
   finally have mdqd2: "?lhs = (Ifm bs (decr (disj ?md ?qd)))" .
   {assume mdT: "?md = T"
-    hence cT:"redlove p = T" by (simp add: redlove_def Let_def chooset_def split_def)
+    hence cT:"redlove p = T" by (simp add: redlove_def Let_def chooset_def case_prod_unfold)
     from mdT have lhs:"?lhs" using mdqd by simp
-    from mdT have "?rhs" by (simp add: redlove_def chooset_def split_def)
+    from mdT have "?rhs" by (simp add: redlove_def chooset_def case_prod_unfold)
     with lhs cT have ?thesis by simp }
   moreover
   {assume mdT: "?md \<noteq> T" hence "redlove p = decr (disj ?md ?qd)"
-      by (simp add: redlove_def chooset_def split_def Let_def)
+      by (simp add: redlove_def chooset_def case_prod_unfold Let_def)
     with mdqd2 decr_qf[OF mdqdb] have ?thesis by simp }
   ultimately show ?thesis by blast
 qed

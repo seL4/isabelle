@@ -2275,7 +2275,7 @@ proof -
     have con_ff: "continuous (at (x,z)) (\<lambda>(x,y). (f y - f x) / (y-x))"
                  if "x \<in> U" "z \<in> U" "x \<noteq> z" for x z
       using that conf
-      apply (simp add: split_def continuous_on_eq_continuous_at \<open>open U\<close>)
+      apply (simp add: case_prod_unfold continuous_on_eq_continuous_at \<open>open U\<close>)
       apply (simp | rule continuous_intros continuous_within_compose2 [where g=f])+
       done
     have con_fstsnd: "continuous_on UNIV (\<lambda>x. (fst x - snd x) ::complex)"

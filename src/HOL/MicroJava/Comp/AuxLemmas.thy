@@ -49,11 +49,11 @@ lemma map_list_update [simp]:
 
 lemma split_compose: 
   "(case_prod f) \<circ> (\<lambda> (a,b). ((fa a), (fb b))) = (\<lambda> (a,b). (f (fa a) (fb b)))"
-  by (simp add: split_def o_def)
+  by (simp add: case_prod_unfold o_def)
 
 lemma split_iter:
   "(\<lambda> (a,b,c). ((g1 a), (g2 b), (g3 c))) = (\<lambda> (a,p). ((g1 a), (\<lambda> (b, c). ((g2 b), (g3 c))) p))"
-  by (simp add: split_def o_def)
+  by (simp add: case_prod_unfold o_def)
 
 
 (**********************************************************************)

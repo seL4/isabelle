@@ -2569,11 +2569,11 @@ next
   proof
     let ?f = "(\<lambda>((x, y), (x', y')). (x, x'))"
     let ?pq = "map_spmf ?f pq"
-    have [simp]: "fst \<circ> ?f = fst \<circ> fst" by(simp add: split_def o_def)
+    have [simp]: "fst \<circ> ?f = fst \<circ> fst" by(simp add: case_prod_unfold o_def)
     show "map_spmf fst ?pq = scale_spmf (weight_spmf q) p" using pq
       by(simp add: spmf.map_comp)(simp add: spmf.map_comp[symmetric])
 
-    have [simp]: "snd \<circ> ?f = fst \<circ> snd" by(simp add: split_def o_def)
+    have [simp]: "snd \<circ> ?f = fst \<circ> snd" by(simp add: case_prod_unfold o_def)
     show "map_spmf snd ?pq = scale_spmf (weight_spmf q') p'" using pq'
       by(simp add: spmf.map_comp)(simp add: spmf.map_comp[symmetric])
   qed(auto dest: * )
@@ -2582,11 +2582,11 @@ next
   proof
     let ?f = "(\<lambda>((x, y), (x', y')). (y, y'))"
     let ?pq = "map_spmf ?f pq"
-    have [simp]: "fst \<circ> ?f = snd \<circ> fst" by(simp add: split_def o_def)
+    have [simp]: "fst \<circ> ?f = snd \<circ> fst" by(simp add: case_prod_unfold o_def)
     show "map_spmf fst ?pq = scale_spmf (weight_spmf p) q" using pq
       by(simp add: spmf.map_comp)(simp add: spmf.map_comp[symmetric])
 
-    have [simp]: "snd \<circ> ?f = snd \<circ> snd" by(simp add: split_def o_def)
+    have [simp]: "snd \<circ> ?f = snd \<circ> snd" by(simp add: case_prod_unfold o_def)
     show "map_spmf snd ?pq = scale_spmf (weight_spmf p') q'" using pq'
       by(simp add: spmf.map_comp)(simp add: spmf.map_comp[symmetric])
   qed(auto dest: * )

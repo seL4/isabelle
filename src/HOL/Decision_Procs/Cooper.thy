@@ -872,11 +872,11 @@ next
   proof (cases "m = 0")
     case False
     with 3(1)[OF abj] 3(2) show ?thesis
-      by (auto simp add: Let_def split_def)
+      by (auto simp add: Let_def case_prod_unfold)
   next
     case m: True
     with abj have th: "a' = ?b \<and> n = i + ?j"
-      using 3 by (simp add: Let_def split_def)
+      using 3 by (simp add: Let_def case_prod_unfold)
     from abj 3 m have th2: "(?I x (CN 0 ?j ?b) = ?I x a) \<and> ?N ?b"
       by blast
     from th have "?I x (CN 0 n a') = ?I x (CN 0 (i + ?j) ?b)"
@@ -895,7 +895,7 @@ next
   have abj: "zsplit0 t = (?nt, ?at)"
     by simp
   then have th: "a = Neg ?at \<and> n = - ?nt"
-    using 4 by (simp add: Let_def split_def)
+    using 4 by (simp add: Let_def case_prod_unfold)
   from abj 4 have th2: "(?I x (CN 0 ?nt ?at) = ?I x t) \<and> ?N ?at"
     by blast
   from th2[simplified] th[simplified] show ?case
@@ -911,7 +911,7 @@ next
   moreover have abjt: "zsplit0 t = (?nt, ?at)"
     by simp
   ultimately have th: "a = Add ?as ?at \<and> n = ?ns + ?nt"
-    using 5 by (simp add: Let_def split_def)
+    using 5 by (simp add: Let_def case_prod_unfold)
   from abjs[symmetric] have bluddy: "\<exists>x y. (x, y) = zsplit0 s"
     by blast
   from 5 have "(\<exists>x y. (x, y) = zsplit0 s) \<longrightarrow>
@@ -934,7 +934,7 @@ next
   moreover have abjt: "zsplit0 t = (?nt, ?at)"
     by simp
   ultimately have th: "a = Sub ?as ?at \<and> n = ?ns - ?nt"
-    using 6 by (simp add: Let_def split_def)
+    using 6 by (simp add: Let_def case_prod_unfold)
   from abjs[symmetric] have bluddy: "\<exists>x y. (x, y) = zsplit0 s"
     by blast
   from 6 have "(\<exists>x y. (x,y) = zsplit0 s) \<longrightarrow>
@@ -953,7 +953,7 @@ next
   have abj: "zsplit0 t = (?nt,?at)"
     by simp
   then have th: "a = Mul i ?at \<and> n = i * ?nt"
-    using 7 by (simp add: Let_def split_def)
+    using 7 by (simp add: Let_def case_prod_unfold)
   from abj 7 have th2: "(?I x (CN 0 ?nt ?at) = ?I x t) \<and> ?N ?at"
     by blast
   then have "?I x (Mul i t) = i * ?I x (CN 0 ?nt ?at)"
@@ -1078,7 +1078,7 @@ next
     by auto
   let ?N = "\<lambda>t. Inum (i # bs) t"
   from 6 Ia nb show ?case
-    by (cases "?r") (auto simp: Let_def split_def algebra_simps dest: less_imp_Suc_add)
+    by (cases "?r") (auto simp: Let_def case_prod_unfold algebra_simps dest: less_imp_Suc_add)
 next
   case (7 a)
   let ?c = "fst (zsplit0 a)"
@@ -1090,7 +1090,7 @@ next
     by auto
   let ?N = "\<lambda>t. Inum (i # bs) t"
   from 7 Ia nb show ?case
-    by (cases "?r") (auto simp add: Let_def split_def algebra_simps dest: less_imp_Suc_add)
+    by (cases "?r") (auto simp add: Let_def case_prod_unfold algebra_simps dest: less_imp_Suc_add)
 next
   case (8 a)
   let ?c = "fst (zsplit0 a)"
@@ -1102,7 +1102,7 @@ next
     by auto
   let ?N = "\<lambda>t. Inum (i # bs) t"
   from 8 Ia nb show ?case
-    by (cases "?r") (auto simp add: Let_def split_def algebra_simps dest: less_imp_Suc_add)
+    by (cases "?r") (auto simp add: Let_def case_prod_unfold algebra_simps dest: less_imp_Suc_add)
 next
   case (9 a)
   let ?c = "fst (zsplit0 a)"
@@ -1114,7 +1114,7 @@ next
     by auto
   let ?N = "\<lambda>t. Inum (i # bs) t"
   from 9 Ia nb show ?case
-    by (cases "?r") (auto simp add: Let_def split_def algebra_simps dest: less_imp_Suc_add)
+    by (cases "?r") (auto simp add: Let_def case_prod_unfold algebra_simps dest: less_imp_Suc_add)
 next
   case (10 a)
   let ?c = "fst (zsplit0 a)"
@@ -1126,7 +1126,7 @@ next
     by auto
   let ?N = "\<lambda>t. Inum (i # bs) t"
   from 10 Ia nb show ?case
-    by (cases "?r") (auto simp add: Let_def split_def algebra_simps dest: less_imp_Suc_add)
+    by (cases "?r") (auto simp add: Let_def case_prod_unfold algebra_simps dest: less_imp_Suc_add)
 next
   case (11 j a)
   let ?c = "fst (zsplit0 a)"
@@ -1149,19 +1149,19 @@ next
   next
     case 2
     with zsplit0_I[OF spl, where x="i" and bs="bs"] show ?thesis
-    by (cases "?r") (auto simp add: Let_def split_def algebra_simps dest: less_imp_Suc_add)
+    by (cases "?r") (auto simp add: Let_def case_prod_unfold algebra_simps dest: less_imp_Suc_add)
   next
     case 3
     then have l: "?L (?l (Dvd j a))"
-      by (simp add: nb Let_def split_def)
+      by (simp add: nb Let_def case_prod_unfold)
     with Ia 3 show ?thesis
-      by (simp add: Let_def split_def)
+      by (simp add: Let_def case_prod_unfold)
   next
     case 4
     then have l: "?L (?l (Dvd j a))"
-      by (simp add: nb Let_def split_def)
+      by (simp add: nb Let_def case_prod_unfold)
     with Ia 4 dvd_minus_iff[of "\<bar>j\<bar>" "?c*i + ?N ?r"] show ?thesis
-      by (simp add: Let_def split_def)
+      by (simp add: Let_def case_prod_unfold)
   qed
 next
   case (12 j a)
@@ -1185,19 +1185,19 @@ next
   next
     case 2
     with zsplit0_I[OF spl, where x="i" and bs="bs"] show ?thesis
-    by (cases "?r") (auto simp add: Let_def split_def algebra_simps dest: less_imp_Suc_add)
+    by (cases "?r") (auto simp add: Let_def case_prod_unfold algebra_simps dest: less_imp_Suc_add)
   next
     case 3
     then have l: "?L (?l (Dvd j a))"
-      by (simp add: nb Let_def split_def)
+      by (simp add: nb Let_def case_prod_unfold)
     with Ia 3 show ?thesis
-      by (simp add: Let_def split_def)
+      by (simp add: Let_def case_prod_unfold)
   next
     case 4
     then have l: "?L (?l (Dvd j a))"
-      by (simp add: nb Let_def split_def)
+      by (simp add: nb Let_def case_prod_unfold)
     with Ia 4 dvd_minus_iff[of "\<bar>j\<bar>" "?c*i + ?N ?r"] show ?thesis
-      by (simp add: Let_def split_def)
+      by (simp add: Let_def case_prod_unfold)
   qed
 qed auto
 
@@ -2277,7 +2277,7 @@ proof -
     by (simp only: simpfm set_concat set_map concat_map_singleton UN_simps) blast
   also have "\<dots> \<longleftrightarrow> ?I i ?md \<or> ?I i (evaldjf (\<lambda>(b,j). simpfm (subst0 (Add b (C j)) ?q)) ?Bjs)"
     by (simp only: evaldjf_ex[where bs="i#bs" and f="\<lambda>(b,j). simpfm (subst0 (Add b (C j)) ?q)" and ps="?Bjs"])
-      (auto simp add: split_def)
+      (auto simp add: case_prod_unfold)
   finally have mdqd: "?lhs \<longleftrightarrow> ?I i ?md \<or> ?I i ?qd"
     by simp
   also have "\<dots> \<longleftrightarrow> ?I i (disj ?md ?qd)"
@@ -2289,17 +2289,17 @@ proof -
   proof (cases "?md = T")
     case True
     then have cT: "cooper p = T"
-      by (simp only: cooper_def unit_def split_def Let_def if_True) simp
+      by (simp only: cooper_def unit_def case_prod_unfold Let_def if_True) simp
     from True have lhs: "?lhs"
       using mdqd by simp
     from True have "?rhs"
-      by (simp add: cooper_def unit_def split_def)
+      by (simp add: cooper_def unit_def case_prod_unfold)
     with lhs cT show ?thesis
       by simp
   next
     case False
     then have "cooper p = decr (disj ?md ?qd)"
-      by (simp only: cooper_def unit_def split_def Let_def if_False)
+      by (simp only: cooper_def unit_def case_prod_unfold Let_def if_False)
     with mdqd2 decr_qf[OF mdqdb] show ?thesis
       by simp
   qed

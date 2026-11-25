@@ -615,7 +615,7 @@ lemma smap2_szip:
 
 lemma smap_smap2[simp]:
   "smap f (smap2 g s1 s2) = smap2 (\<lambda>x y. f (g x y)) s1 s2"
-  unfolding smap2_szip stream.map_comp o_def split_def ..
+  unfolding smap2_szip stream.map_comp o_def case_prod_unfold ..
 
 lemma smap2_alt:
   "(smap2 f s1 s2 = s) = (\<forall>n. f (s1 !! n) (s2 !! n) = s !! n)"

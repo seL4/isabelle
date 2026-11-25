@@ -40,8 +40,8 @@ Internally, \<^term>\<open>%(x,y). t\<close> becomes \<open>case_prod (\<lambda>
 \cdx{split} is the uncurrying function of type \<open>('a \<Rightarrow> 'b
 \<Rightarrow> 'c) \<Rightarrow> 'a \<times> 'b \<Rightarrow> 'c\<close> defined as
 \begin{center}
-@{thm split_def}
-\hfill(@{thm[source]split_def})
+@{thm case_prod_unfold}
+\hfill(@{thm[source]case_prod_unfold})
 \end{center}
 Pattern matching in
 other variable binding constructs is translated similarly. Thus we need to
@@ -55,10 +55,10 @@ The most obvious approach is the brute force expansion of \<^term>\<open>split\<
 \<close>
 
 lemma "(\<lambda>(x,y).x) p = fst p"
-by(simp add: split_def)
+by(simp add: case_prod_unfold)
 
 text\<open>\noindent
-This works well if rewriting with @{thm[source]split_def} finishes the
+This works well if rewriting with @{thm[source]case_prod_unfold} finishes the
 proof, as it does above.  But if it does not, you end up with exactly what
 we are trying to avoid: nests of \<^term>\<open>fst\<close> and \<^term>\<open>snd\<close>. Thus this
 approach is neither elegant nor very practical in large examples, although it

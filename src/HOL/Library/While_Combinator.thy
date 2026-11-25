@@ -400,7 +400,7 @@ lemma T_while_option_eq_T_while_option2:
   "while_option b f s = map_option fst (T_while_option2 b f tb tf (s,n0))"
 unfolding T_while_option2_def
   using while_option_commute[of "\<lambda>(s,_). b s" b fst "(\<lambda>(s, n). (f s, n + tb s + tf s))" f "(s,n0)"]
-  by (simp add: split_def)
+  by (simp add: case_prod_unfold)
 
 lemma T_while_option_if_T_while_option2:
   "T_while_option2 b f tb tf (s,n0) = Some (t,n) \<Longrightarrow> while_option b f s = Some t"

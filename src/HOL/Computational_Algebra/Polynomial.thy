@@ -1948,11 +1948,11 @@ lemma synthetic_div_unique_lemma: "smult c p = pCons a p \<Longrightarrow> p = 0
   by (induct p arbitrary: a) simp_all
 
 lemma snd_synthetic_divmod: "snd (synthetic_divmod p c) = poly p c"
-  by (induct p) (simp_all add: split_def)
+  by (induct p) (simp_all add: case_prod_unfold)
 
 lemma synthetic_div_pCons [simp]:
   "synthetic_div (pCons a p) c = pCons (poly p c) (synthetic_div p c)"
-  by (simp add: synthetic_div_def split_def snd_synthetic_divmod)
+  by (simp add: synthetic_div_def case_prod_unfold snd_synthetic_divmod)
 
 lemma synthetic_div_eq_0_iff: "synthetic_div p c = 0 \<longleftrightarrow> degree p = 0"
 proof (induct p)

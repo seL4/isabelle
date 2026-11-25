@@ -1600,7 +1600,7 @@ proof -
   let ?r = "bind_pmf pq (\<lambda>(x, y). PQ x y)"
   have "\<And>a b. (a, b) \<in> set_pmf ?r \<Longrightarrow> P a b" by (auto intro: PQ)
   moreover have "map_pmf fst ?r = join_pmf p" "map_pmf snd ?r = join_pmf q"
-    by (simp_all add: p q x y join_pmf_def map_bind_pmf bind_map_pmf split_def cong: bind_pmf_cong)
+    by (simp_all add: p q x y join_pmf_def map_bind_pmf bind_map_pmf case_prod_unfold cong: bind_pmf_cong)
   ultimately show ?thesis ..
 qed
 
