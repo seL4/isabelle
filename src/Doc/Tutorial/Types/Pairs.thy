@@ -67,7 +67,7 @@ can be effective in small ones.
 If we consider why this lemma presents a problem, 
 we realize that we need to replace variable~\<^term>\<open>p\<close> by some pair \<^term>\<open>(a,b)\<close>.  Then both sides of the
 equation would simplify to \<^term>\<open>a\<close> by the simplification rules
-@{thm split_conv[no_vars]} and @{thm fst_conv[no_vars]}.  
+@{thm case_prod_conv[no_vars]} and @{thm fst_conv[no_vars]}.  
 To reason about tuple patterns requires some way of
 converting a variable of product type into a pair.
 In case of a subterm of the form \<^term>\<open>case_prod f p\<close> this is easy: the split

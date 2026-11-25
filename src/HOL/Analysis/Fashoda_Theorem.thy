@@ -41,7 +41,7 @@ proof -
     apply (simp add: divide_simps algebra_simps)
     by (smt (verit, best) assms box_ne_empty(1) left_diff_distrib mem_box(2) mult.commute mult_left_mono)
   ultimately show ?thesis
-    by (force simp only: interval_bij_def split_conv mem_box inner_sum_left_Basis)
+    by (force simp only: interval_bij_def case_prod_conv mem_box inner_sum_left_Basis)
 qed
 
 lemma interval_bij_bij:

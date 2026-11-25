@@ -157,7 +157,7 @@ val curry_uncurry_ss =
 val split_conv_ss =
   HOL_basic_ss
   |> Simplifier.simpset_map \<^context>
-    (Simplifier.add_simps @{thms Product_Type.split_conv})
+    (Simplifier.add_simps @{thms Product_Type.case_prod_conv})
 
 val curry_K_ss =
   HOL_basic_ss

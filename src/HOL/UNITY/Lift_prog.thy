@@ -313,7 +313,7 @@ lemma lift_map_image_Times:
      "lift_map i ` (A \<times> UNIV) =  
       (\<Union>s \<in> A. \<Union>f. {insert_map i s f}) \<times> UNIV"
 apply (auto intro!: bexI image_eqI simp add: lift_map_def)
-apply (rule split_conv [symmetric])
+apply (rule case_prod_conv [symmetric])
 done
 
 lemma lift_preserves_eq:

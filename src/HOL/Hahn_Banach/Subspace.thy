@@ -443,7 +443,7 @@ proof -
   interpret vectorspace E by fact
   interpret subspace H E by fact
   show ?thesis
-  proof (rule, simp_all only: split_paired_all split_conv)
+  proof (rule, simp_all only: split_paired_all case_prod_conv)
     from t x' show "t = t + 0 \<cdot> x' \<and> t \<in> H" by simp
     fix y and a assume ya: "t = y + a \<cdot> x' \<and> y \<in> H"
     have "y = t \<and> a = 0"

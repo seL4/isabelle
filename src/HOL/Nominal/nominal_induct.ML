@@ -23,7 +23,7 @@ fun tuple_fun Ts (xi, T) =
 
 fun split_all_tuples ctxt =
   Simplifier.full_simplify (ctxt |> put_simpset HOL_basic_ss |> Simplifier.add_simps
-    @{thms split_conv split_paired_all unit_all_eq1 fresh_unit_elim fresh_prod_elim
+    @{thms case_prod_conv split_paired_all unit_all_eq1 fresh_unit_elim fresh_prod_elim
     fresh_star_unit_elim fresh_star_prod_elim});
 
 

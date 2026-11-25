@@ -698,7 +698,7 @@ proof -
         show "diameter ?S \<ge> 0"
           using compact compact_imp_bounded diameter_ge_0 by blast
         show "dist (f (?t n) (?y n)) (f (?t n) (?x n)) \<le> diameter ((\<lambda>(t,x). f t x) ` (T \<times> X))"
-          by (metis (no_types) compact compact_imp_bounded diameter_bounded_bound image_eqI mem_Sigma_iff o_apply split_conv t xy(1) xy(2))
+          by (metis (no_types) compact compact_imp_bounded diameter_bounded_bound image_eqI mem_Sigma_iff o_apply case_prod_conv t xy(1) xy(2))
         show "real n \<le> real (rx (ry (rt n)))"
           by (meson le_trans lt'(2) lx'(2) ly'(2) of_nat_mono strict_mono_imp_increasing)
       qed (use \<open>n > 0\<close> in auto)

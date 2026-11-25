@@ -1781,7 +1781,7 @@ proof safe
   show "\<exists>F::nat \<Rightarrow> 'a set. range F \<subseteq> Collect compact \<and> S = \<Union>(F ` UNIV)"
   proof (intro exI conjI)
     show "range ?DD \<subseteq> Collect compact"
-      using D by clarsimp (metis mem_Collect_eq rangeI split_conv subsetCE surj_pair)
+      using D by clarsimp (metis mem_Collect_eq rangeI case_prod_conv subsetCE surj_pair)
     show "S = \<Union> (range ?DD)"
     proof
       show "S \<subseteq> \<Union> (range ?DD)"

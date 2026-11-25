@@ -1351,7 +1351,7 @@ next
           have f0_tag: "f x = 0" if "(x,K) \<in> T" for x K
             using T f0 that by (meson tag_in_interval)
           then have "(\<Sum>(x,K) \<in> T. content K *\<^sub>R f x) = 0"
-            by (metis (mono_tags, lifting) real_vector.scale_eq_0_iff split_conv sum.neutral surj_pair)
+            by (metis (mono_tags, lifting) real_vector.scale_eq_0_iff case_prod_conv sum.neutral surj_pair)
           then show ?thesis
             using \<open>0 < \<epsilon>\<close> by (simp add: int_f0)
       next

@@ -1360,7 +1360,7 @@ proof -
             using as j by auto
           have "(j, u\<bullet>j) \<notin> division_points (cbox a b) d"
                "(j, v\<bullet>j) \<notin> division_points (cbox a b) d" using True by auto
-          note this[unfolded de_Morgan_conj division_points_def mem_Collect_eq split_conv interval_bounds[OF ab'] bex_simps]
+          note this[unfolded de_Morgan_conj division_points_def mem_Collect_eq case_prod_conv interval_bounds[OF ab'] bex_simps]
           note *[OF this(1)] *[OF this(2)] note this[unfolded interval_bounds[OF uv(1)]]
           moreover
           have "a\<bullet>j \<le> u\<bullet>j" "v\<bullet>j \<le> b\<bullet>j"

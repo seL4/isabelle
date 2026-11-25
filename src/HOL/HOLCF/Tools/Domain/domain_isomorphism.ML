@@ -153,7 +153,7 @@ fun add_fixdefs
 
     val tuple_unfold_thm =
       (@{thm def_cont_fix_eq} OF [tuple_fixdef_thm, cont_thm])
-      |> Local_Defs.unfold (Proof_Context.init_global thy) @{thms split_conv}
+      |> Local_Defs.unfold (Proof_Context.init_global thy) @{thms case_prod_conv}
 
     fun mk_unfold_thms [] _ = []
       | mk_unfold_thms (n::[]) thm = [(n, thm)]

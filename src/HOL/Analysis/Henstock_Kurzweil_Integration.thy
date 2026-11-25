@@ -1226,7 +1226,7 @@ proof clarify
       have "content (\<G> K) = 0"
         using xk using content_empty by auto
       then have "(\<lambda>(x,K). content K *\<^sub>R f x) i = 0"
-        unfolding xk split_conv by auto
+        unfolding xk case_prod_conv by auto
     } note [simp] = this
     have "finite p"
       using p by blast
