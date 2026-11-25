@@ -8,15 +8,17 @@ signature BASIC_PURE_TERM =
 sig
   type class = string
   type sort = string list
+  type TV = Var_Name.T * sort
   datatype T =
-      TV of Var_Name.T * sort
+      TV of TV
     | FUN of T * T
     | PROP
     | CON0 of string
     | CON1 of string * T
     | CONN of string * T list
+  type FV = Var_Name.T * T
   datatype t =
-      FV of Var_Name.T * T
+      FV of FV
     | BV of int
     | CONST0 of string
     | CONST1 of string * T
@@ -31,16 +33,16 @@ signature PURE_TERM =
 sig
   include BASIC_PURE_TERM
   val dummyT: T
-  val fold_tvars: (Var_Name.T * sort -> 'a -> 'a) -> T -> 'a -> 'a
+  val fold_tvars: (TV -> 'a -> 'a) -> T -> 'a -> 'a
   val fold_aterms: (t -> 'a -> 'a) -> t -> 'a -> 'a
-  val fold_vars: (Var_Name.T * T -> 'a -> 'a) -> t -> 'a -> 'a
+  val fold_vars: (FV -> 'a -> 'a) -> t -> 'a -> 'a
   val fold_types: (T -> 'a -> 'a) -> t -> 'a -> 'a
-  val map_tvars_same: (Var_Name.T * sort -> T) -> T Same.operation
-  val map_tvars: (Var_Name.T * sort -> T) -> T -> T
+  val map_tvars_same: (TV -> T) -> T Same.operation
+  val map_tvars: (TV -> T) -> T -> T
   val map_aterms_same: t Same.operation -> t Same.operation
   val map_aterms: (t -> t) -> t -> t
-  val map_vars_same: (Var_Name.T * T -> t) -> t Same.operation
-  val map_vars: (Var_Name.T * T -> t) -> t -> t
+  val map_vars_same: (FV -> t) -> t Same.operation
+  val map_vars: (FV -> t) -> t -> t
   val map_types_same: T Same.operation -> t Same.operation
   val map_types: (T -> T) -> t -> t
   val sort_ord: sort ord
@@ -56,17 +58,20 @@ struct
 
 type class = string;
 type sort = string list;
+type TV = Var_Name.T * sort;
 
 datatype T =  (* type *)
-    TV of Var_Name.T * sort
+    TV of TV
   | FUN of T * T
   | PROP
   | CON0 of string             (*type constant*)
   | CON1 of string * T         (*type constructor: 1 type argument*)
   | CONN of string * T list    (*type constructor: >= 2 type arguments*)
 
+type FV = Var_Name.T * T;
+
 datatype t =  (* term *)
-    FV of Var_Name.T * T
+    FV of FV
   | BV of int
   | CONST0 of string           (*monomorphic term constant*)
   | CONST1 of string * T       (*polymorphic term constant: 1 type argument*)
@@ -266,7 +271,7 @@ struct
 
 structure Pure_Items = Pure_Items
 (
-  type key = Var_Name.T * Pure_Term.sort;
+  type key = Pure_Term.TV;
   val ord = pointer_eq_ord (prod_ord Var_Name.ord Pure_Term.sort_ord);
 );
 open Pure_Items;
@@ -286,7 +291,7 @@ struct
 
 structure Pure_Items = Pure_Items
 (
-  type key = Var_Name.T * Pure_Term.T;
+  type key = Pure_Term.FV;
   val ord = pointer_eq_ord (prod_ord Var_Name.ord Pure_Term.type_ord);
 );
 open Pure_Items;
