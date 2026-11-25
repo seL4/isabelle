@@ -25,7 +25,7 @@ open BNF_LFP_Rec_Sugar
 
 (* FIXME: remove "nat" cases throughout once it is registered as a datatype *)
 
-val nested_simps = @{thms o_def[abs_def] id_def split fst_conv snd_conv};
+val nested_simps = @{thms o_def[abs_def] id_def case_prod_conv fst_conv snd_conv};
 
 fun special_endgame_tac ctxt fp_nesting_map_ident0s fp_nesting_map_comps fp_nesting_pred_maps =
   ALLGOALS (CONVERSION Thm.eta_long_conversion) THEN

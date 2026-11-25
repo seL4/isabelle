@@ -5833,7 +5833,7 @@ proof -
       by force
     show ?thesis
       unfolding d Let_def id if_False ilc_def[symmetric] map_prod_def[symmetric] id2
-      unfolding id3 pair map_prod_def split
+      unfolding id3 pair map_prod_def case_prod_conv
       by (auto simp: Poly_map)
   qed
 qed

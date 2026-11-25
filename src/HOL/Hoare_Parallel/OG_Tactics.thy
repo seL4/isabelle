@@ -277,7 +277,7 @@ fun before_interfree_simp_tac ctxt =
 
 fun interfree_simp_tac ctxt =
   asm_simp_tac (ctxt |> put_simpset HOL_basic_ss
-    |> Simplifier.add_simps @{thms split ball_Un ball_empty my_simp_list})
+    |> Simplifier.add_simps @{thms case_prod_conv ball_Un ball_empty my_simp_list})
 
 fun ParallelConseq ctxt =
   simp_tac (ctxt |> put_simpset HOL_basic_ss

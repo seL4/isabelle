@@ -22,7 +22,7 @@ struct
 (* Theory dependencies *)
 val sumcase_split_ss =
   HOL_basic_ss
-  |> Simplifier.simpset_map \<^context> (Simplifier.add_simps @{thms Product_Type.split sum.case})
+  |> Simplifier.simpset_map \<^context> (Simplifier.add_simps @{thms Product_Type.case_prod_conv sum.case})
 
 (* top-down access in balanced tree *)
 fun access_top_down {left, right, init} len i =
