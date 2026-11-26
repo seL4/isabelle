@@ -1146,7 +1146,7 @@ fun strip_shyps thm =
         val map_pure_type =
           Pure_Types.apply_unsynchronized_cache
             (Pure_Logic.subst_type_same
-              (Pure_Deriv.pure_type_of o map_atyp o Pure_Deriv.typ_of o Pure_Term.TV));
+              (Term.pure_type_of o map_atyp o Pure_Deriv.typ_of o Pure_Term.TV));
 
         val pure_proof' = Pure_Logic.map_proof_types {hyps = true} map_pure_type pure_proof;
         val proof' = Proofterm.map_proof_types (Term.map_atyps_same map_atyp) proof;
