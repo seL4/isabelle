@@ -17,7 +17,10 @@ sig
   val term_of: ct -> Pure_Term.t
   val term_type_of: ct -> Pure_Term.T
   val term_ctype_of: ct -> cT
+  val term_bounds_of: ct -> Pure_Term.T list
+  val term_cbounds_of: ct -> cT list
   val certify_type: theory -> Pure_Term.T -> cT  (*exception Pure_Logic.FAILURE*)
+  val certify_term': theory -> Pure_Term.T list -> Pure_Term.t -> ct  (*exception Pure_Logic.FAILURE*)
   val certify_term: theory -> Pure_Term.t -> ct  (*exception Pure_Logic.FAILURE*)
   val transfer_type: Context.theory_id -> cT -> cT  (*exception FAILURE*)
   val transfer_term: Context.theory_id -> ct -> ct  (*exception FAILURE*)
@@ -182,7 +185,7 @@ fun check_term thy =
           end
       | type_check _ (OFCLASS (_, c)) = (check_class c; PROP);
 
-  in fn t => (check_types t; type_check [] t) end;
+  in fn bs => fn t => (List.app check_type bs; check_types t; type_check bs t) end;
 
 end;
 
@@ -191,7 +194,7 @@ end;
 (** certified entities **)
 
 datatype cT = Ctyp of {cert: Context.theory_id, T: T};
-datatype ct = Cterm of {cert: Context.theory_id, t: t, T: T};
+datatype ct = Cterm of {cert: Context.theory_id, bounds: T list, t: t, T: T};
 
 exception FAILURE of string * Context.theory_id list * cT list * ct list;
 
@@ -199,21 +202,26 @@ fun type_of (Ctyp {T, ...}) = T;
 fun term_of (Cterm {t, ...}) = t;
 fun term_type_of (Cterm {T, ...}) = T;
 fun term_ctype_of (Cterm {cert, T, ...}) = Ctyp {cert = cert, T = T};
+fun term_bounds_of (Cterm {bounds, ...}) = bounds;
+fun term_cbounds_of (Cterm {cert, bounds, ...}) = map (fn T => Ctyp {cert = cert, T = T}) bounds;
 
 fun certify_type thy T =
   (check_type thy T; Ctyp {cert = Context.theory_id thy, T = T});
 
-fun certify_term thy t =
-  Cterm {cert = Context.theory_id thy, t = t, T = check_term thy t};
+fun certify_term' thy bs t =
+  Cterm {cert = Context.theory_id thy, bounds = bs, t = t, T = check_term thy bs t};
+
+fun certify_term thy t = certify_term' thy [] t;
 
 fun transfer_type cert' (cT as Ctyp {cert, T}) =
   if Context.eq_thy_id (cert, cert') then cT
   else if Context.proper_subthy_id (cert, cert') then Ctyp {cert = cert', T = T}
   else raise FAILURE ("Cannot transfer", [cert'], [cT], []);
 
-fun transfer_term cert' (ct as Cterm {cert, t, T}) =
+fun transfer_term cert' (ct as Cterm {cert, bounds, t, T}) =
   if Context.eq_thy_id (cert, cert') then ct
-  else if Context.proper_subthy_id (cert, cert') then Cterm {cert = cert', t = t, T = T}
+  else if Context.proper_subthy_id (cert, cert')
+  then Cterm {cert = cert', bounds = bounds, t = t, T = T}
   else raise FAILURE ("Cannot transfer", [cert'], [], [ct]);
 
 
