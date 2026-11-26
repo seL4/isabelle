@@ -197,11 +197,7 @@ fun pure_term_cache thy =
     fun pure_term (Free (x, T)) = FV ((x, ~1), pure_type T)
       | pure_term (Var (xi, T)) = FV (xi, pure_type T)
       | pure_term (Bound i) = BV i
-      | pure_term (Const (c, T)) =
-          (case typargs (c, T) of
-            [] => CONST0 c
-          | [T] => CONST1 (c, pure_type T)
-          | Ts => CONSTN (c, map pure_type Ts))
+      | pure_term (Const (c, T)) = Pure_Term.make_const (c, map pure_type (typargs (c, T)))
       | pure_term (Abs (a, T, b)) = ABS ((a, 0), pure_type T, pure_term b)
       | pure_term (tm as t $ u) =
           (case try Logic.match_of_class tm of
