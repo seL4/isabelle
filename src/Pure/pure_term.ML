@@ -32,7 +32,16 @@ end
 signature PURE_TERM =
 sig
   include BASIC_PURE_TERM
+  val aT: T
+  val itselfT: T -> T
+  val classT: T
   val dummyT: T
+  val make_type: string * T list -> T
+  val dest_type_name: T -> string
+  val dest_type_args: T -> T list
+  val make_const: string * T list -> t
+  val dest_const_name: t -> string
+  val dest_const_typargs: t -> T list
   val fold_tvars: (TV -> 'a -> 'a) -> T -> 'a -> 'a
   val fold_aterms: (t -> 'a -> 'a) -> t -> 'a -> 'a
   val fold_vars: (FV -> 'a -> 'a) -> t -> 'a -> 'a
@@ -80,9 +89,53 @@ datatype t =  (* term *)
   | APP of t * t
   | OFCLASS of T * class
 
+
+(* derived operations *)
+
 val FUNs = Library.foldr FUN;
 
+val aT = TV (("'a", ~1), []);
+
+fun itselfT T = CON1 ("itself", T);
+val classT = FUN (itselfT aT, PROP);
+
 val dummyT = CON0 "dummy";
+
+
+(* quasi-abstract views *)
+
+fun make_type ("fun", [A, B]) = FUN (A, B)
+  | make_type ("prop", []) = PROP
+  | make_type (c, []) = CON0 c
+  | make_type (c, [T]) = CON1 (c, T)
+  | make_type (c, Ts) = CONN (c, Ts);
+
+fun make_const (c, []) = CONST0 c
+  | make_const (c, [T]) = CONST1 (c, T)
+  | make_const const = CONSTN const;
+
+fun dest_type_name (TV _) = ""
+  | dest_type_name (FUN _) = "fun"
+  | dest_type_name PROP = "prop"
+  | dest_type_name (CON0 c) = c
+  | dest_type_name (CON1 (c, _)) = c
+  | dest_type_name (CONN (c, _)) = c;
+
+fun dest_type_args (TV _) = []
+  | dest_type_args (FUN (A, B)) = [A, B]
+  | dest_type_args PROP = []
+  | dest_type_args (CON0 _) = []
+  | dest_type_args (CON1 (_, T)) = [T]
+  | dest_type_args (CONN (_, Ts)) = Ts;
+
+fun dest_const_name (CONST0 c) = c
+  | dest_const_name (CONST1 (c, _)) = c
+  | dest_const_name (CONSTN (c, _)) = c
+  | dest_const_name _ = "";
+
+fun dest_const_typargs (CONST1 (_, T)) = [T]
+  | dest_const_typargs (CONSTN (_, Ts)) = Ts
+  | dest_const_typargs _ = [];
 
 
 (* fold *)
