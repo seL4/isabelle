@@ -487,12 +487,12 @@ fun add_const_constraint (c, opt_T) thy =
 
 (* primitive classes and arities *)
 
-fun primitive_class (bclass, classes) thy =
+fun primitive_class (b, cs) thy =
   thy
   |> map_sign (fn (syn, tsig, consts) =>
-      let val tsig' = Type.add_class (Context.Theory thy) (bclass, classes) tsig;
+      let val tsig' = Type.add_class (Context.Theory thy) (b, cs) tsig;
       in (syn, tsig', consts) end)
-  |> add_consts [(Binding.map_name Logic.const_of_class bclass, Term.a_itselfT --> propT, NoSyn)];
+  |> add_consts [(Binding.map_name Logic.const_of_class b, Term.a_itselfT --> propT, NoSyn)];
 
 fun primitive_classrel arg thy =
   thy |> map_tsig (Type.add_classrel (Context.Theory thy) arg);
