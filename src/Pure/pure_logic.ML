@@ -27,7 +27,8 @@ sig
   val Absps: Pure_Term.t list -> proof -> proof
   val Appts: proof * Pure_Term.t list -> proof
   val Appps: proof * proof list -> proof
-  exception PURE_LOGIC of string * Pure_Term.T list * Pure_Term.t list * proof list
+  exception FAILURE of
+    string * Pure_Term.sort list * Pure_Term.T list * Pure_Term.t list * proof list
 end;
 
 signature PURE_LOGIC =
@@ -112,7 +113,7 @@ val Absps = fold_rev (fn t => fn prf => Absp (Var_Name.H, t, prf));
 val Appts = Library.foldl Appt;
 val Appps = Library.foldl Appp;
 
-exception PURE_LOGIC of string * Pure_Term.T list * Pure_Term.t list * proof list;
+exception FAILURE of string * sort list * Pure_Term.T list * Pure_Term.t list * proof list;
 
 
 (* increment bound variables *)

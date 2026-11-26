@@ -346,7 +346,7 @@ fun close_proof prems prf =
     fun proof lev (Hypp t) =
           (case get_bound lev t of
             SOME p => p
-          | NONE => raise PURE_LOGIC ("Loose bound in proof term", [], [t], [prf]))
+          | NONE => raise Pure_Logic.FAILURE ("Loose bound in proof term", [], [], [t], [prf]))
       | proof lev (OFCLASSp C) =
           (case get_bound lev (OFCLASS C) of
             SOME p => p
