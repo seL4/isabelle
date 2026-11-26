@@ -628,7 +628,7 @@ next
             by (force intro!: negligible_subset [OF negC])
         qed
         with * show "?T \<in> lmeasurable"  "?\<mu> ?T \<le> e"
-          by (simp_all add: fmeasurable.Un negC negligible_imp_measurable split_def)
+          by (simp_all add: fmeasurable.Un negC negligible_imp_measurable case_prod_unfold)
       qed
     qed
   qed

@@ -64,14 +64,14 @@ proof -
       qed
       then have b': "?b' < 0" by (presburger add: linorder_not_le[symmetric])
       from ab(1) nz' b b' gp1 show ?thesis
-        by (simp add: x isnormNum_def normNum_def Let_def split_def)
+        by (simp add: x isnormNum_def normNum_def Let_def case_prod_unfold)
     next
       case b: 2
       then have "?b' \<ge> 0"
         by (presburger add: pos_imp_zdiv_nonneg_iff[OF gpos])
       with nz' have b': "?b' > 0" by arith
       from b b' ab(1) nz' gp1 show ?thesis
-        by (simp add: x isnormNum_def normNum_def Let_def split_def)
+        by (simp add: x isnormNum_def normNum_def Let_def case_prod_unfold)
     qed
   qed
 qed
@@ -104,13 +104,13 @@ definition Ndiv :: "Num \<Rightarrow> Num \<Rightarrow> Num"  (infixl \<open>\<d
   where "Ndiv = (\<lambda>a b. a *\<^sub>N Ninv b)"
 
 lemma Nneg_normN[simp]: "isnormNum x \<Longrightarrow> isnormNum (~\<^sub>N x)"
-  by (simp add: isnormNum_def Nneg_def split_def)
+  by (simp add: isnormNum_def Nneg_def case_prod_unfold)
 
 lemma Nadd_normN[simp]: "isnormNum (x +\<^sub>N y)"
-  by (simp add: Nadd_def split_def)
+  by (simp add: Nadd_def case_prod_unfold)
 
 lemma Nsub_normN[simp]: "isnormNum y \<Longrightarrow> isnormNum (x -\<^sub>N y)"
-  by (simp add: Nsub_def split_def)
+  by (simp add: Nsub_def case_prod_unfold)
 
 lemma Nmul_normN[simp]:
   assumes xn: "isnormNum x"
@@ -124,23 +124,23 @@ proof -
   proof cases
     case 1
     then show ?thesis
-      using xn x y by (simp add: isnormNum_def Let_def Nmul_def split_def)
+      using xn x y by (simp add: isnormNum_def Let_def Nmul_def case_prod_unfold)
   next
     case 2
     then show ?thesis
-      using yn x y by (simp add: isnormNum_def Let_def Nmul_def split_def)
+      using yn x y by (simp add: isnormNum_def Let_def Nmul_def case_prod_unfold)
   next
     case aa': 3
     then have bp: "b > 0" "b' > 0"
       using xn yn x y by (simp_all add: isnormNum_def)
     from bp have "x *\<^sub>N y = normNum (a * a', b * b')"
-      using x y aa' bp by (simp add: Nmul_def Let_def split_def normNum_def)
+      using x y aa' bp by (simp add: Nmul_def Let_def case_prod_unfold normNum_def)
     then show ?thesis by simp
   qed
 qed
 
 lemma Ninv_normN[simp]: "isnormNum x \<Longrightarrow> isnormNum (Ninv x)"
-  by (simp add: Ninv_def isnormNum_def split_def gcd.commute split: if_split_asm)
+  by (simp add: Ninv_def isnormNum_def case_prod_unfold gcd.commute split: if_split_asm)
 
 lemma isnormNum_int[simp]: "isnormNum 0\<^sub>N" "isnormNum ((1::int)\<^sub>N)" "i \<noteq> 0 \<Longrightarrow> isnormNum (i)\<^sub>N"
   by (simp_all add: isnormNum_def)
@@ -185,7 +185,7 @@ proof
   proof cases
     case 1
     then show ?thesis
-      using na nb H by (simp add: x y INum_def split_def isnormNum_def split: if_split_asm)
+      using na nb H by (simp add: x y INum_def case_prod_unfold isnormNum_def split: if_split_asm)
   next
     case 2
     with na nb have pos: "b > 0" "b' > 0"
@@ -244,13 +244,13 @@ proof -
   proof cases
     case 1
     then show ?thesis
-      by (simp add: x INum_def normNum_def split_def Let_def)
+      by (simp add: x INum_def normNum_def case_prod_unfold Let_def)
   next
     case ab: 2
     let ?g = "gcd a b"
     from ab have g: "?g \<noteq> 0"by simp
     from of_int_div[OF g, where ?'a = 'a] show ?thesis
-      by (auto simp add: x INum_def normNum_def split_def Let_def)
+      by (auto simp add: x INum_def normNum_def case_prod_unfold Let_def)
   qed
 qed
 
@@ -288,7 +288,7 @@ proof -
       then have th: "of_int a / of_int b + of_int a' / of_int b' = ?z"
         using neq by simp
       from True neq show ?thesis
-        by (simp add: x y th Nadd_def normNum_def INum_def split_def)
+        by (simp add: x y th Nadd_def normNum_def INum_def case_prod_unfold)
     next
       case False
       let ?g = "gcd (a * b' + b * a') (b * b')"
@@ -328,13 +328,13 @@ proof -
 qed
 
 lemma Nneg[simp]: "INum (~\<^sub>N x) = - (INum x :: 'a::field)"
-  by (simp add: Nneg_def split_def INum_def)
+  by (simp add: Nneg_def case_prod_unfold INum_def)
 
 lemma Nsub[simp]: "INum (x -\<^sub>N y) = INum x - (INum y:: 'a::field_char_0)"
-  by (simp add: Nsub_def split_def)
+  by (simp add: Nsub_def case_prod_unfold)
 
 lemma Ninv[simp]: "INum (Ninv x) = (1 :: 'a::field) / INum x"
-  by (simp add: Ninv_def INum_def split_def)
+  by (simp add: Ninv_def INum_def case_prod_unfold)
 
 lemma Ndiv[simp]: "INum (x \<div>\<^sub>N y) = INum x / (INum y :: 'a::field_char_0)"
   by (simp add: Ndiv_def)
@@ -464,7 +464,7 @@ lemma [simp]:
     and "(a, 0) +\<^sub>N y = normNum y"
     and "x +\<^sub>N (0, b) = normNum x"
     and "x +\<^sub>N (a, 0) = normNum x"
-  by (simp_all add: Nadd_def normNum_def split_def)
+  by (simp_all add: Nadd_def normNum_def case_prod_unfold)
 
 lemma normNum_nilpotent_aux[simp]:
   assumes "SORT_CONSTRAINT('a::field_char_0)"
@@ -531,7 +531,7 @@ proof -
 qed
 
 lemma Nmul_commute: "isnormNum x \<Longrightarrow> isnormNum y \<Longrightarrow> x *\<^sub>N y = y *\<^sub>N x"
-  by (simp add: Nmul_def split_def Let_def gcd.commute mult.commute)
+  by (simp add: Nmul_def case_prod_unfold Let_def gcd.commute mult.commute)
 
 lemma Nmul_assoc:
   assumes "SORT_CONSTRAINT('a::field_char_0)"
@@ -565,7 +565,7 @@ proof -
 qed
 
 lemma Nmul0[simp]: "c *\<^sub>N 0\<^sub>N = 0\<^sub>N" " 0\<^sub>N *\<^sub>N c = 0\<^sub>N"
-  by (simp_all add: Nmul_def Let_def split_def)
+  by (simp_all add: Nmul_def Let_def case_prod_unfold)
 
 lemma Nmul_eq0[simp]:
   assumes "SORT_CONSTRAINT('a::field_char_0)"
@@ -581,9 +581,9 @@ proof -
 qed
 
 lemma Nneg_Nneg[simp]: "~\<^sub>N (~\<^sub>N c) = c"
-  by (simp add: Nneg_def split_def)
+  by (simp add: Nneg_def case_prod_unfold)
 
 lemma Nmul1[simp]: "isnormNum c \<Longrightarrow> (1)\<^sub>N *\<^sub>N c = c" "isnormNum c \<Longrightarrow> c *\<^sub>N (1)\<^sub>N = c"
-  by (simp add: Nmul_def Let_def split_def isnormNum_def, metis div_0 div_by_1 surjective_pairing)+
+  by (simp add: Nmul_def Let_def case_prod_unfold isnormNum_def, metis div_0 div_by_1 surjective_pairing)+
 
 end

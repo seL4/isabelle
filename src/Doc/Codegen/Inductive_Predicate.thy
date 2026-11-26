@@ -13,7 +13,7 @@ lemma %invisible append: "append xs ys zs = (xs @ ys = zs)"
   by (induct xs arbitrary: ys zs) (auto elim: append.cases intro: append.intros)
 
 lemmas lexordp_def = 
-  lexordp_def [unfolded lexord_def mem_Collect_eq split]
+  lexordp_def [unfolded lexord_def mem_Collect_eq case_prod_conv]
 (*>*)
 
 section \<open>Inductive Predicates \label{sec:inductive}\<close>

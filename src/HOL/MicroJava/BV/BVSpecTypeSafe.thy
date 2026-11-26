@@ -1314,7 +1314,7 @@ theorem BV_correct_implies_approx:
     approx_loc G hp loc (snd (the (phi C sig ! pc)))"
 apply (drule BV_correct)
 apply assumption+
-apply (simp add: correct_state_def correct_frame_def split_def 
+apply (simp add: correct_state_def correct_frame_def case_prod_unfold 
             split: option.splits)
 done
 

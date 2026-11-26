@@ -108,7 +108,7 @@ lemma collinear_inv_rotation:
   shows "collinear (Ax * c - Ay * s, Ay * c + Ax * s)
     (Bx * c - By * s, By * c + Bx * s) (Cx * c - Cy * s, Cy * c + Cx * s)"
   using assms 
-  by (algebra add: collinear_def split_def fst_conv snd_conv)
+  by (algebra add: collinear_def case_prod_unfold fst_conv snd_conv)
 
 lemma "\<exists>(d::int). a*y - a*x = n*d \<Longrightarrow> \<exists>u v. a*u + n*v = 1 \<Longrightarrow> \<exists>e. y - x = n*e"
   by algebra

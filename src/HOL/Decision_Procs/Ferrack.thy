@@ -1130,15 +1130,15 @@ proof (induct t rule: rsplit0.induct)
   let ?ta = "snd ?sa"
   let ?tb = "snd ?sb"
   from 2 have nb: "numbound0 (snd(rsplit0 (Add a b)))"
-    by (cases "rsplit0 a") (auto simp add: Let_def split_def)
+    by (cases "rsplit0 a") (auto simp add: Let_def case_prod_unfold)
   have "Inum bs ((case_prod (CN 0)) (rsplit0 (Add a b))) =
     Inum bs ((case_prod (CN 0)) ?sa)+Inum bs ((case_prod (CN 0)) ?sb)"
-    by (simp add: Let_def split_def algebra_simps)
+    by (simp add: Let_def case_prod_unfold algebra_simps)
   also have "\<dots> = Inum bs a + Inum bs b"
     using 2 by (cases "rsplit0 a") auto
   finally show ?case
     using nb by simp
-qed (auto simp add: Let_def split_def algebra_simps, simp add: distrib_left[symmetric])
+qed (auto simp add: Let_def case_prod_unfold algebra_simps, simp add: distrib_left[symmetric])
 
     (* Linearize a formula*)
 definition lt :: "int \<Rightarrow> num \<Rightarrow> fm"
@@ -1174,37 +1174,37 @@ where
 lemma lt: "numnoabs t \<Longrightarrow> Ifm bs (case_prod lt (rsplit0 t)) =
   Ifm bs (Lt t) \<and> isrlfm (case_prod lt (rsplit0 t))"
   using rsplit0[where bs = "bs" and t="t"]
-  by (auto simp add: lt_def split_def, cases "snd(rsplit0 t)", auto,
+  by (auto simp add: lt_def case_prod_unfold, cases "snd(rsplit0 t)", auto,
     rename_tac nat a b, case_tac "nat", auto)
 
 lemma le: "numnoabs t \<Longrightarrow> Ifm bs (case_prod le (rsplit0 t)) =
   Ifm bs (Le t) \<and> isrlfm (case_prod le (rsplit0 t))"
   using rsplit0[where bs = "bs" and t="t"]
-  by (auto simp add: le_def split_def, cases "snd(rsplit0 t)", auto,
+  by (auto simp add: le_def case_prod_unfold, cases "snd(rsplit0 t)", auto,
     rename_tac nat a b, case_tac "nat", auto)
 
 lemma gt: "numnoabs t \<Longrightarrow> Ifm bs (case_prod gt (rsplit0 t)) =
   Ifm bs (Gt t) \<and> isrlfm (case_prod gt (rsplit0 t))"
   using rsplit0[where bs = "bs" and t="t"]
-  by (auto simp add: gt_def split_def, cases "snd(rsplit0 t)", auto,
+  by (auto simp add: gt_def case_prod_unfold, cases "snd(rsplit0 t)", auto,
     rename_tac nat a b, case_tac "nat", auto)
 
 lemma ge: "numnoabs t \<Longrightarrow> Ifm bs (case_prod ge (rsplit0 t)) =
   Ifm bs (Ge t) \<and> isrlfm (case_prod ge (rsplit0 t))"
   using rsplit0[where bs = "bs" and t="t"]
-  by (auto simp add: ge_def split_def, cases "snd(rsplit0 t)", auto,
+  by (auto simp add: ge_def case_prod_unfold, cases "snd(rsplit0 t)", auto,
     rename_tac nat a b, case_tac "nat", auto)
 
 lemma eq: "numnoabs t \<Longrightarrow> Ifm bs (case_prod eq (rsplit0 t)) =
   Ifm bs (Eq t) \<and> isrlfm (case_prod eq (rsplit0 t))"
   using rsplit0[where bs = "bs" and t="t"]
-  by (auto simp add: eq_def split_def, cases "snd(rsplit0 t)", auto,
+  by (auto simp add: eq_def case_prod_unfold, cases "snd(rsplit0 t)", auto,
     rename_tac nat a b, case_tac "nat", auto)
 
 lemma neq: "numnoabs t \<Longrightarrow> Ifm bs (case_prod neq (rsplit0 t)) =
   Ifm bs (NEq t) \<and> isrlfm (case_prod neq (rsplit0 t))"
   using rsplit0[where bs = "bs" and t="t"]
-  by (auto simp add: neq_def split_def, cases "snd(rsplit0 t)", auto,
+  by (auto simp add: neq_def case_prod_unfold, cases "snd(rsplit0 t)", auto,
     rename_tac nat a b, case_tac "nat", auto)
 
 lemma conj_lin: "isrlfm p \<Longrightarrow> isrlfm q \<Longrightarrow> isrlfm (conj p q)"
@@ -2181,7 +2181,7 @@ proof auto
       \<in> (\<lambda>((t, n), s, m). (Inum (x # bs) t / real_of_int n + Inum (x # bs) s / real_of_int m) / 2) `
          (set U \<times> set U)"
     using mnz nnz th
-    by (force simp add: th add_divide_distrib algebra_simps split_def image_def)
+    by (force simp add: th add_divide_distrib algebra_simps case_prod_unfold image_def)
 next
   fix t n s m
   assume tnU: "(t, n) \<in> set U" and smU: "(s, m) \<in> set U"
@@ -2261,7 +2261,7 @@ proof
     have Pst2: "Ifm (Inum (x # bs) (Add (Mul m t) (Mul n s)) / real_of_int (2 * n * m) # bs) p"
       by simp
     from conjunct1[OF usubst_I[OF lp np' tnb', where bs="bs" and x="x"], symmetric]
-      th[simplified split_def fst_conv snd_conv,symmetric] Pst2[simplified st[symmetric]]
+      th[simplified case_prod_unfold fst_conv snd_conv,symmetric] Pst2[simplified st[symmetric]]
     have "Ifm (x # bs) (usubst p (t', n'))"
       by (simp only: st)
     then show ?thesis
@@ -2292,7 +2292,7 @@ proof
     from U' tnU' have tnb': "numbound0 t'" and np': "real_of_int n' > 0"
       by auto
     from usubst_I[OF lp np' tnb', where bs="bs" and x="x",simplified
-      th[simplified split_def fst_conv snd_conv] st] Pt'
+      th[simplified case_prod_unfold fst_conv snd_conv] st] Pt'
     have Pst2: "Ifm (Inum (x # bs) (Add (Mul m t) (Mul n s)) / real_of_int (2 * n * m) # bs) p"
       by simp
     with usubst_I[OF lp mnp stnb, where x="x" and bs="bs"] tnU smU
@@ -2336,7 +2336,7 @@ proof -
       from that have "(t,n) \<in> set ?SS"
         by simp
       then have "\<exists>(t',n') \<in> set ?S. simp_num_pair (t', n') = (t, n)"
-        by (force simp add: split_def simp del: map_map)
+        by (force simp add: case_prod_unfold simp del: map_map)
       then obtain t' n' where tn'S: "(t', n') \<in> set ?S" and tns: "simp_num_pair (t', n') = (t, n)"
         by blast
       from tn'S Snb have tnb: "numbound0 t'" and np: "n' > 0"
@@ -2389,12 +2389,12 @@ proof -
   from conjunct1[OF rlfm_I[OF simpfm_qf[OF qf]]] simpfm have th: "?lhs = (\<exists>x. ?I x ?q)"
     by auto
   from th fr_equsubst[OF lq, where bs="bs" and x="x"] have lhfr: "?lhs = (?M \<or> ?P \<or> ?F ?q)"
-    by (simp only: split_def fst_conv snd_conv)
+    by (simp only: case_prod_unfold fst_conv snd_conv)
   also have "\<dots> = (?M \<or> ?P \<or> (\<exists>(t,n) \<in> set ?Y. ?I x (simpfm (usubst ?q (t,n)))))"
-    using uset_cong[OF lq YU U_l Y_l] by (simp only: split_def fst_conv snd_conv simpfm)
+    using uset_cong[OF lq YU U_l Y_l] by (simp only: case_prod_unfold fst_conv snd_conv simpfm)
   also have "\<dots> = (Ifm (x#bs) ?res)"
     using evaldjf_ex[where ps="?Y" and bs = "x#bs" and f="simpfm \<circ> (usubst ?q)",symmetric]
-    by (simp add: split_def prod.collapse)
+    by (simp add: case_prod_unfold prod.collapse)
   finally have lheq: "?lhs = Ifm bs (decr ?res)"
     using decr[OF nbth] by blast
   then have lr: "?lhs = ?rhs"

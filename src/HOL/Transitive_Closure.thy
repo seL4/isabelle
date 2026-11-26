@@ -1416,7 +1416,7 @@ lemma finite_relcomp[simp,intro]:
   shows "finite (R O S)"
 proof-
   have "R O S = (\<Union>(x, y)\<in>R. \<Union>(u, v)\<in>S. if u = y then {(x, v)} else {})"
-    by (force simp: split_def image_constant_conv split: if_splits)
+    by (force simp: case_prod_unfold image_constant_conv split: if_splits)
   then show ?thesis
     using assms by clarsimp
 qed

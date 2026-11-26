@@ -754,7 +754,7 @@ lemma bounded_plus:
   assumes "bounded S" "bounded T"
   shows "bounded ((\<lambda>(x,y). x + y) ` (S \<times> T))"
   using bounded_plus_comp [of fst "S \<times> T" snd] assms
-  by (auto simp: split_def split: if_split_asm)
+  by (auto simp: case_prod_unfold split: if_split_asm)
 
 lemma bounded_minus_comp:
   "bounded (f ` S) \<Longrightarrow> bounded (g ` S) \<Longrightarrow> bounded ((\<lambda>x. f x - g x) ` S)"
@@ -767,7 +767,7 @@ lemma bounded_minus:
   assumes "bounded S" "bounded T"
   shows "bounded ((\<lambda>(x,y). x - y) ` (S \<times> T))"
   using bounded_minus_comp [of fst "S \<times> T" snd] assms
-  by (auto simp: split_def split: if_split_asm)
+  by (auto simp: case_prod_unfold split: if_split_asm)
 
 lemma bounded_sums:
   fixes S :: "'a::real_normed_vector set"

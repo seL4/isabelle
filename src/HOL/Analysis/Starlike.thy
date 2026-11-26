@@ -2500,7 +2500,7 @@ section\<^marker>\<open>tag unimportant\<close> \<open>Convexity on direct sums\
 lemma closure_sum:
   fixes S T :: "'a::real_normed_vector set"
   shows "closure S + closure T \<subseteq> closure (S + T)"
-  unfolding set_plus_image closure_Times [symmetric] split_def
+  unfolding set_plus_image closure_Times [symmetric] case_prod_unfold
   by (intro closure_bounded_linear_image_subset bounded_linear_add
     bounded_linear_fst bounded_linear_snd)
 

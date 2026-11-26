@@ -105,7 +105,7 @@ proof -
       fold (\<lambda>(k, v) f. f(k \<mapsto> v)) (zip ks vs) \<circ> map_of"
     by (rule fold_commute) (auto simp add: fun_eq_iff update_conv')
   then show ?thesis
-    by (auto simp add: updates_def fun_eq_iff map_upds_fold_map_upd foldl_conv_fold split_def)
+    by (auto simp add: updates_def fun_eq_iff map_upds_fold_map_upd foldl_conv_fold case_prod_unfold)
 qed
 
 lemma updates_conv: "map_of (updates ks vs al) k = ((map_of al)(ks[\<mapsto>]vs)) k"
@@ -121,7 +121,7 @@ proof -
     by (rule fold_invariant [of "zip ks vs" "\<lambda>_. True"]) (auto intro: assms)
   moreover have "map fst \<circ> fold (case_prod update) (zip ks vs) =
       fold (\<lambda>(k, v) al. if k \<in> set al then al else al @ [k]) (zip ks vs) \<circ> map fst"
-    by (rule fold_commute) (simp add: update_keys split_def case_prod_beta comp_def)
+    by (rule fold_commute) (simp add: update_keys case_prod_unfold case_prod_beta comp_def)
   ultimately show ?thesis
     by (simp add: updates_def fun_eq_iff)
 qed
@@ -178,7 +178,7 @@ corollary delete_conv: "map_of (delete k al) k' = ((map_of al)(k := None)) k'"
   by (simp add: delete_conv')
 
 lemma delete_keys: "map fst (delete k al) = removeAll k (map fst al)"
-  by (simp add: delete_eq removeAll_filter_not_eq filter_map split_def comp_def)
+  by (simp add: delete_eq removeAll_filter_not_eq filter_map case_prod_unfold comp_def)
 
 lemma distinct_delete:
   assumes "distinct (map fst al)"
@@ -357,7 +357,7 @@ lemma restr_update[simp]:
 lemma restr_delete [simp]:
   "delete x (restrict D al) = (if x \<in> D then restrict (D - {x}) al else restrict D al)"
   apply (simp add: delete_eq restrict_eq)
-  apply (auto simp add: split_def)
+  apply (auto simp add: case_prod_unfold)
 proof -
   have "y \<noteq> x \<longleftrightarrow> x \<noteq> y" for y
     by auto
@@ -467,7 +467,7 @@ qed
 lemma delete_map:
   assumes "\<And>kv. fst (f kv) = fst kv"
   shows "delete k (map f ps) = map f (delete k ps)"
-  by (simp add: delete_eq filter_map comp_def split_def assms)
+  by (simp add: delete_eq filter_map comp_def case_prod_unfold assms)
 
 lemma clearjunk_map:
   assumes "\<And>kv. fst (f kv) = fst kv"
@@ -496,7 +496,7 @@ lemma map_fst_map_ran[simp]: "map fst (map_ran f al) = map fst al"
   by (simp add: map_ran_def case_prod_beta)
 
 lemma dom_map_ran: "fst ` set (map_ran f al) = fst ` set al"
-  by (simp add: map_ran_def image_image split_def)
+  by (simp add: map_ran_def image_image case_prod_unfold)
 
 lemma map_ran_conv: "map_of (map_ran f al) k = map_option (f k) (map_of al k)"
   by (induct al) auto
@@ -505,10 +505,10 @@ lemma distinct_map_ran: "distinct (map fst al) \<Longrightarrow> distinct (map f
   by simp
 
 lemma map_ran_filter: "map_ran f [p\<leftarrow>ps. fst p \<noteq> a] = [p\<leftarrow>map_ran f ps. fst p \<noteq> a]"
-  by (simp add: map_ran_def filter_map split_def comp_def)
+  by (simp add: map_ran_def filter_map case_prod_unfold comp_def)
 
 lemma clearjunk_map_ran: "clearjunk (map_ran f al) = map_ran f (clearjunk al)"
-  by (simp add: map_ran_def split_def clearjunk_map)
+  by (simp add: map_ran_def case_prod_unfold clearjunk_map)
 
 
 subsection \<open>\<open>merge\<close>\<close>
@@ -519,7 +519,7 @@ qualified definition merge :: "('key \<times> 'val) list \<Rightarrow> ('key \<t
 lemma merge_simps [simp]:
   "merge qs [] = qs"
   "merge qs (p#ps) = update (fst p) (snd p) (merge qs ps)"
-  by (simp_all add: merge_def split_def)
+  by (simp_all add: merge_def case_prod_unfold)
 
 lemma merge_updates: "merge qs ps = updates (rev (map fst ps)) (rev (map snd ps)) qs"
   by (simp add: merge_def updates_def foldr_conv_fold zip_rev zip_map_fst_snd)
@@ -537,7 +537,7 @@ lemma merge_conv': "map_of (merge xs ys) = map_of xs ++ map_of ys"
 proof -
   have "map_of \<circ> fold (case_prod update) (rev ys) =
       fold (\<lambda>(k, v) m. m(k \<mapsto> v)) (rev ys) \<circ> map_of"
-    by (rule fold_commute) (simp add: update_conv' case_prod_beta split_def fun_eq_iff)
+    by (rule fold_commute) (simp add: update_conv' case_prod_beta case_prod_unfold fun_eq_iff)
   then show ?thesis
     by (simp add: merge_def map_add_map_of_foldr foldr_conv_fold fun_eq_iff)
 qed

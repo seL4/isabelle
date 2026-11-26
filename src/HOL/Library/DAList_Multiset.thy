@@ -445,7 +445,7 @@ proof -
     for ans :: \<open>('a \<times> nat) list\<close>
     using that by (induction ans) (auto simp add: sorted_append)
   have \<open>mset ?rhs = mset ?lhs\<close>
-    by (simp add: Bag_eq mset_concat comp_def split_def flip: sum_mset_sum_list)
+    by (simp add: Bag_eq mset_concat comp_def case_prod_unfold flip: sum_mset_sum_list)
   moreover have \<open>sorted ?rhs\<close>
     by (rule *) simp
   ultimately have \<open>sort ?lhs = ?rhs\<close>

@@ -64,7 +64,7 @@ fun prove_param options ctxt nargs t deriv =
         Const (name, _) => simp_tac (put_simpset HOL_basic_ss ctxt |> Simplifier.add_simps
            [@{thm pred.sel}, Core_Data.predfun_definition_of ctxt name mode,
            @{thm case_prod_eta}, @{thm case_prod_beta}, @{thm fst_conv},
-           @{thm snd_conv}, @{thm prod.collapse}, @{thm Product_Type.split_conv}]) 1
+           @{thm snd_conv}, @{thm prod.collapse}, @{thm Product_Type.case_prod_conv}]) 1
       | Free _ =>
         Subgoal.FOCUS_PREMS (fn {context = ctxt', prems, ...} =>
           let
@@ -236,7 +236,7 @@ fun prove_clause options ctxt nargs mode (_, clauses) (ts, moded_ps) =
                 trace_tac ctxt options "before prove_neg_expr:"
                 THEN full_simp_tac (put_simpset HOL_basic_ss ctxt |> Simplifier.add_simps
                   [@{thm case_prod_eta}, @{thm case_prod_beta}, @{thm fst_conv},
-                   @{thm snd_conv}, @{thm prod.collapse}, @{thm Product_Type.split_conv}]) 1
+                   @{thm snd_conv}, @{thm prod.collapse}, @{thm Product_Type.case_prod_conv}]) 1
                 THEN (if (is_some name) then
                     trace_tac ctxt options "before applying not introduction rule"
                     THEN Subgoal.FOCUS_PREMS (fn {prems, ...} =>
@@ -341,7 +341,7 @@ fun prove_param2 options ctxt t deriv =
       (case f of
         Const (name, _) => full_simp_tac (put_simpset HOL_basic_ss ctxt |> Simplifier.add_simps
            [@{thm pred.sel}, Core_Data.predfun_definition_of ctxt name mode,
-            @{thm Product_Type.split_conv}]) 1
+            @{thm Product_Type.case_prod_conv}]) 1
       | Free _ => all_tac
       | _ => error "prove_param2: illegal parameter term")
   in

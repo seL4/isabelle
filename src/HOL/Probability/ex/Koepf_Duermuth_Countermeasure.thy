@@ -453,7 +453,7 @@ proof -
     apply (subst sum.reindex)
     apply (fastforce intro!: inj_onI)
     apply simp
-    apply (subst sum.Sigma[symmetric, unfolded split_def])
+    apply (subst sum.Sigma[symmetric, unfolded case_prod_unfold])
     using finite_space apply fastforce
     using finite_space apply fastforce
     apply (safe intro!: sum.cong)

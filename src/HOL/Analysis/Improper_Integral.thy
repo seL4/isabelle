@@ -392,7 +392,7 @@ proof -
         by (auto simp add: eq sum.reindex [OF inj] intro!: sum.cong)
       then show ?thesis
         using \<gamma> [OF \<open>f \<in> F\<close> tag' fine'] integral_reflect
-        by (metis (mono_tags, lifting) Henstock_Kurzweil_Integration.integral_cong comp_apply split_def sum.cong)
+        by (metis (mono_tags, lifting) Henstock_Kurzweil_Integration.integral_cong comp_apply case_prod_unfold sum.cong)
     qed
   qed
    show ?thesis
@@ -1112,7 +1112,7 @@ next
           qed
           have "norm (\<Sum>(x,K) \<in> T'. ?CI K h x)
                 \<le> (\<Sum>(x,K) \<in> T'. norm (?CI K h x))"
-            by (simp add: norm_sum split_def)
+            by (simp add: norm_sum case_prod_unfold)
           also have "... < \<epsilon>/3"
             by (intro h_less3 T'_tagged fine' that)
           finally have "norm (\<Sum>(x,K) \<in> T'. ?CI K h x) < \<epsilon>/3" .
@@ -1158,7 +1158,7 @@ next
                 using \<open>B \<subseteq> T''\<close> fine'' by (blast intro: fine_subset)+
               have "norm (\<Sum>(x,K) \<in> T''. ?CI K h x - ?CI K f x)
                           \<le> (\<Sum>(x,K) \<in> T''. norm (?CI K h x - ?CI K f x))"
-                by (simp add: norm_sum split_def)
+                by (simp add: norm_sum case_prod_unfold)
               also have "... = (\<Sum>(x,K) \<in> A. norm (?CI K h x - ?CI K f x)) +
                                (\<Sum>(x,K) \<in> B. norm (?CI K h x - ?CI K f x))"
                 by (simp add: sum.union_disjoint T''_eq disj \<open>finite A\<close> \<open>finite B\<close>)
@@ -1351,7 +1351,7 @@ next
           have f0_tag: "f x = 0" if "(x,K) \<in> T" for x K
             using T f0 that by (meson tag_in_interval)
           then have "(\<Sum>(x,K) \<in> T. content K *\<^sub>R f x) = 0"
-            by (metis (mono_tags, lifting) real_vector.scale_eq_0_iff split_conv sum.neutral surj_pair)
+            by (metis (mono_tags, lifting) real_vector.scale_eq_0_iff case_prod_conv sum.neutral surj_pair)
           then show ?thesis
             using \<open>0 < \<epsilon>\<close> by (simp add: int_f0)
       next

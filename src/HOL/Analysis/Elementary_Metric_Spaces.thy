@@ -1488,7 +1488,7 @@ lemma diameter_translation:
 proof (cases "S = {}")
   case False
   then show ?thesis
-    by (simp add: diameter_def image_comp split_def flip: image_paired_Times)
+    by (simp add: diameter_def image_comp case_prod_unfold flip: image_paired_Times)
 qed (simp add: diameter_def)
 
 proposition Lebesgue_number_lemma:

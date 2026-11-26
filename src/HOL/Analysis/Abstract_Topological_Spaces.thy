@@ -3097,7 +3097,7 @@ proof -
   have "continuous_map (prod_topology Z X) Y (f o snd)"
     by (simp add: continuous_map_of_snd f quotient_imp_continuous_map)
   then have cmh: "continuous_map (prod_topology Z X) (prod_topology Z Y) h"
-    by (simp add: h_def continuous_map_paired split_def continuous_map_fst o_def)
+    by (simp add: h_def continuous_map_paired case_prod_unfold continuous_map_fst o_def)
   have fim: "f ` topspace X = topspace Y"
     by (simp add: f quotient_imp_surjective_map)
   moreover

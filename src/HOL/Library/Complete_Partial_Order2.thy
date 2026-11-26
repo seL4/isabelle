@@ -1175,7 +1175,7 @@ lemma monotone_case_prod_applyI:
 
 lemma cont_case_prod_apply_iff:
   "cont luba orda lubb ordb (\<lambda>x. (case_prod f x) y) \<longleftrightarrow> cont luba orda lubb ordb (case_prod (\<lambda>a b. f a b y))"
-  by(simp add: cont_def split_def)
+  by(simp add: cont_def case_prod_unfold)
 
 lemma cont_case_prod_applyI:
   "cont luba orda lubb ordb (case_prod (\<lambda>a b. f a b y))
@@ -1627,7 +1627,7 @@ proof -
   let ?lub = "prod_lub luba lubb"
     and ?ord = "rel_prod orda ordb"
     and ?P = "\<lambda>(x, y). P x y"
-  from adm have adm': "ccpo.admissible ?lub ?ord ?P" by(simp add: split_def)
+  from adm have adm': "ccpo.admissible ?lub ?ord ?P" by(simp add: case_prod_unfold)
   hence "?P (ccpo.fixp (prod_lub luba lubb) (rel_prod orda ordb) (map_prod f g))"
     by(rule ab.fixp_induct)(auto simp add: f g step bot)
   also have "ccpo.fixp (prod_lub luba lubb) (rel_prod orda ordb) (map_prod f g) = 

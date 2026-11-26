@@ -675,7 +675,7 @@ lemma OK_lift_rename_Client [simp]: "OK I (%i. lift i (rename client_map Client)
   apply auto
   apply (drule_tac w1 = rel in subset_preserves_o [THEN [2] rev_subsetD])
   apply (drule_tac [2] w1 = ask in subset_preserves_o [THEN [2] rev_subsetD])
-  apply (auto simp add: o_def split_def)
+  apply (auto simp add: o_def case_prod_unfold)
   done
 
 lemma fst_lift_map_eq_fst [simp]: "fst (lift_map i x) i = fst x"
@@ -700,7 +700,7 @@ done
   RS (lift_lift_guarantees_eq RS iffD2)
   RS guarantees_PLam_I
   RS (bij_sysOfClient RS rename_rename_guarantees_eq RS iffD2)
-  |> simplify (simpset() addsimps [lift_image_eq_rename, o_def, split_def,
+  |> simplify (simpset() addsimps [lift_image_eq_rename, o_def, case_prod_unfold,
                                    surj_rename])
 
 However, the "preserves" property remains to be discharged, and the unfolding
@@ -742,7 +742,7 @@ lemma rename_Client_Increasing: "i \<in> I
 
 lemma preserves_sub_fst_lift_map: "[| F \<in> preserves w; i \<noteq> j |]
       ==> F \<in> preserves (sub i o fst o lift_map j o funPair v w)"
-  apply (auto simp add: lift_map_def split_def linorder_neq_iff o_def)
+  apply (auto simp add: lift_map_def case_prod_unfold linorder_neq_iff o_def)
   apply (drule_tac [!] subset_preserves_o [THEN [2] rev_subsetD])
   apply (auto simp add: o_def)
   done

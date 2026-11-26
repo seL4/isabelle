@@ -43,7 +43,7 @@ fun ind_rulify ctxt = Simplifier.rewrite_wrt ctxt true @{thms induct_rulify}
 fun meta thm = thm RS eq_reflection
 
 fun sum_prod_conv ctxt = Simplifier.rewrite_wrt ctxt true
-  (map meta (@{thm split_conv} :: @{thms sum.case}))
+  (map meta (@{thm case_prod_conv} :: @{thms sum.case}))
 
 fun term_conv ctxt cv t =
   cv (Thm.cterm_of ctxt t)
@@ -313,7 +313,7 @@ fun mk_induct_rule ctxt R x complete_thms wf_thm ineqss
           Thm.cterm_of ctxt (HOLogic.mk_Trueprop (P_comp $ x))
           |> Goal.init
           |> (Simplifier.rewrite_goals_tac ctxt
-                (map meta (branch_hyp :: @{thm split_conv} :: @{thms sum.case}))
+                (map meta (branch_hyp :: @{thm case_prod_conv} :: @{thms sum.case}))
               THEN CONVERSION (ind_rulify ctxt) 1)
           |> Seq.hd
           |> Thm.elim_implies (Conv.fconv_rule Drule.beta_eta_conversion bstep)

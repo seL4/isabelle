@@ -723,7 +723,7 @@ proof -
   have "bit_cut_integer k = (let (r, s) = divmod_integer k 2 in (r, s = 1))"
     by (simp add: divmod_integer_def bit_cut_integer_def odd_iff_mod_2_eq_one)
   then show ?thesis
-    by (simp add: divmod_integer_code) (auto simp add: split_def)
+    by (simp add: divmod_integer_code) (auto simp add: case_prod_unfold)
 qed
 
 lemma equal_integer_code [code]:
@@ -816,7 +816,7 @@ proof -
   have *: "nat j mod 2 = nat_of_integer (of_int j mod 2)" if "j \<ge> 0"
     using that by transfer (simp add: nat_mod_distrib)
   from k show ?thesis
-    by (auto simp add: split_def Let_def nat_of_integer_def nat_div_distrib mult_2 [symmetric]
+    by (auto simp add: case_prod_unfold Let_def nat_of_integer_def nat_div_distrib mult_2 [symmetric]
       minus_mod_eq_mult_div [symmetric] *)
 qed
 

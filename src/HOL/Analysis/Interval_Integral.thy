@@ -1510,7 +1510,7 @@ lemma has_integral_area_under_curve_real:
 proof -
   \<comment> \<open>The subgraph is the continuous image of the compact \<open>{a..b} \<times> {0..1}\<close> under \<open>(x,t) \<mapsto> (x, t * f x)\<close>.\<close>
   have cphi: "continuous_on ({a..b} \<times> {0..1}) (\<lambda>(x,t). (x, t * f x) :: real \<times> real)"
-    unfolding split_def
+    unfolding case_prod_unfold
     by (intro continuous_intros continuous_on_compose2[OF cont] continuous_on_fst) auto
   have img: "(\<lambda>(x,t). (x, t * f x)) ` ({a..b} \<times> {0..1}) = ?S"
   proof -

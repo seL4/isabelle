@@ -3240,7 +3240,7 @@ lemma part_code [code]:
      if x' < pivot then (x # lts, eqs, gts)
      else if x' > pivot then (lts, eqs, x # gts)
      else (lts, x # eqs, gts))"
-  by (auto simp add: part_def Let_def split_def)
+  by (auto simp add: part_def Let_def case_prod_unfold)
 
 lemma sort_key_by_quicksort_code [code]:
   "sort_key f xs =
@@ -3266,7 +3266,7 @@ next
       from sort_key_by_quicksort [of f xs]
       have "sort_key f xs = (let (lts, eqs, gts) = part f (f (xs ! (length xs div 2))) xs
         in sort_key f lts @ eqs @ sort_key f gts)"
-      by (simp only: split_def Let_def part_def fst_conv snd_conv)
+      by (simp only: case_prod_unfold Let_def part_def fst_conv snd_conv)
       with hyps Cons show ?thesis by (simp only: list.cases)
     qed
   qed

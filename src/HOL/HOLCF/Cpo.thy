@@ -1302,7 +1302,7 @@ lemma Pair_strict [simp]: "(\<bottom>, \<bottom>) = \<bottom>"
   by simp
 
 lemma split_strict [simp]: "case_prod f \<bottom> = f \<bottom> \<bottom>"
-  by (simp add: split_def)
+  by (simp add: case_prod_unfold)
 
 
 subsection \<open>Continuity of \emph{Pair}, \emph{fst}, \emph{snd}\<close>
@@ -1352,7 +1352,7 @@ lemma cont2cont_case_prod:
   assumes f3: "\<And>x a. cont (\<lambda>b. f x a b)"
   assumes g: "cont (\<lambda>x. g x)"
   shows "cont (\<lambda>x. case g x of (a, b) \<Rightarrow> f x a b)"
-  unfolding split_def
+  unfolding case_prod_unfold
   apply (rule cont_apply [OF g])
    apply (rule cont_apply [OF cont_fst f2])
    apply (rule cont_apply [OF cont_snd f3])

@@ -272,7 +272,7 @@ apply (simp only: field_def)
 apply (frule fields_rec, assumption)
 apply (rule HOL.trans)
 apply (simp add: o_def)
-apply (simp (no_asm_use) add: case_prod_beta split_def o_def)
+apply (simp (no_asm_use) add: case_prod_beta case_prod_unfold o_def)
 done
 
 lemma method_Object [simp]:
@@ -514,7 +514,7 @@ lemma subtype_widen_methd:
      method (G,D) sig = Some (md, rT, b) |]  
   ==> \<exists>mD' rT' b'. method (G,C) sig= Some(mD',rT',b') \<and> G\<turnstile>rT'\<preceq>rT"
 apply(auto dest: subcls_widen_methd 
-           simp add: wf_mdecl_def wf_mhead_def split_def)
+           simp add: wf_mdecl_def wf_mhead_def case_prod_unfold)
 done
 
 

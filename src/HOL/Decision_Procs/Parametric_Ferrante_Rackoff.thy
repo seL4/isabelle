@@ -435,8 +435,8 @@ lemma split0:
 proof (induct t rule: split0.induct)
   case (7 c t)
   then show ?case
-    by (simp add: Let_def split_def mult.assoc flip: distrib_left)
-qed (auto simp: Let_def split_def field_simps)
+    by (simp add: Let_def case_prod_unfold mult.assoc flip: distrib_left)
+qed (auto simp: Let_def case_prod_unfold field_simps)
 
 lemma split0_ci: "split0 t = (c',t') \<Longrightarrow> Itm vs bs t = Itm vs bs (CNP 0 c' t')"
 proof -
@@ -469,30 +469,30 @@ lemma split0_nb0'[simp]:
 lemma split0_nb:
   assumes nb: "tmbound n t"
   shows "tmbound n (snd (split0 t))"
-  using nb by (induct t rule: split0.induct) (auto simp: Let_def split_def)
+  using nb by (induct t rule: split0.induct) (auto simp: Let_def case_prod_unfold)
 
 lemma split0_blt:
   assumes nb: "tmboundslt n t"
   shows "tmboundslt n (snd (split0 t))"
-  using nb by (induct t rule: split0.induct) (auto simp: Let_def split_def)
+  using nb by (induct t rule: split0.induct) (auto simp: Let_def case_prod_unfold)
 
 lemma tmbound_split0: "tmbound 0 t \<Longrightarrow> Ipoly vs (fst (split0 t)) = 0"
-  by (induct t rule: split0.induct) (auto simp: Let_def split_def)
+  by (induct t rule: split0.induct) (auto simp: Let_def case_prod_unfold)
 
 lemma tmboundslt_split0: "tmboundslt n t \<Longrightarrow> Ipoly vs (fst (split0 t)) = 0 \<or> n > 0"
-  by (induct t rule: split0.induct) (auto simp: Let_def split_def)
+  by (induct t rule: split0.induct) (auto simp: Let_def case_prod_unfold)
 
 lemma tmboundslt0_split0: "tmboundslt 0 t \<Longrightarrow> Ipoly vs (fst (split0 t)) = 0"
-  by (induct t rule: split0.induct) (auto simp: Let_def split_def)
+  by (induct t rule: split0.induct) (auto simp: Let_def case_prod_unfold)
 
 lemma allpolys_split0: "allpolys isnpoly p \<Longrightarrow> allpolys isnpoly (snd (split0 p))"
-  by (induct p rule: split0.induct) (auto simp  add: isnpoly_def Let_def split_def)
+  by (induct p rule: split0.induct) (auto simp  add: isnpoly_def Let_def case_prod_unfold)
 
 lemma isnpoly_fst_split0:
   assumes "SORT_CONSTRAINT('a::field_char_0)"
   shows "allpolys isnpoly p \<Longrightarrow> isnpoly (fst (split0 p))"
   by (induct p rule: split0.induct)
-    (auto simp  add: polyadd_norm polysub_norm polyneg_norm polymul_norm Let_def split_def)
+    (auto simp  add: polyadd_norm polysub_norm polyneg_norm polymul_norm Let_def case_prod_unfold)
 
 
 subsection \<open>Formulae\<close>
@@ -1136,7 +1136,7 @@ lemma simplt_islin [simp]:
   shows "islin (simplt t)"
   unfolding simplt_def
   using split0_nb0'
-  by (auto simp: lt_lin Let_def split_def isnpoly_fst_split0[OF simptm_allpolys_npoly]
+  by (auto simp: lt_lin Let_def case_prod_unfold isnpoly_fst_split0[OF simptm_allpolys_npoly]
       islin_stupid allpolys_split0[OF simptm_allpolys_npoly])
 
 lemma simple_islin [simp]:
@@ -1144,7 +1144,7 @@ lemma simple_islin [simp]:
   shows "islin (simple t)"
   unfolding simple_def
   using split0_nb0'
-  by (auto simp: Let_def split_def isnpoly_fst_split0[OF simptm_allpolys_npoly]
+  by (auto simp: Let_def case_prod_unfold isnpoly_fst_split0[OF simptm_allpolys_npoly]
       islin_stupid allpolys_split0[OF simptm_allpolys_npoly] le_lin)
 
 lemma simpeq_islin [simp]:
@@ -1152,7 +1152,7 @@ lemma simpeq_islin [simp]:
   shows "islin (simpeq t)"
   unfolding simpeq_def
   using split0_nb0'
-  by (auto simp: Let_def split_def isnpoly_fst_split0[OF simptm_allpolys_npoly]
+  by (auto simp: Let_def case_prod_unfold isnpoly_fst_split0[OF simptm_allpolys_npoly]
       islin_stupid allpolys_split0[OF simptm_allpolys_npoly] eq_lin)
 
 lemma simpneq_islin [simp]:
@@ -1160,7 +1160,7 @@ lemma simpneq_islin [simp]:
   shows "islin (simpneq t)"
   unfolding simpneq_def
   using split0_nb0'
-  by (auto simp: Let_def split_def isnpoly_fst_split0[OF simptm_allpolys_npoly]
+  by (auto simp: Let_def case_prod_unfold isnpoly_fst_split0[OF simptm_allpolys_npoly]
       islin_stupid allpolys_split0[OF simptm_allpolys_npoly] neq_lin)
 
 lemma really_stupid: "\<not> (\<forall>c1 s'. (c1, s') \<noteq> split0 s)"
@@ -1173,7 +1173,7 @@ lemma split0_npoly:
     and "allpolys isnpoly (snd (split0 t))"
   using *
   by (induct t rule: split0.induct)
-    (auto simp: Let_def split_def polyadd_norm polymul_norm polyneg_norm
+    (auto simp: Let_def case_prod_unfold polyadd_norm polymul_norm polyneg_norm
       polysub_norm really_stupid)
 
 lemma simplt[simp]: "Ifm vs bs (simplt t) = Ifm vs bs (Lt t)"
@@ -1186,12 +1186,12 @@ proof -
     case True
     then show ?thesis
       using split0[of "simptm t" vs bs] lt[OF split0_npoly(2)[OF *], of vs bs]
-      by (simp add: simplt_def Let_def split_def lt)
+      by (simp add: simplt_def Let_def case_prod_unfold lt)
   next
     case False
     then show ?thesis
       using split0[of "simptm t" vs bs]
-      by (simp add: simplt_def Let_def split_def)
+      by (simp add: simplt_def Let_def case_prod_unfold)
   qed
 qed
 
@@ -1205,12 +1205,12 @@ proof -
     case True
     then show ?thesis
       using split0[of "simptm t" vs bs] le[OF split0_npoly(2)[OF *], of vs bs]
-      by (simp add: simple_def Let_def split_def le)
+      by (simp add: simple_def Let_def case_prod_unfold le)
   next
     case False
     then show ?thesis
       using split0[of "simptm t" vs bs]
-      by (simp add: simple_def Let_def split_def)
+      by (simp add: simple_def Let_def case_prod_unfold)
   qed
 qed
 
@@ -1224,11 +1224,11 @@ proof -
     case True
     then show ?thesis
       using split0[of "simptm t" vs bs] eq[OF split0_npoly(2)[OF n], of vs bs]
-      by (simp add: simpeq_def Let_def split_def)
+      by (simp add: simpeq_def Let_def case_prod_unfold)
   next
     case False
     then show ?thesis using  split0[of "simptm t" vs bs]
-      by (simp add: simpeq_def Let_def split_def)
+      by (simp add: simpeq_def Let_def case_prod_unfold)
   qed
 qed
 
@@ -1242,11 +1242,11 @@ proof -
     case True
     then show ?thesis
       using split0[of "simptm t" vs bs] neq[OF split0_npoly(2)[OF n], of vs bs]
-      by (simp add: simpneq_def Let_def split_def)
+      by (simp add: simpneq_def Let_def case_prod_unfold)
   next
     case False
     then show ?thesis
-      using split0[of "simptm t" vs bs] by (simp add: simpneq_def Let_def split_def)
+      using split0[of "simptm t" vs bs] by (simp add: simpneq_def Let_def case_prod_unfold)
   qed
 qed
 
@@ -1266,7 +1266,7 @@ lemma neq_nb: "tmbound0 t \<Longrightarrow> bound0 (neq t)"
 lemma simplt_nb[simp]:
   assumes "SORT_CONSTRAINT('a::field_char_0)" and t: "tmbound0 t"
   shows "bound0 (simplt t)"
-proof (simp add: simplt_def Let_def split_def)
+proof (simp add: simplt_def Let_def case_prod_unfold)
   have *: "tmbound0 (simptm t)"
     using t by simp
   let ?c = "fst (split0 (simptm t))"
@@ -1280,13 +1280,13 @@ proof (simp add: simplt_def Let_def split_def)
   have "fst (split0 (simptm t)) = 0\<^sub>p" .
   then show "(fst (split0 (simptm t)) = 0\<^sub>p \<longrightarrow> bound0 (lt (snd (split0 (simptm t))))) \<and>
       fst (split0 (simptm t)) = 0\<^sub>p"
-    by (simp add: simplt_def Let_def split_def lt_nb)
+    by (simp add: simplt_def Let_def case_prod_unfold lt_nb)
 qed
 
 lemma simple_nb[simp]:
   assumes "SORT_CONSTRAINT('a::field_char_0)" and t: "tmbound0 t"
   shows "bound0 (simple t)"
-proof(simp add: simple_def Let_def split_def)
+proof(simp add: simple_def Let_def case_prod_unfold)
   have *: "tmbound0 (simptm t)"
     using t by simp
   let ?c = "fst (split0 (simptm t))"
@@ -1300,13 +1300,13 @@ proof(simp add: simple_def Let_def split_def)
   have "fst (split0 (simptm t)) = 0\<^sub>p" .
   then show "(fst (split0 (simptm t)) = 0\<^sub>p \<longrightarrow> bound0 (le (snd (split0 (simptm t))))) \<and>
       fst (split0 (simptm t)) = 0\<^sub>p"
-    by (simp add: simplt_def Let_def split_def le_nb)
+    by (simp add: simplt_def Let_def case_prod_unfold le_nb)
 qed
 
 lemma simpeq_nb[simp]:
   assumes "SORT_CONSTRAINT('a::field_char_0)" and t: "tmbound0 t"
   shows "bound0 (simpeq t)"
-proof (simp add: simpeq_def Let_def split_def)
+proof (simp add: simpeq_def Let_def case_prod_unfold)
   have *: "tmbound0 (simptm t)"
     using t by simp
   let ?c = "fst (split0 (simptm t))"
@@ -1320,13 +1320,13 @@ proof (simp add: simpeq_def Let_def split_def)
   have "fst (split0 (simptm t)) = 0\<^sub>p" .
   then show "(fst (split0 (simptm t)) = 0\<^sub>p \<longrightarrow> bound0 (eq (snd (split0 (simptm t))))) \<and>
       fst (split0 (simptm t)) = 0\<^sub>p"
-    by (simp add: simpeq_def Let_def split_def eq_nb)
+    by (simp add: simpeq_def Let_def case_prod_unfold eq_nb)
 qed
 
 lemma simpneq_nb[simp]:
   assumes "SORT_CONSTRAINT('a::field_char_0)" and t: "tmbound0 t"
   shows "bound0 (simpneq t)"
-proof (simp add: simpneq_def Let_def split_def)
+proof (simp add: simpneq_def Let_def case_prod_unfold)
   have *: "tmbound0 (simptm t)"
     using t by simp
   let ?c = "fst (split0 (simptm t))"
@@ -1340,7 +1340,7 @@ proof (simp add: simpneq_def Let_def split_def)
   have "fst (split0 (simptm t)) = 0\<^sub>p" .
   then show "(fst (split0 (simptm t)) = 0\<^sub>p \<longrightarrow> bound0 (neq (snd (split0 (simptm t))))) \<and>
       fst (split0 (simptm t)) = 0\<^sub>p"
-    by (simp add: simpneq_def Let_def split_def neq_nb)
+    by (simp add: simpneq_def Let_def case_prod_unfold neq_nb)
 qed
 
 fun conjs :: "fm \<Rightarrow> fm list"
@@ -1420,7 +1420,7 @@ proof clarify
     and noE: "Ifm vs bs (qe ?cno) = Ifm vs bs (E ?cno)"
     by blast+
   from cno_qf yes_qf have qf: "qfree (CJNB qe p)"
-    by (simp add: CJNB_def Let_def split_def)
+    by (simp add: CJNB_def Let_def case_prod_unfold)
   have "Ifm vs bs p = ((Ifm vs bs ?cyes) \<and> (Ifm vs bs ?cno))" for bs
   proof -
     from conjuncts have "Ifm vs bs p = (\<forall>q\<in> set ?cjs. Ifm vs bs q)"
@@ -1439,7 +1439,7 @@ proof clarify
   also have "\<dots> = (Ifm vs bs (conj (decr0 ?cyes) (qe ?cno)))"
     using qe[rule_format, OF no_qf] by auto
   finally have "Ifm vs bs (E p) = Ifm vs bs (CJNB qe p)"
-    by (simp add: Let_def CJNB_def split_def)
+    by (simp add: Let_def CJNB_def case_prod_unfold)
   with qf show "qfree (CJNB qe p) \<and> Ifm vs bs (CJNB qe p) = Ifm vs bs (E p)"
     by blast
 qed
@@ -1490,16 +1490,16 @@ lemma neq_qf[simp]: "qfree (neq t)"
   by (simp add: neq_def)
 
 lemma simplt_qf[simp]: "qfree (simplt t)"
-  by (simp add: simplt_def Let_def split_def)
+  by (simp add: simplt_def Let_def case_prod_unfold)
 
 lemma simple_qf[simp]: "qfree (simple t)"
-  by (simp add: simple_def Let_def split_def)
+  by (simp add: simple_def Let_def case_prod_unfold)
 
 lemma simpeq_qf[simp]: "qfree (simpeq t)"
-  by (simp add: simpeq_def Let_def split_def)
+  by (simp add: simpeq_def Let_def case_prod_unfold)
 
 lemma simpneq_qf[simp]: "qfree (simpneq t)"
-  by (simp add: simpneq_def Let_def split_def)
+  by (simp add: simpneq_def Let_def case_prod_unfold)
 
 lemma simpfm_qf[simp]: "qfree p \<Longrightarrow> qfree (simpfm p)"
   by (induct p rule: simpfm.induct) auto
@@ -3800,13 +3800,13 @@ proof -
   also have "\<dots> \<longleftrightarrow> ?I ?mp \<or> ?I ?pp \<or> ?I (subst0 (CP 0\<^sub>p) ?q) \<or>
       (\<exists>(n, t) \<in> set ?U. ?I (msubst2 ?q (n *\<^sub>p C (-2, 1)) t)) \<or>
       (\<exists>x \<in> set ?U. \<exists>y \<in>set ?U. ?I (?s (x, y)))"
-    by (simp add: split_def)
+    by (simp add: case_prod_unfold)
   also have "\<dots> \<longleftrightarrow> ?I ?mp \<or> ?I ?pp \<or> ?I (subst0 (CP 0\<^sub>p) ?q) \<or>
       (\<exists>(n, t) \<in> set ?U. ?I (msubst2 ?q (n *\<^sub>p C (-2, 1)) t)) \<or>
       (\<exists>(x, y) \<in> set ?Up. ?I (?s (x, y)))"
     using alluopairs_bex[OF th0] by simp
   also have "\<dots> \<longleftrightarrow> ?I ?R"
-    by (simp add: list_disj_def evaldjf_ex split_def)
+    by (simp add: list_disj_def evaldjf_ex case_prod_unfold)
   also have "\<dots> \<longleftrightarrow> ?rhs"
   proof (cases "?mp = T \<or> ?pp = T")
     case True

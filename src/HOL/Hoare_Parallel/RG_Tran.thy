@@ -325,7 +325,7 @@ apply(simp split: if_split_asm)
 apply(frule_tac P=P1 in last_lift)
  apply(rule last_fst_esp)
  apply (simp add:last_length)
-apply(simp add:Cons_lift lift_def split_def last_conv_nth)
+apply(simp add:Cons_lift lift_def case_prod_unfold last_conv_nth)
 \<comment> \<open>While1\<close>
 apply(rule CptnComp)
  apply(rule WhileT,simp)
@@ -341,7 +341,7 @@ apply(rule cptn_append_is_cptn)
 apply(simp split: if_split_asm)
 apply(frule_tac P="While b P" in last_lift)
  apply(rule last_fst_esp,simp add:last_length)
-apply(simp add:Cons_lift lift_def split_def last_conv_nth)
+apply(simp add:Cons_lift lift_def case_prod_unfold last_conv_nth)
 done
 
 theorem cptn_iff_cptn_mod: "(c \<in> cptn) = (c \<in> cptn_mod)"

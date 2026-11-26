@@ -1231,7 +1231,7 @@ proof -
     unfolding contour_integral_integral
     apply (subst integral_swap_continuous [where 'a = real and 'b = real, of 0 0 1 1, simplified])
     subgoal
-      by (rule fgh gvcon' hvcon' continuous_intros | simp add: split_def)+
+      by (rule fgh gvcon' hvcon' continuous_intros | simp add: case_prod_unfold)+
     by (simp add: mult.commute mult.left_commute)
   also have "\<dots> = contour_integral h (\<lambda>z. contour_integral g (\<lambda>w. f w z))"
     unfolding contour_integral_integral integral_mult_left [symmetric]

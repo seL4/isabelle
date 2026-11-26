@@ -1786,7 +1786,7 @@ private termination proof (relation \<open>measure (\<lambda>(k, l). nat (\<bar>
         by linarith
     qed
     ultimately show ?thesis
-      by (simp only: in_measure split_def fst_conv snd_conv nat_mono_iff)
+      by (simp only: in_measure case_prod_unfold fst_conv snd_conv nat_mono_iff)
   qed
 qed
 

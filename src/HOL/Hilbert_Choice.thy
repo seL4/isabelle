@@ -698,7 +698,7 @@ lemma split_paired_Eps: "(SOME x. P x) = (SOME (a, b). P (a, b))"
   by simp
 
 lemma Eps_case_prod: "Eps (case_prod P) = (SOME xy. P (fst xy) (snd xy))"
-  by (simp add: split_def)
+  by (simp add: case_prod_unfold)
 
 lemma Eps_case_prod_eq [simp]: "(SOME (x', y'). x = x' \<and> y = y') = (x, y)"
   by blast

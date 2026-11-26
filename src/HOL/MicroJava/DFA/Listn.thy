@@ -378,7 +378,7 @@ proof -
   interpret Semilat A r f using assms by (rule Semilat.intro)
 show ?thesis
 apply (unfold Listn.sl_def)
-apply (simp (no_asm) only: semilat_Def split_conv)
+apply (simp (no_asm) only: semilat_Def case_prod_conv)
 apply (rule conjI)
  apply simp
 apply (rule conjI)
@@ -510,7 +510,7 @@ lemma err_semilat_sup:
   "err_semilat (A,r,f) \<Longrightarrow> 
   err_semilat (list n A, Listn.le r, sup f)"
 apply (unfold Err.sl_def)
-apply (simp only: split_conv)
+apply (simp only: case_prod_conv)
 apply (simp (no_asm) only: semilat_Def plussub_def)
 apply (simp (no_asm_simp) only: Semilat.closedI [OF Semilat.intro] closed_lift2_sup)
 apply (rule conjI)

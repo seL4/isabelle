@@ -728,13 +728,13 @@ lemma polysub_norm: "isnpoly p \<Longrightarrow> isnpoly q \<Longrightarrow> isn
 lemma polysub_same_0[simp]:
   assumes "SORT_CONSTRAINT('a::field_char_0)"
   shows "isnpolyh p n0 \<Longrightarrow> polysub p p = 0\<^sub>p"
-  unfolding polysub_def split_def fst_conv snd_conv
+  unfolding polysub_def case_prod_unfold fst_conv snd_conv
   by (induct p arbitrary: n0) (auto simp add: Let_def Nsub0[simplified Nsub_def])
 
 lemma polysub_0:
   assumes "SORT_CONSTRAINT('a::field_char_0)"
   shows "isnpolyh p n0 \<Longrightarrow> isnpolyh q n1 \<Longrightarrow> p -\<^sub>p q = 0\<^sub>p \<longleftrightarrow> p = q"
-  unfolding polysub_def split_def fst_conv snd_conv
+  unfolding polysub_def case_prod_unfold fst_conv snd_conv
   by (induct p q arbitrary: n0 n1 rule:polyadd.induct)
     (auto simp: Nsub0[simplified Nsub_def] Let_def)
 
@@ -1032,7 +1032,7 @@ lemma wf_bs_polyneg: "wf_bs bs p \<Longrightarrow> wf_bs bs (~\<^sub>p p)"
   by (induct p rule: polyneg.induct) (auto simp: wf_bs_def)
 
 lemma wf_bs_polysub: "wf_bs bs p \<Longrightarrow> wf_bs bs q \<Longrightarrow> wf_bs bs (p -\<^sub>p q)"
-  unfolding polysub_def split_def fst_conv snd_conv
+  unfolding polysub_def case_prod_unfold fst_conv snd_conv
   using wf_bs_polyadd wf_bs_polyneg by blast
 
 
@@ -1315,7 +1315,7 @@ lemma degree_polysub_samehead:
     and h: "head p = head q"
     and d: "degree p = degree q"
   shows "degree (p -\<^sub>p q) < degree p \<or> (p -\<^sub>p q = 0\<^sub>p)"
-  unfolding polysub_def split_def fst_conv snd_conv
+  unfolding polysub_def case_prod_unfold fst_conv snd_conv
   using np nq h d
 proof (induct p q rule: polyadd.induct)
   case (1 c c')
@@ -1375,7 +1375,7 @@ next
       with nn' H(3) have "c = c'" and "p = p'"
         by (cases n; auto)+
       with nn' 4 show ?thesis
-        using polysub_same_0[OF p'nh, simplified polysub_def split_def fst_conv snd_conv]
+        using polysub_same_0[OF p'nh, simplified polysub_def case_prod_unfold fst_conv snd_conv]
         using polysub_same_0[OF c'nh, simplified polysub_def]
         by (simp add: Let_def)
     qed

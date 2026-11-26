@@ -165,7 +165,7 @@ fun mk_inject_tac ctxt ctr_def ctor_inject abs_inject =
   HEADGOAL (rtac ctxt refl);
 
 val rec_unfold_thms =
-  @{thms comp_def convol_def fst_conv id_def case_prod_Pair_iden snd_conv split_conv
+  @{thms comp_def convol_def fst_conv id_def case_prod_Pair_iden snd_conv case_prod_conv
       case_unit_Unity} @ sumprod_thms_map;
 
 fun mk_co_rec_o_map_tac ctxt co_rec_def pre_map_defs map_ident0s abs_inverses xtor_co_rec_o_map =

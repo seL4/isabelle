@@ -671,7 +671,7 @@ lemma case_prod_part [simp]: "(\<lambda>(a,b). P \<and> Q a b) = (\<lambda>ab. P
 
 (* Do NOT make this a simp rule as it
    a) only helps in special situations
-   b) can lead to nontermination in the presence of split_def
+   b) can lead to nontermination in the presence of case_prod_unfold
 *)
 lemma case_prod_comp_eq:
   fixes f :: "'a \<Rightarrow> 'b \<Rightarrow> 'c"

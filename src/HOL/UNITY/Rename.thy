@@ -20,7 +20,7 @@ apply (unfold bij_def inj_on_def surj_def, auto)
 done
 
 lemma fst_o_inv_eq_inv: "bij h ==> fst (inv (%(x,u). h x) s) = inv h s"
-apply (unfold bij_def split_def, clarify)
+apply (unfold bij_def case_prod_unfold, clarify)
 apply (subgoal_tac "surj (%p. h (fst p))")
  prefer 2 apply (simp add: surj_def)
 apply (erule injD)

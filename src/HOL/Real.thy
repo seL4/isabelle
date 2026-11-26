@@ -767,9 +767,9 @@ proof -
   have A_0 [simp]: "A 0 = a" unfolding A_def by simp
   have B_0 [simp]: "B 0 = b" unfolding B_def by simp
   have A_Suc [simp]: "\<And>n. A (Suc n) = (if P (C n) then A n else C n)"
-    unfolding A_def B_def C_def bisect_def split_def by simp
+    unfolding A_def B_def C_def bisect_def case_prod_unfold by simp
   have B_Suc [simp]: "\<And>n. B (Suc n) = (if P (C n) then C n else B n)"
-    unfolding A_def B_def C_def bisect_def split_def by simp
+    unfolding A_def B_def C_def bisect_def case_prod_unfold by simp
 
   have width: "B n - A n = (b - a) / 2^n" for n
   proof (induct n)

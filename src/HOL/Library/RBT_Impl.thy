@@ -1036,7 +1036,7 @@ where
 
 lemma map_entries [simp]: "entries (map f t) = List.map (\<lambda>(k, v). (k, f k v)) (entries t)"
   by (induct t) auto
-lemma map_keys [simp]: "keys (map f t) = keys t" by (simp add: keys_def split_def)
+lemma map_keys [simp]: "keys (map f t) = keys t" by (simp add: keys_def case_prod_unfold)
 lemma map_color_of: "color_of (map f t) = color_of t" by (induct t) simp+
 lemma map_inv1: "inv1 (map f t) = inv1 t" by (induct t) (simp add: map_color_of)+
 lemma map_inv2: "inv2 (map f t) = inv2 t" "bheight (map f t) = bheight t" by (induct t) simp+
@@ -1604,7 +1604,7 @@ proof(induction n kvs and n kvs rule: rbtreeify_induct)
     by fastforce
   hence "fst (rbtreeify_f n kvs) |\<guillemotleft> k" "k \<guillemotleft>| fst (rbtreeify_g n kvs')"
     using \<open>n \<le> Suc (length kvs')\<close> \<open>n \<le> length kvs\<close> set_take_subset[of "n - 1" kvs']
-    by(auto simp add: ord.rbt_greater_prop ord.rbt_less_prop take_map split_def)
+    by(auto simp add: ord.rbt_greater_prop ord.rbt_less_prop take_map case_prod_unfold)
   moreover from \<open>sorted (map fst kvs)\<close> \<open>distinct (map fst kvs)\<close>
   have "rbt_sorted (fst (rbtreeify_f n kvs))" by(rule f_even.IH)
   moreover have "sorted (map fst kvs')" "distinct (map fst kvs')"
@@ -1629,7 +1629,7 @@ next
     by fastforce
   hence "fst (rbtreeify_f n kvs) |\<guillemotleft> k" "k \<guillemotleft>| fst (rbtreeify_f n kvs')"
     using \<open>n \<le> length kvs'\<close> \<open>n \<le> length kvs\<close> set_take_subset[of n kvs']
-    by(auto simp add: rbt_greater_prop rbt_less_prop take_map split_def)
+    by(auto simp add: rbt_greater_prop rbt_less_prop take_map case_prod_unfold)
   moreover from \<open>sorted (map fst kvs)\<close> \<open>distinct (map fst kvs)\<close>
   have "rbt_sorted (fst (rbtreeify_f n kvs))" by(rule f_odd.IH)
   moreover have "sorted (map fst kvs')" "distinct (map fst kvs')"
@@ -1654,7 +1654,7 @@ next
     by fastforce
   hence "fst (rbtreeify_g n kvs) |\<guillemotleft> k" "k \<guillemotleft>| fst (rbtreeify_g n kvs')"
     using \<open>n \<le> Suc (length kvs')\<close> \<open>n \<le> Suc (length kvs)\<close> set_take_subset[of "n - 1" kvs']
-    by(auto simp add: rbt_greater_prop rbt_less_prop take_map split_def)
+    by(auto simp add: rbt_greater_prop rbt_less_prop take_map case_prod_unfold)
   moreover from \<open>sorted (map fst kvs)\<close> \<open>distinct (map fst kvs)\<close>
   have "rbt_sorted (fst (rbtreeify_g n kvs))" by(rule g_even.IH)
   moreover have "sorted (map fst kvs')" "distinct (map fst kvs')"
@@ -1678,7 +1678,7 @@ next
     by fastforce
   hence "fst (rbtreeify_f n kvs) |\<guillemotleft> k" "k \<guillemotleft>| fst (rbtreeify_g n kvs')"
     using \<open>n \<le> Suc (length kvs')\<close> \<open>n \<le> length kvs\<close> set_take_subset[of "n - 1" kvs']
-    by(auto simp add: rbt_greater_prop rbt_less_prop take_map split_def)
+    by(auto simp add: rbt_greater_prop rbt_less_prop take_map case_prod_unfold)
   moreover from \<open>sorted (map fst kvs)\<close> \<open>distinct (map fst kvs)\<close>
   have "rbt_sorted (fst (rbtreeify_f n kvs))" by(rule g_odd.IH)
   moreover have "sorted (map fst kvs')" "distinct (map fst kvs')"

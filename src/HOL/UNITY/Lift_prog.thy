@@ -254,7 +254,7 @@ by (simp add: bij_lift_map [THEN rename_guarantees_eq_rename_inv] lift_def)
 lemma lift_preserves_snd_I: "F \<in> preserves snd ==> lift i F \<in> preserves snd"
 apply (drule_tac w1=snd in subset_preserves_o [THEN subsetD])
 apply (simp add: lift_def rename_preserves)
-apply (simp add: lift_map_def o_def split_def)
+apply (simp add: lift_map_def o_def case_prod_unfold)
 done
 
 lemma delete_map_eqE':
@@ -313,7 +313,7 @@ lemma lift_map_image_Times:
      "lift_map i ` (A \<times> UNIV) =  
       (\<Union>s \<in> A. \<Union>f. {insert_map i s f}) \<times> UNIV"
 apply (auto intro!: bexI image_eqI simp add: lift_map_def)
-apply (rule split_conv [symmetric])
+apply (rule case_prod_conv [symmetric])
 done
 
 lemma lift_preserves_eq:
@@ -329,7 +329,7 @@ lemma lift_preserves_sub:
 apply (drule subset_preserves_o [THEN subsetD])
 apply (simp add: lift_preserves_eq o_def)
 apply (auto cong del: if_weak_cong 
-       simp add: lift_map_def eq_commute split_def o_def)
+       simp add: lift_map_def eq_commute case_prod_unfold o_def)
 done
 
 

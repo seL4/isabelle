@@ -40,7 +40,7 @@ lemma foo_bar_baz_deflF_beta:
     , u_defl\<cdot>(sfun_defl\<cdot>(u_defl\<cdot>(snd (snd t)))\<cdot>DEFL(tr))
     , u_defl\<cdot>(sfun_defl\<cdot>(u_defl\<cdot>(convex_defl\<cdot>(fst t)))\<cdot>DEFL(tr)))"
 unfolding foo_bar_baz_deflF_def
-by (simp add: split_def)
+by (simp add: case_prod_unfold)
 
 text \<open>Individual type combinators are projected from the fixed point.\<close>
 
@@ -323,7 +323,7 @@ lemma foo_bar_baz_mapF_beta:
       baz_abs oo u_map\<cdot>(cfun_map\<cdot>(convex_map\<cdot>(fst d))\<cdot>ID) oo baz_rep
     )"
 unfolding foo_bar_baz_mapF_def
-by (simp add: split_def)
+by (simp add: case_prod_unfold)
 
 text \<open>Individual map functions are projected from the fixed point.\<close>
 

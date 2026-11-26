@@ -174,7 +174,7 @@ lemma parallel_fix_ind:
   shows "P (fix\<cdot>F) (fix\<cdot>G)"
 proof -
   from adm have adm': "adm (case_prod P)"
-    unfolding split_def .
+    unfolding case_prod_unfold .
   have "P (iterate i\<cdot>F\<cdot>\<bottom>) (iterate i\<cdot>G\<cdot>\<bottom>)" for i
     by (induct i) (simp add: base, simp add: step)
   then have "\<And>i. case_prod P (iterate i\<cdot>F\<cdot>\<bottom>, iterate i\<cdot>G\<cdot>\<bottom>)"

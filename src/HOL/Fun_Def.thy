@@ -183,7 +183,7 @@ qed
 definition "rp_inv_image = (\<lambda>(R,S) f. (inv_image R f, inv_image S f))"
 
 lemma rp_inv_image_rp: "reduction_pair P \<Longrightarrow> reduction_pair (rp_inv_image P f)"
-  unfolding reduction_pair_def rp_inv_image_def split_def by force
+  unfolding reduction_pair_def rp_inv_image_def case_prod_unfold by force
 
 
 subsection \<open>Concrete orders for SCNP termination proofs\<close>
