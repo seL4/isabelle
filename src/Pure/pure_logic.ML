@@ -56,6 +56,7 @@ sig
     Pure_Term.T Same.operation -> (Var_Name.T * Pure_Term.T, Pure_Term.t) Same.function ->
       Pure_Term.t Same.operation
   val instantiate_type_same: Pure_Term.T Pure_TVars.table -> Pure_Term.T Same.operation
+  val instantiate_type: Pure_Term.T Pure_TVars.table -> Pure_Term.T -> Pure_Term.T
   val instantiate_term_same: Pure_Term.T Same.operation -> Pure_Term.t Pure_Vars.table ->
     Pure_Term.t Same.operation
   exception BAD_INST of ((Var_Name.T * Pure_Term.T) * Pure_Term.t) list
@@ -261,6 +262,8 @@ fun instantiate_type_same instT =
   else
     Pure_Types.apply_unsynchronized_cache
       (subst_type_same (Same.function (Pure_TVars.lookup instT)));
+
+val instantiate_type = Same.commit o instantiate_type_same;
 
 fun instantiate_term_same typ inst =
   subst_term_same typ (Same.function (Pure_Vars.lookup inst));

@@ -112,6 +112,7 @@ ML_file "var_name.ML";
 ML_file "pure_items.ML";
 ML_file "pure_term.ML";
 ML_file "pure_logic.ML";
+ML_file "pure_kernel.ML";
 
 
 subsection "Concurrency within the ML runtime";
