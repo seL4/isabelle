@@ -109,7 +109,8 @@ end;
 
 fun uninterruptible f x =
   with_attributes no_interrupts (fn atts =>
-    f (fn g => fn y => with_attributes atts (fn _ => g y)) x);
+    let fun run g y = with_attributes atts (fn _ => g y)
+    in f run x end);
 
 fun uninterruptible_body body =
   uninterruptible (fn run => fn () => body run) ();
