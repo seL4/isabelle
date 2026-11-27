@@ -1,8 +1,8 @@
 (*  Title:      Pure/pure_kernel.ML
     Author:     Makarius
 
-The pure logic behind Isabelle/Pure: LCF-style kernel with
-theory declarations and inference rules.
+The pure logic behind Isabelle/Pure: LCF-style kernel with theory declarations
+and certified entities.
 *)
 
 signature PURE_KERNEL =
@@ -102,37 +102,30 @@ fun check_class thy =
 
 fun check_sort thy = List.app (check_class thy);
 
-fun check_type_arity thy =
-  let val get_arity = get_type_arity thy in
-    fn c => fn m =>
-      (case get_arity c of
-        SOME n =>
-          if m = n then ()
-          else Pure_Logic.failure_tycon "Bad type arity" c m
-      | NONE => Pure_Logic.failure_tycon "Bad type constructor" c m)
-  end;
-
 fun check_type thy =
   let
     val check_sort = check_sort thy;
-    val check_arity = check_type_arity thy;
+    val get_arity = get_type_arity thy;
 
-    fun check_tycon c m =
-      (check_arity c m;
-        if c = "fun" then Pure_Logic.failure_tycon "Bad type CONN, instead of FUN" c m
-        else if c = "prop" then Pure_Logic.failure_tycon "Bad type CON0, instead of PROP" c m
-        else ());
+    fun check_tycon ty c m =
+      (case get_arity c of
+        NONE => Pure_Logic.failure_type "Bad type constructor" ty
+      | SOME n =>
+          if m <> n then Pure_Logic.failure_type "Bad type arity" ty
+          else if c = "fun" then Pure_Logic.failure_type "Bad type CONN, instead of FUN" ty
+          else if c = "prop" then Pure_Logic.failure_type "Bad type CON0, instead of PROP" ty
+          else ());
 
     fun check (TV (_, S)) = check_sort S
       | check (FUN (T, U)) = (check T; check U)
       | check PROP = ()
-      | check (CON0 c) = check_tycon c 0
-      | check (CON1 (c, T)) = (check_tycon c 1; check T)
-      | check (CONN (c, Ts)) =
+      | check (ty as CON0 c) = check_tycon ty c 0
+      | check (ty as CON1 (c, T)) = (check_tycon ty c 1; check T)
+      | check (ty as CONN (c, Ts)) =
           (case Ts of
-            [] => Pure_Logic.failure_tycon "Bad type CONN, instead of CON0" c 0
-          | [_] => Pure_Logic.failure_tycon "Bad type CONN, instead of CON1" c 1
-          | _ => (check_tycon c (length Ts); List.app check Ts));
+            [] => Pure_Logic.failure_type "Bad type CONN, instead of CON0" ty
+          | [_] => Pure_Logic.failure_type "Bad type CONN, instead of CON1" ty
+          | _ => (check_tycon ty c (length Ts); List.app check Ts));
   in check end;
 
 local
@@ -141,17 +134,17 @@ in
 
 fun check_term thy =
   let
-    val get_const = get_const thy;
     val check_class = check_class thy;
     val check_type = check_type thy;
+    val get_const = get_const thy;
 
     fun check_const t c m =
       (case get_const c of
-        SOME (decl as {typargs, class, ...}) =>
+        NONE => Pure_Logic.failure_term "Bad constant" t
+      | SOME (decl as {typargs, class, ...}) =>
           if length typargs <> m then Pure_Logic.failure_term "Bad type arguments for constant" t
           else if is_some class then Pure_Logic.failure_term "Bad occurrence of class constant" t
-          else decl
-      | NONE => Pure_Logic.failure_term "Bad constant" t);
+          else decl);
 
     fun type_check _ (FV (_, T)) = (check_type T; T)
       | type_check bs (t as BV i) =
