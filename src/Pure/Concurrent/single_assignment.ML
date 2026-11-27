@@ -41,9 +41,9 @@ fun await (Var {name, state}) =
   (case ! state of
     Set x => x
   | Unset {lock, cond} =>
-      Multithreading.synchronized_uninterruptible_body name lock (fn _ =>
+      Multithreading.synchronized_uninterruptible_body name lock (fn run =>
         let
-          val atts = Thread_Attributes.get_attributes ();
+          val atts = run Thread_Attributes.get_attributes ();
           fun wait () =
             (case ! state of
               Unset _ =>

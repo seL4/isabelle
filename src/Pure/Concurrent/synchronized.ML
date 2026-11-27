@@ -69,8 +69,8 @@ fun timed_access (Var {name, state}) until body =
   | Mutable {lock, cond, ...} =>
       Multithreading.synchronized_uninterruptible_body name lock (fn run0 =>
         let
-          val atts = Thread_Attributes.get_attributes ();
-          fun run f x = Thread_Attributes.restore_attributes run0 f x;
+          val atts = run0 Thread_Attributes.get_attributes ();
+          fun run f x = Thread_Attributes.with_attributes atts (fn _ => f x);
           fun check x =
             run body x |> Option.map (fn (y, x') =>
                (state := Mutable {lock = lock, cond = cond, content = x'};
