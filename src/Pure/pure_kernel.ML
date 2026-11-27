@@ -8,8 +8,8 @@ theory declarations and inference rules.
 signature PURE_KERNEL =
 sig
   val get_type_arity: theory -> string -> int option
-  val get_class_const: theory -> string -> string option
-  val get_const_class: theory -> string -> string option
+  val get_class_const: theory -> Pure_Term.class -> string option
+  val get_const_class: theory -> string -> Pure_Term.class option
   type cT
   type ct
   exception FAILURE of string * Context.theory_id list * cT list * ct list
