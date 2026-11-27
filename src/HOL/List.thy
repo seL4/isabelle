@@ -855,8 +855,6 @@ by(induction xs rule: induct_list012) auto
 lemma inj_case_prod_Cons: "inj_on (\<lambda>(xs, n). n#xs) X"
   by (auto intro!: inj_onI)
 
-lemmas inj_split_Cons = inj_case_prod_Cons (* legacy *)
-
 lemma inj_on_Cons1 [simp]: "inj_on ((#) x) A"
 by(simp add: inj_on_def)
 
