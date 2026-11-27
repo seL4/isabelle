@@ -102,7 +102,7 @@ fun AppT T prf =
 
 fun PClasst (T, c) =
   let val U = Term.itselfT T --> propT
-  in Const ("Pure.PClass", U --> proofT) $ Const (Logic.const_of_class c, U) end;
+  in Const ("Pure.PClass", U --> proofT) $ Const (Pure_Term.class_const c, U) end;
 
 fun term_of _ (PThm ({serial = i, thm_name = (a, _), types = Ts, ...}, _)) =
       fold AppT (these Ts)
@@ -168,7 +168,7 @@ fun proof_of_term thy ty =
                  end
              | _ => error ("Illegal proof constant name: " ^ quote s))
       | prf_of Ts (Const ("Pure.PClass", _) $ Const (c_class, _)) =
-          (case try Logic.class_of_const c_class of
+          (case Pure_Kernel.get_const_class thy c_class of
             SOME c =>
               Proofterm.change_types (if ty then SOME Ts else NONE)
                 (PClass (TVar ((Name.aT, 0), []), c))

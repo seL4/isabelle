@@ -47,21 +47,18 @@ sig
   val mk_type: typ -> term
   val dest_type: term -> typ
   val type_map: (term -> term) -> typ -> typ
-  val class_suffix: string
-  val const_of_class: class -> string
-  val class_of_const: string -> class
   val mk_of_class: typ * class -> term
-  val match_of_class: term -> typ * string  (*exception Match*)
-  val dest_of_class: term -> typ * class
+  val match_of_class: theory -> term -> typ * string  (*exception Match*)
+  val dest_of_class: theory -> term -> typ * class
   val mk_of_sort: typ * sort -> term list
   val name_classrel: string * string -> string
   val mk_classrel: class * class -> term
-  val dest_classrel: term -> class * class
+  val dest_classrel: theory -> term -> class * class
   val name_arities: arity -> string list
   val name_arity: string * sort list * class -> string
   val mk_arities: arity -> term list
   val mk_arity: string * sort list * class -> term
-  val dest_arity: term -> string * sort list * class
+  val dest_arity: theory -> term -> string * sort list * class
   val present_sorts: sort Ord_List.T -> Types.set ->
     {present: (typ * sort) list, extra: sort Ord_List.T}
   val dummy_tfree: sort -> typ
@@ -301,26 +298,18 @@ fun type_map f = dest_type o f o mk_type;
 
 (** type classes **)
 
-(* const names *)
-
-val class_suffix = "_class";
-
-val const_of_class = suffix class_suffix;
-
-fun class_of_const c = unsuffix class_suffix c
-  handle Fail _ => raise TERM ("class_of_const: bad name " ^ quote c, []);
-
-
 (* class/sort membership *)
 
 fun mk_of_class (ty, c) =
-  Const (const_of_class c, Term.itselfT ty --> propT) $ mk_type ty;
+  Const (Pure_Term.class_const c, Term.itselfT ty --> propT) $ mk_type ty;
 
-fun match_of_class (Const (c, _) $ Const ("Pure.type", Type ("itself", [ty]))) =
-  if String.isSuffix class_suffix c then (ty, class_of_const c) else raise Match;
+fun match_of_class thy (Const (c, _) $ Const ("Pure.type", Type ("itself", [ty]))) =
+  (case Pure_Kernel.get_const_class thy c of
+    SOME class => (ty, class)
+  | NONE => raise Match);
 
-fun dest_of_class (Const (c_class, _) $ ty) = (dest_type ty, class_of_const c_class)
-  | dest_of_class t = raise TERM ("dest_of_class", [t]);
+fun dest_of_class thy t =
+  match_of_class thy t handle Match => raise TERM ("dest_of_class", [t]);
 
 fun mk_of_sort (ty, S) = map (fn c => mk_of_class (ty, c)) S;
 
@@ -332,8 +321,8 @@ fun name_classrel (c1, c2) =
 
 fun mk_classrel (c1, c2) = mk_of_class (Term.aT [c1], c2);
 
-fun dest_classrel tm =
-  (case dest_of_class tm of
+fun dest_classrel thy tm =
+  (case dest_of_class thy tm of
     (TVar (_, [c1]), c2) => (c1, c2)
   | _ => raise TERM ("dest_classrel", [tm]));
 
@@ -352,11 +341,11 @@ fun mk_arities (t, Ss, S) =
 
 fun mk_arity (t, Ss, c) = the_single (mk_arities (t, Ss, [c]));
 
-fun dest_arity tm =
+fun dest_arity thy tm =
   let
     fun err () = raise TERM ("dest_arity", [tm]);
 
-    val (ty, c) = dest_of_class tm;
+    val (ty, c) = dest_of_class thy tm;
     val (t, tvars) =
       (case ty of
         Type (t, tys) => (t, map dest_TVar tys handle TYPE _ => err ())

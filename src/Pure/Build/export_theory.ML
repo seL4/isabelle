@@ -405,7 +405,8 @@ val _ = (Theory.setup o Thy_Presentation.add_hook) (fn context => fn thy =>
         let
           open XML.Encode Term_XML.Encode;
           val encode_subst =
-            pair (list (pair (pair string sort) typ)) (list (pair (pair string typ) (term consts)));
+            pair (list (pair (pair string sort) typ))
+              (list (pair (pair string typ) (term (consts, thy))));
         in pair string (pair string (pair (list (pair string bool)) encode_subst)) end;
 
     val _ =

@@ -254,9 +254,9 @@ fun uncurry f (x, y) = f x y;
 fun b ? f = fn x => if b then f x else x;
 
 (*composition with multiple args*)
-fun (f oo g) x y = f (g x y);
-fun (f ooo g) x y z = f (g x y z);
-fun (f oooo g) x y z w = f (g x y z w);
+fun (f oo g) = fn x => fn y => f (g x y);
+fun (f ooo g) = fn x => fn y => fn z => f (g x y z);
+fun (f oooo g) = fn x => fn y => fn z => fn w => f (g x y z w);
 
 (*function exponentiation: f (... (f x) ...) with n applications of f*)
 fun funpow (0: int) _ x = x

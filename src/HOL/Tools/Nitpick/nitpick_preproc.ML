@@ -732,7 +732,7 @@ fun specialize_consts_in_term
                not (is_built_in_const x) andalso
                (is_equational_fun hol_ctxt x orelse
                 (is_some (def_of_const thy def_tables x) andalso
-                 not (is_of_class_const thy x) andalso
+                 is_none (Pure_Kernel.get_const_class thy s) andalso
                  not (is_constr ctxt x) andalso
                  not (is_choice_spec_fun hol_ctxt x))) then
               let
@@ -917,15 +917,18 @@ fun axioms_for_term
         (if member (op aconv) seen t orelse is_built_in_const x then
            accum
          else
-           let val accum = (t :: seen, axs) in
+           let
+             val accum = (t :: seen, axs)
+             val const_class = Pure_Kernel.get_const_class thy s
+           in
              if depth > axioms_max_depth then
                raise TOO_LARGE ("Nitpick_Preproc.axioms_for_term.\
                                 \add_axioms_for_term",
                                 "too many nested axioms (" ^
                                 string_of_int depth ^ ")")
-             else if is_of_class_const thy x then
+             else if is_some const_class then
                let
-                 val class = Logic.class_of_const s
+                 val class = the const_class
                  val of_class = Logic.mk_of_class (TVar (("'a", 0), [class]),
                                                    class)
                  val ax1 = try (specialize_type thy x) of_class

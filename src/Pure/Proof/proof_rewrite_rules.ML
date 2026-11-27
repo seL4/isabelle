@@ -355,7 +355,7 @@ and un_hhf_proof P Q prf =
 
 fun expand_of_sort_proof thy hyps (T, S) =
   let
-    val of_class_hyps = map (fn SOME t => try Logic.dest_of_class t | NONE => NONE) hyps;
+    val of_class_hyps = map (fn SOME t => try (Logic.dest_of_class thy) t | NONE => NONE) hyps;
     fun of_class_index p =
       (case find_index (fn SOME h => h = p | NONE => false) of_class_hyps of
         ~1 => raise Fail "expand_of_class_proof: missing class hypothesis"

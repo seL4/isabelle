@@ -21,7 +21,7 @@ struct
 
 (** generic nonsense **)
 
-val class_prefix = Logic.const_of_class o Long_Name.base_name;
+val class_prefix = Pure_Term.class_const o Long_Name.base_name;
 
 (** class definitions **)
 

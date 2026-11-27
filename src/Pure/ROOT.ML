@@ -14,8 +14,10 @@ chapter "Isabelle/Pure bootstrap";
 section "Bootstrap phase 0: Poly/ML setup";
 
 ML_file "ML/ml_name_space.ML";
+ML_file "Concurrent/unsynchronized.ML";
 ML_file "ML/ml_init.ML";
 ML_file "ML/ml_system.ML";
+ML_file "ML/ml_heap.ML";
 
 ML_file "General/basics.ML";
 ML_file "General/string.ML";
@@ -24,15 +26,13 @@ ML_file "General/array.ML";
 ML_file "General/time.ML";
 
 ML_file "Concurrent/multithreading.ML";
-ML_file "Concurrent/unsynchronized.ML";
 ML_file "Concurrent/counter.ML";
 ML_file "Concurrent/synchronized.ML";
 ML_file "Concurrent/single_assignment.ML";
 ML_file "Concurrent/isabelle_thread.ML";
 
-ML_file "ML/ml_heap.ML";
-ML_file "ML/ml_print_depth0.ML";
 ML_file "ML/ml_pretty.ML";
+ML_file "ML/ml_print_depth0.ML";
 ML_file "ML/ml_compiler0.ML";
 
 
@@ -112,6 +112,7 @@ ML_file "var_name.ML";
 ML_file "pure_items.ML";
 ML_file "pure_term.ML";
 ML_file "pure_logic.ML";
+ML_file "pure_kernel.ML";
 
 
 subsection "Concurrency within the ML runtime";

@@ -27,12 +27,17 @@ sig
   val Absps: Pure_Term.t list -> proof -> proof
   val Appts: proof * Pure_Term.t list -> proof
   val Appps: proof * proof list -> proof
-  exception PURE_LOGIC of string * Pure_Term.T list * Pure_Term.t list * proof list
 end;
 
 signature PURE_LOGIC =
 sig
   include BASIC_PURE_LOGIC
+  exception FAILURE of
+    string * Pure_Term.sort list * Pure_Term.T list * Pure_Term.t list * proof list
+  val failure: string -> 'a
+  val failure_type: string -> Pure_Term.T -> 'a
+  val failure_tycon: string -> string -> int -> 'a
+  val failure_term: string -> Pure_Term.t -> 'a
   val incr_bv_same: int -> int -> Pure_Term.t Same.operation
   val incr_proof_bv_same: int -> int -> int -> int -> proof Same.operation
   val incr_bv: int -> int -> Pure_Term.t -> Pure_Term.t
@@ -51,6 +56,7 @@ sig
     Pure_Term.T Same.operation -> (Var_Name.T * Pure_Term.T, Pure_Term.t) Same.function ->
       Pure_Term.t Same.operation
   val instantiate_type_same: Pure_Term.T Pure_TVars.table -> Pure_Term.T Same.operation
+  val instantiate_type: Pure_Term.T Pure_TVars.table -> Pure_Term.T -> Pure_Term.T
   val instantiate_term_same: Pure_Term.T Same.operation -> Pure_Term.t Pure_Vars.table ->
     Pure_Term.t Same.operation
   exception BAD_INST of ((Var_Name.T * Pure_Term.T) * Pure_Term.t) list
@@ -112,7 +118,15 @@ val Absps = fold_rev (fn t => fn prf => Absp (Var_Name.H, t, prf));
 val Appts = Library.foldl Appt;
 val Appps = Library.foldl Appp;
 
-exception PURE_LOGIC of string * Pure_Term.T list * Pure_Term.t list * proof list;
+
+(* failure *)
+
+exception FAILURE of string * sort list * Pure_Term.T list * Pure_Term.t list * proof list;
+
+fun failure msg = raise FAILURE (msg, [], [], [], []);
+fun failure_type msg T = raise FAILURE (msg, [], [T], [], []);
+fun failure_tycon msg c n = failure_type msg (Pure_Term.make_type (c, replicate n Pure_Term.dummyT));
+fun failure_term msg t = raise FAILURE (msg, [], [], [t], []);
 
 
 (* increment bound variables *)
@@ -248,6 +262,8 @@ fun instantiate_type_same instT =
   else
     Pure_Types.apply_unsynchronized_cache
       (subst_type_same (Same.function (Pure_TVars.lookup instT)));
+
+val instantiate_type = Same.commit o instantiate_type_same;
 
 fun instantiate_term_same typ inst =
   subst_term_same typ (Same.function (Pure_Vars.lookup inst));

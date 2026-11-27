@@ -13,7 +13,7 @@ sig
   val max_threads_update: int -> unit
   val sync_wait: Time.time option -> Thread.ConditionVar.conditionVar -> Thread.Mutex.mutex ->
     bool Exn.result
-  val trace: int ref
+  val trace: int Unsynchronized.ref
   val tracing: int -> (unit -> string) -> unit
   val tracing_time: bool -> Time.time -> (unit -> string) -> unit
   val synchronized_uninterruptible_body: string -> Thread.Mutex.mutex ->
@@ -41,7 +41,7 @@ fun max_threads_result m =
   else if m > 0 then m
   else Int.min (num_processors (), 8);
 
-val max_threads_state = ref 1;
+val max_threads_state = Unsynchronized.ref 1;
 
 in
 
@@ -65,7 +65,7 @@ fun sync_wait limit cond lock =
 
 (* tracing *)
 
-val trace = ref 0;
+val trace = Unsynchronized.ref 0;
 
 fun tracing level msg =
   if ! trace < level then ()

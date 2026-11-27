@@ -1264,7 +1264,7 @@ val _ =
           Export_Theory.export_body thy "datatypes"
             let open XML.Encode Term_XML.Encode in
               list (pair properties (pair string (pair bool (pair (list (pair string sort))
-                (pair typ (list (pair (term (Sign.consts_of thy)) typ))))))) datatypes
+                (pair typ (list (pair (term (`Sign.consts_of thy)) typ))))))) datatypes
             end
       end
     else ());

@@ -49,6 +49,7 @@ sig
   val theory_name: {long: bool} -> theory -> string
   val theory_identifier: theory -> id
   val PureN: string
+  val pretty_thy_id: theory_id -> Pretty.T
   val pretty_thy: theory -> Pretty.T
   val pretty_abbrev_thy: theory -> Pretty.T
   val get_theory: {long: bool} -> theory -> string -> theory
@@ -71,6 +72,7 @@ sig
   val eq_certificate: certificate * certificate -> bool
   val join_certificate: certificate * certificate -> certificate
   val join_certificate_theory: theory * theory -> theory
+  val join_certificate_theory_id: theory_id * theory_id -> theory_id
   (*generic context*)
   datatype generic = Theory of theory | Proof of Proof.context
   val theory_tracing: bool Unsynchronized.ref
@@ -339,8 +341,10 @@ fun display_names thy =
     val ancestor_names = map theory_long_name (ancestors_of thy);
   in rev (name :: ancestor_names) end;
 
+val pretty_thy_id = Pretty.str o display_name;
 val pretty_thy = Pretty.str_list "{" "}" o display_names;
 
+val _ = ML_system_pp (fn _ => fn _ => Pretty.to_ML o pretty_thy_id);
 val _ = ML_system_pp (fn _ => fn _ => Pretty.to_ML o pretty_thy);
 
 fun pretty_abbrev_thy thy =
@@ -668,6 +672,11 @@ fun join_certificate_theory (thy1, thy2) =
     else if proper_subthy_id (thy_id1, thy_id2) then thy2
     else err_join (thy_id1, thy_id2)
   end;
+
+fun join_certificate_theory_id (thy_id1, thy_id2) =
+    if subthy_id (thy_id2, thy_id1) then thy_id1
+    else if proper_subthy_id (thy_id1, thy_id2) then thy_id2
+    else err_join (thy_id1, thy_id2)
 
 
 (*** generic context ***)

@@ -56,7 +56,7 @@ fun add_const_alias thm thy =
     val (ofclass, eqn) = case try Logic.dest_equals (Thm.prop_of thm)
      of SOME ofclass_eq => ofclass_eq
       | _ => error ("Bad certificate: " ^ Thm.string_of_thm_global thy thm);
-    val (T, class) = case try Logic.dest_of_class ofclass
+    val (T, class) = case try (Logic.dest_of_class thy) ofclass
      of SOME T_class => T_class
       | _ => error ("Bad certificate: " ^ Thm.string_of_thm_global thy thm);
     val tvar = case try Term.dest_TVar T
@@ -119,7 +119,7 @@ fun lift_triv_classes_conv orig_ctxt conv ct =
       let
         val prems_of_class = Thm.prop_of thm
           |> Logic.strip_imp_prems
-          |> map (Logic.dest_of_class #> of_class);
+          |> map (Logic.dest_of_class thy #> of_class);
       in fold Thm.elim_implies prems_of_class thm end;
   in
     ct
