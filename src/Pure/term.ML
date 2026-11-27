@@ -1140,17 +1140,9 @@ fun string_of_vname' (x, ~1) = x
 
 (* pure logic behind Isabelle/Pure *)
 
-local open Basic_Pure_Term in
-
-fun pure_type_of (TFree (a, S)) = TV ((a, ~1), S)
-  | pure_type_of (TVar v) = TV v
-  | pure_type_of (Type ("fun", [T, U])) = FUN (pure_type_of T, pure_type_of U)
-  | pure_type_of (Type ("prop", [])) = PROP
-  | pure_type_of (Type (c, [])) = CON0 c
-  | pure_type_of (Type (c, [T])) = CON1 (c, pure_type_of T)
-  | pure_type_of (Type (c, ts)) = CONN (c, map pure_type_of ts);
-
-end;
+fun pure_type_of (TFree (a, S)) = Pure_Term.TV ((a, ~1), S)
+  | pure_type_of (TVar v) = Pure_Term.TV v
+  | pure_type_of (Type (c, ts)) = Pure_Term.make_type (c, map pure_type_of ts);
 
 end;
 
