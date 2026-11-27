@@ -86,8 +86,6 @@ lemma case_prod_prs [quot_preserve]:
   shows "(((Abs1 ---> Abs2 ---> id) ---> map_prod Rep1 Rep2 ---> id) case_prod) = case_prod"
   by (simp add: fun_eq_iff Quotient3_abs_rep[OF q1] Quotient3_abs_rep[OF q2])
 
-lemmas split_prs = case_prod_prs (* legacy *)
-
 lemma [quot_respect]:
   shows "((R2 ===> R2 ===> (=)) ===> (R1 ===> R1 ===> (=)) ===>
   rel_prod R2 R1 ===> rel_prod R2 R1 ===> (=)) rel_prod rel_prod"

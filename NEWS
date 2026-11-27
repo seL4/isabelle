@@ -98,7 +98,7 @@ no class target syntax is applied.  Minor INCOMPATIBILITY.
       inj_split_Cons ~> inj_case_prod_Cons
 
 * Theory "HOL-Library.Quotient_Product":
-  - Renamed lemmas. The old names are still available as legacy bindings.
+  - Renamed lemmas.
       split_prs ~> case_prod_prs
 
 
