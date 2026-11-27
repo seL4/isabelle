@@ -89,8 +89,8 @@ no class target syntax is applied.  Minor INCOMPATIBILITY.
       split_cong ~> case_prod_cong
 
 * Theory "HOL.Equiv_Relations":
-  - Moved lemma to theory "HOL.Product_Type" and renamed it. The old name
-    is still available as a legacy binding. Minor INCOMPATIBILITY.
+  - Moved lemma to theory "HOL.Product_Type" and renamed it.
+      Minor INCOMPATIBILITY.
       UN_UN_split_split_eq ~> UN_UN_case_prod_case_prod_eq
 
 * Theory "HOL.List":
