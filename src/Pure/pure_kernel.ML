@@ -98,7 +98,7 @@ val get_const_class = lookup_thy'' #class #consts;
 
 fun check_class thy =
   let val def = defined_class thy
-  in fn c => if def c then () else raise Pure_Logic.FAILURE ("Bad class", [[c]], [], [], []) end;
+  in fn c => if def c then () else Pure_Logic.failure_sort "Bad class" [c] end;
 
 fun check_sort thy = List.app (check_class thy);
 
