@@ -2771,7 +2771,7 @@ fun add_classrel raw_th thy =
     val th = strip_shyps (transfer thy raw_th);
     val th' = th |> unconstrainT |> tap (expose_proof thy) |> trim_context;
     val prop = plain_prop_of th;
-    val (c1, c2) = Logic.dest_classrel prop;
+    val (c1, c2) = Logic.dest_classrel thy prop;
   in
     thy
     |> Sign.primitive_classrel (c1, c2)
@@ -2786,7 +2786,7 @@ fun add_arity raw_th thy =
     val th = strip_shyps (transfer thy raw_th);
     val th' = th |> unconstrainT |> tap (expose_proof thy) |> trim_context;
     val prop = plain_prop_of th;
-    val (t, Ss, c) = Logic.dest_arity prop;
+    val (t, Ss, c) = Logic.dest_arity thy prop;
     val ar = ((t, Ss, c), (th', Context.theory_long_name thy, serial ()));
   in
     thy

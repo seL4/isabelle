@@ -283,7 +283,7 @@ fun add_classrel raw_th thy =
     val th = Thm.strip_shyps (Thm.transfer thy raw_th);
     val prop = Thm.plain_prop_of th;
     fun err () = raise THM ("add_classrel: malformed class relation", 0, [th]);
-    val rel = Logic.dest_classrel prop handle TERM _ => err ();
+    val rel = Logic.dest_classrel thy prop handle TERM _ => err ();
     val (c1, c2) = cert_classrel thy rel handle TYPE _ => err ();
     val binding =
       Binding.concealed (Binding.name (prefix classrel_prefix (Logic.name_classrel (c1, c2))));
@@ -294,7 +294,7 @@ fun add_arity raw_th thy =
     val th = Thm.strip_shyps (Thm.transfer thy raw_th);
     val prop = Thm.plain_prop_of th;
     fun err () = raise THM ("add_arity: malformed type arity", 0, [th]);
-    val arity as (t, Ss, c) = Logic.dest_arity prop handle TERM _ => err ();
+    val arity as (t, Ss, c) = Logic.dest_arity thy prop handle TERM _ => err ();
 
     val binding =
       Binding.concealed (Binding.name (prefix arity_prefix (Logic.name_arity arity)));
