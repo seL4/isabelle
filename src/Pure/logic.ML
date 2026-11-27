@@ -47,9 +47,6 @@ sig
   val mk_type: typ -> term
   val dest_type: term -> typ
   val type_map: (term -> term) -> typ -> typ
-  val class_suffix: string
-  val const_of_class: class -> string
-  val class_of_const: string -> class
   val mk_of_class: typ * class -> term
   val match_of_class: theory -> term -> typ * string  (*exception Match*)
   val dest_of_class: theory -> term -> typ * class
@@ -301,20 +298,10 @@ fun type_map f = dest_type o f o mk_type;
 
 (** type classes **)
 
-(* const names *)
-
-val class_suffix = "_class";
-
-val const_of_class = suffix class_suffix;
-
-fun class_of_const c = unsuffix class_suffix c
-  handle Fail _ => raise TERM ("class_of_const: bad name " ^ quote c, []);
-
-
 (* class/sort membership *)
 
 fun mk_of_class (ty, c) =
-  Const (const_of_class c, Term.itselfT ty --> propT) $ mk_type ty;
+  Const (Pure_Term.class_const c, Term.itselfT ty --> propT) $ mk_type ty;
 
 fun match_of_class thy (Const (c, _) $ Const ("Pure.type", Type ("itself", [ty]))) =
   (case Pure_Kernel.get_const_class thy c of

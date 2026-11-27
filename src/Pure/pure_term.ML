@@ -36,6 +36,7 @@ sig
   val itselfT: T -> T
   val classT: T
   val dummyT: T
+  val class_const: class -> string
   val make_type: string * T list -> T
   val dest_type_name: T -> string
   val dest_type_args: T -> T list
@@ -100,6 +101,8 @@ fun itselfT T = CON1 ("itself", T);
 val classT = FUN (itselfT aT, PROP);
 
 val dummyT = CON0 "dummy";
+
+val class_const = suffix "_class";
 
 
 (* quasi-abstract views *)

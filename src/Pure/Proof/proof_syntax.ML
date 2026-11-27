@@ -102,7 +102,7 @@ fun AppT T prf =
 
 fun PClasst (T, c) =
   let val U = Term.itselfT T --> propT
-  in Const ("Pure.PClass", U --> proofT) $ Const (Logic.const_of_class c, U) end;
+  in Const ("Pure.PClass", U --> proofT) $ Const (Pure_Term.class_const c, U) end;
 
 fun term_of _ (PThm ({serial = i, thm_name = (a, _), types = Ts, ...}, _)) =
       fold AppT (these Ts)

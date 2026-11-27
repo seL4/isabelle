@@ -506,7 +506,7 @@ fun primitive_class (b, cs) thy =
   |> map_sign (fn (syn, tsig, consts) =>
       let val tsig' = Type.add_class (Context.Theory thy) (b, cs) tsig;
       in (syn, tsig', consts) end)
-  |> add_consts_only [(Binding.map_name Logic.const_of_class b, Term.a_itselfT --> propT, NoSyn)]
+  |> add_consts_only [(Binding.map_name Pure_Term.class_const b, Term.a_itselfT --> propT, NoSyn)]
   |> Pure_Kernel.add_class (full_name thy b);
 
 fun primitive_classrel arg thy =

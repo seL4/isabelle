@@ -368,7 +368,7 @@ fun define_class (bclass, raw_super) raw_params raw_specs thy =
 
     (* class *)
 
-    val bconst = Binding.map_name Logic.const_of_class bclass;
+    val bconst = Binding.map_name Pure_Term.class_const bclass;
     val class = Sign.full_name thy bclass;
     val super = Sign.minimize_sort thy (Sign.certify_sort thy raw_super);
 
@@ -472,7 +472,7 @@ fun add_axioms prep mk name add raw_args thy =
   end;
 
 fun class_const_dep c =
-  ((Defs.Const, Logic.const_of_class c), [Term.aT []]);
+  ((Defs.Const, Pure_Term.class_const c), [Term.aT []]);
 
 in
 

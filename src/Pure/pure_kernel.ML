@@ -24,7 +24,6 @@ sig
   val certify_term: theory -> Pure_Term.t -> ct  (*exception Pure_Logic.FAILURE*)
   val transfer_type: Context.theory_id -> cT -> cT  (*exception FAILURE*)
   val transfer_term: Context.theory_id -> ct -> ct  (*exception FAILURE*)
-  val class_suffix: string
   val add_class: string -> theory -> theory  (*exception Pure_Logic.FAILURE*)
   val add_type: string * int -> theory -> theory  (*exception Pure_Logic.FAILURE*)
   val add_const: string * cT -> theory -> theory  (*exception Pure_Logic.FAILURE | FAILURE*)
@@ -244,11 +243,9 @@ val constK = "const";
 fun make_typargs T = Pure_TVars.list_set (Pure_TVars.build (Pure_TVars.add_tvarsT T));
 val class_typargs = make_typargs Pure_Term.classT;
 
-val class_suffix = "_class";
-
 fun add_class name = map_thy (fn (types, classes, consts) =>
   let
-    val const = name ^ class_suffix;
+    val const = Pure_Term.class_const name;
     val i = serial ();
     val class_decl = {const = const, serial = i};
     val const_decl = {typ = Pure_Term.classT, typargs = class_typargs, class = SOME name, serial = i};
