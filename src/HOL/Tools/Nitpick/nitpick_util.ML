@@ -63,7 +63,6 @@ sig
   val instantiate_type : theory -> typ -> typ -> typ -> typ
   val varify_and_instantiate_type : Proof.context -> typ -> typ -> typ -> typ
   val varify_and_instantiate_type_global : theory -> typ -> typ -> typ -> typ
-  val is_of_class_const : theory -> string * typ -> bool
   val get_class_def : theory -> string -> (string * term) option
   val specialize_type : theory -> string * typ -> term -> term
   val eta_expand : typ list -> term -> int -> term
@@ -259,9 +258,6 @@ val varify_and_instantiate_type = ATP_Util.varify_and_instantiate_type
 
 fun varify_and_instantiate_type_global thy T1 T1' T2 =
   instantiate_type thy (Logic.varifyT_global T1) T1' (Logic.varifyT_global T2)
-
-fun is_of_class_const thy (s, _) =
-  member (op =) (map Logic.const_of_class (Sign.all_classes thy)) s
 
 fun get_class_def thy class =
   let val axname = class ^ "_class_def" in

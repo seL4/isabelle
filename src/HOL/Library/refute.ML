@@ -62,7 +62,6 @@ sig
   val get_typedef : theory -> typ -> (string * term) option
   val is_IDT_constructor : theory -> string * typ -> bool
   val is_IDT_recursor : theory -> string * typ -> bool
-  val is_const_of_class: theory -> string * typ -> bool
   val string_of_typ : typ -> string
 end;
 
@@ -375,20 +374,6 @@ fun typ_of_dtyp _ typ_assoc (Old_Datatype_Aux.DtTFree a) =
 
 val close_form = ATP_Util.close_form
 val specialize_type = ATP_Util.specialize_type
-
-(* ------------------------------------------------------------------------- *)
-(* is_const_of_class: returns 'true' iff 'Const (s, T)' is a constant that   *)
-(*                    denotes membership to an axiomatic type class          *)
-(* ------------------------------------------------------------------------- *)
-
-fun is_const_of_class thy (s, _) =
-  let
-    val class_const_names = map Logic.const_of_class (Sign.all_classes thy)
-  in
-    (* I'm not quite sure if checking the name 's' is sufficient, *)
-    (* or if we should also check the type 'T'.                   *)
-    member (op =) class_const_names s
-  end;
 
 (* ------------------------------------------------------------------------- *)
 (* is_IDT_constructor: returns 'true' iff 'Const (s, T)' is the constructor  *)
@@ -759,31 +744,32 @@ fun collect_axioms ctxt t =
       | Const (\<^const_name>\<open>snd\<close>, T) => collect_type_axioms T axs
       (* simply-typed lambda calculus *)
       | Const (s, T) =>
-          if is_const_of_class thy (s, T) then
-            (* axiomatic type classes: add "OFCLASS(?'a::c, c_class)" *)
-            (* and the class definition                               *)
-            let
-              val class = Logic.class_of_const s
-              val of_class = Logic.mk_of_class (TVar (("'a", 0), [class]), class)
-              val ax_in = SOME (specialize_type thy (s, T) of_class)
-                (* type match may fail due to sort constraints *)
-                handle Type.TYPE_MATCH => NONE
-              val ax_1 = Option.map (fn ax => (Syntax.string_of_term ctxt ax, ax)) ax_in
-              val ax_2 = Option.map (apsnd (specialize_type thy (s, T))) (get_classdef thy class)
-            in
-              collect_type_axioms T (fold collect_this_axiom (map_filter I [ax_1, ax_2]) axs)
-            end
-          else if is_IDT_constructor thy (s, T)
-            orelse is_IDT_recursor thy (s, T)
-          then
-            (* only collect relevant type axioms *)
-            collect_type_axioms T axs
-          else
-            (* other constants should have been unfolded, with some *)
-            (* exceptions: e.g. Abs_xxx/Rep_xxx functions for       *)
-            (* typedefs, or type-class related constants            *)
-            (* only collect relevant type axioms *)
-            collect_type_axioms T axs
+          (case Pure_Kernel.get_const_class thy s of
+            SOME class =>
+              (* axiomatic type classes: add "OFCLASS(?'a::c, c_class)" *)
+              (* and the class definition                               *)
+              let
+                val of_class = Logic.mk_of_class (TVar (("'a", 0), [class]), class)
+                val ax_in = SOME (specialize_type thy (s, T) of_class)
+                  (* type match may fail due to sort constraints *)
+                  handle Type.TYPE_MATCH => NONE
+                val ax_1 = Option.map (fn ax => (Syntax.string_of_term ctxt ax, ax)) ax_in
+                val ax_2 = Option.map (apsnd (specialize_type thy (s, T))) (get_classdef thy class)
+              in
+                collect_type_axioms T (fold collect_this_axiom (map_filter I [ax_1, ax_2]) axs)
+              end
+          | NONE =>
+              if is_IDT_constructor thy (s, T)
+                orelse is_IDT_recursor thy (s, T)
+              then
+                (* only collect relevant type axioms *)
+                collect_type_axioms T axs
+              else
+                (* other constants should have been unfolded, with some *)
+                (* exceptions: e.g. Abs_xxx/Rep_xxx functions for       *)
+                (* typedefs, or type-class related constants            *)
+                (* only collect relevant type axioms *)
+                collect_type_axioms T axs)
       | Free (_, T) => collect_type_axioms T axs
       | Var (_, T) => collect_type_axioms T axs
       | Bound _ => axs
