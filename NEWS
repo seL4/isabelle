@@ -94,7 +94,7 @@ no class target syntax is applied.  Minor INCOMPATIBILITY.
       UN_UN_split_split_eq ~> UN_UN_case_prod_case_prod_eq
 
 * Theory "HOL.List":
-  - Renamed lemmas. The old names are still available as legacy bindings.
+  - Renamed lemmas.
       inj_split_Cons ~> inj_case_prod_Cons
 
 * Theory "HOL-Library.Quotient_Product":
