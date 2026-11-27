@@ -168,7 +168,7 @@ fun proof_of_term thy ty =
                  end
              | _ => error ("Illegal proof constant name: " ^ quote s))
       | prf_of Ts (Const ("Pure.PClass", _) $ Const (c_class, _)) =
-          (case try Logic.class_of_const c_class of
+          (case Pure_Kernel.get_const_class thy c_class of
             SOME c =>
               Proofterm.change_types (if ty then SOME Ts else NONE)
                 (PClass (TVar ((Name.aT, 0), []), c))
