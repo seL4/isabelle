@@ -140,8 +140,7 @@ local
   fun err_const (SOME _) t = Pure_Logic.failure_term "Bad type arguments for constant" t
     | err_const NONE t = Pure_Logic.failure_term "Bad constant" t;
 
-  fun err_appl T U t u =
-    raise Pure_Logic.FAILURE ("Ill-typed term application", [], [T, U], [t, u], []);
+  fun err_appl msg T U tm = raise Pure_Logic.FAILURE (msg, [], [T, U], [tm], []);
 in
 
 fun check_term thy =
@@ -177,11 +176,13 @@ fun check_term thy =
                 else err_const const t
             | const => err_const const t))
       | type_check bs (ABS (_, A, b)) = FUN (A, type_check (A :: bs) b)
-      | type_check bs (APP (t, u)) =
+      | type_check bs (tm as APP (t, u)) =
           let val T = type_check bs t and U = type_check bs u in
             (case T of
-              FUN (T1, T2) => if T1 = U then T2 else err_appl T U t u
-            | _ => err_appl T U t u)
+              FUN (T1, T2) =>
+                if T1 = U then T2
+                else err_appl "Type mismatch in application" T1 U tm
+            | _ => err_appl "Function type is expected in application" T U tm)
           end
       | type_check _ (OFCLASS (_, c)) = (check_class c; PROP);
 
