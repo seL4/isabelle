@@ -414,27 +414,27 @@ local
 
 open XML.Encode Term_XML.Encode;
 
-fun proof consts prf = prf |> variant
+fun proof context prf = prf |> variant
  [fn MinProof => ([], []),
   fn PBound a => ([], int a),
-  fn Abst (a, b, c) => ([a], pair (option typ) (proof consts) (b, c)),
-  fn AbsP (a, b, c) => ([a], pair (option (term consts)) (proof consts) (b, c)),
-  fn a % b => ([], pair (proof consts) (option (term consts)) (a, b)),
-  fn a %% b => ([], pair (proof consts) (proof consts) (a, b)),
-  fn Hyp a => ([], term consts a),
-  fn PAxm (a, b, c) => ([a], pair (term consts) (option (list typ)) (b, c)),
+  fn Abst (a, b, c) => ([a], pair (option typ) (proof context) (b, c)),
+  fn AbsP (a, b, c) => ([a], pair (option (term context)) (proof context) (b, c)),
+  fn a % b => ([], pair (proof context) (option (term context)) (a, b)),
+  fn a %% b => ([], pair (proof context) (proof context) (a, b)),
+  fn Hyp a => ([], term context a),
+  fn PAxm (a, b, c) => ([a], pair (term context) (option (list typ)) (b, c)),
   fn PClass (a, b) => ([b], typ a),
-  fn Oracle (a, b, c) => ([a], pair (term consts) (option (list typ)) (b, c)),
+  fn Oracle (a, b, c) => ([a], pair (term context) (option (list typ)) (b, c)),
   fn PThm ({serial, command_pos, theory_name, thm_name, prop, types}, Thm_Body {open_proof, body, ...}) =>
       ([int_atom serial, theory_name],
         pair (properties o Position.properties_of)
           (pair Thm_Name.encode_pos
-            (pair (term consts)
-              (pair (option (list typ)) (proof_body consts))))
+            (pair (term context)
+              (pair (option (list typ)) (proof_body context))))
         (command_pos, (thm_name, (prop, (types, map_proof_of open_proof (Future.join body))))))]
-and proof_body consts (PBody {oracles, thms, boxes = _, pure_proof = _, proof = prf}) =
+and proof_body context (PBody {oracles, thms, boxes = _, pure_proof = _, proof = prf}) =
   triple (list (pair (pair string (properties o Position.properties_of))
-      (option (term consts)))) (list (thm consts)) (proof consts) (oracles, thms, prf)
+      (option (term context)))) (list (thm context)) (proof context) (oracles, thms, prf)
 and thm consts (a, thm_node) =
   pair int (pair string (pair Thm_Name.encode (pair (term consts) (proof_body consts))))
     (a, (thm_node_theory_name thm_node, (thm_node_name thm_node, (thm_node_prop thm_node,
@@ -442,8 +442,8 @@ and thm consts (a, thm_node) =
 
 in
 
-val encode = proof o Sign.consts_of;
-val encode_body = proof_body o Sign.consts_of;
+val encode = proof o `Sign.consts_of;
+val encode_body = proof_body o `Sign.consts_of;
 
 end;
 

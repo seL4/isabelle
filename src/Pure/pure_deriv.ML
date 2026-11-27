@@ -191,7 +191,7 @@ fun pure_term_cache thy =
       | pure_term (Const (c, T)) = Pure_Term.make_const (c, map pure_type (typargs (c, T)))
       | pure_term (Abs (a, T, b)) = ABS ((a, 0), pure_type T, pure_term b)
       | pure_term (tm as t $ u) =
-          (case try Logic.match_of_class tm of
+          (case try (Logic.match_of_class thy) tm of
             SOME (T, c) => OFCLASS (pure_type T, c)
           | NONE => APP (pure_term t, pure_term u));
   in {pure_type = pure_type, pure_term = pure_term} end;
