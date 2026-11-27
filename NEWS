@@ -94,11 +94,11 @@ no class target syntax is applied.  Minor INCOMPATIBILITY.
       UN_UN_split_split_eq ~> UN_UN_case_prod_case_prod_eq
 
 * Theory "HOL.List":
-  - Renamed lemmas.
+  - Renamed lemmas. Minor INCOMPATIBILITY.
       inj_split_Cons ~> inj_case_prod_Cons
 
 * Theory "HOL-Library.Quotient_Product":
-  - Renamed lemmas.
+  - Renamed lemmas. Minor INCOMPATIBILITY.
       split_prs ~> case_prod_prs
 
 
