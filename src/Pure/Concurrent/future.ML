@@ -136,10 +136,11 @@ fun SYNCHRONIZED_UNINTERRUPTIBLE name e =
   Multithreading.synchronized_uninterruptible_body name lock (fn _ => e ());
 
 fun wait cond = (*requires SYNCHRONIZED*)
-  Multithreading.sync_wait NONE cond lock;
+  Multithreading.sync_wait (Thread_Attributes.get_attributes ()) NONE cond lock;
 
 fun wait_timeout timeout cond = (*requires SYNCHRONIZED*)
-  Multithreading.sync_wait (SOME (Time.now () + timeout)) cond lock;
+  Multithreading.sync_wait (Thread_Attributes.get_attributes ())
+    (SOME (Time.now () + timeout)) cond lock;
 
 fun signal cond = (*requires SYNCHRONIZED*)
   Thread.ConditionVar.signal cond;

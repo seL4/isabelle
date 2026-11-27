@@ -11,8 +11,8 @@ sig
   val num_processors: unit -> int
   val max_threads: unit -> int
   val max_threads_update: int -> unit
-  val sync_wait: Time.time option -> Thread.ConditionVar.conditionVar -> Thread.Mutex.mutex ->
-    bool Exn.result
+  val sync_wait: Thread_Attributes.attributes -> Time.time option ->
+    Thread.ConditionVar.conditionVar -> Thread.Mutex.mutex -> bool Exn.result
   val trace: int Unsynchronized.ref
   val tracing: int -> (unit -> string) -> unit
   val tracing_time: bool -> Time.time -> (unit -> string) -> unit
@@ -53,9 +53,8 @@ end;
 
 (* synchronous wait *)
 
-fun sync_wait limit cond lock =
-  Thread_Attributes.with_attributes
-    (Thread_Attributes.sync_interrupts (Thread_Attributes.get_attributes ()))
+fun sync_wait atts limit cond lock =
+  Thread_Attributes.with_attributes (Thread_Attributes.sync_interrupts atts)
     (fn _ =>
       (case limit of
         SOME t => Exn.Res (Thread.ConditionVar.waitUntil (cond, lock, t))
