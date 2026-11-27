@@ -12,7 +12,7 @@ sig
   val get_const_class: theory -> string -> Pure_Term.class option
   type cT
   type ct
-  exception FAILURE of string * Context.theory_id list * cT list * ct list
+  exception FAILURE of string * theory list * cT list * ct list
   val type_of: cT -> Pure_Term.T
   val term_of: ct -> Pure_Term.t
   val term_type_of: ct -> Pure_Term.T
@@ -22,8 +22,8 @@ sig
   val certify_type: theory -> Pure_Term.T -> cT  (*exception Pure_Logic.FAILURE*)
   val certify_term': theory -> Pure_Term.T list -> Pure_Term.t -> ct  (*exception Pure_Logic.FAILURE*)
   val certify_term: theory -> Pure_Term.t -> ct  (*exception Pure_Logic.FAILURE*)
-  val transfer_type: Context.theory_id -> cT -> cT  (*exception FAILURE*)
-  val transfer_term: Context.theory_id -> ct -> ct  (*exception FAILURE*)
+  val check_type_context: theory -> cT -> unit  (*exception FAILURE*)
+  val check_term_context: theory -> ct -> unit  (*exception FAILURE*)
   val add_class: string -> theory -> theory  (*exception Pure_Logic.FAILURE*)
   val add_type: string * int -> theory -> theory  (*exception Pure_Logic.FAILURE*)
   val add_const: string * cT -> theory -> theory  (*exception Pure_Logic.FAILURE | FAILURE*)
@@ -194,7 +194,7 @@ end;
 datatype cT = Ctyp of {cert: Context.theory_id, T: T};
 datatype ct = Cterm of {cert: Context.theory_id, bounds: T list, t: t, T: T};
 
-exception FAILURE of string * Context.theory_id list * cT list * ct list;
+exception FAILURE of string * Context.theory list * cT list * ct list;
 
 fun type_of (Ctyp {T, ...}) = T;
 fun term_of (Cterm {t, ...}) = t;
@@ -211,16 +211,13 @@ fun certify_term' thy bs t =
 
 fun certify_term thy t = certify_term' thy [] t;
 
-fun transfer_type cert' (cT as Ctyp {cert, T}) =
-  if Context.eq_thy_id (cert, cert') then cT
-  else if Context.proper_subthy_id (cert, cert') then Ctyp {cert = cert', T = T}
-  else raise FAILURE ("Cannot transfer", [cert'], [cT], []);
+fun check_type_context thy (cT as Ctyp {cert, ...}) =
+  if Context.subthy_id (cert, Context.theory_id thy) then ()
+  else raise FAILURE ("Bad theory context for certified type", [thy], [cT], []);
 
-fun transfer_term cert' (ct as Cterm {cert, bounds, t, T}) =
-  if Context.eq_thy_id (cert, cert') then ct
-  else if Context.proper_subthy_id (cert, cert')
-  then Cterm {cert = cert', bounds = bounds, t = t, T = T}
-  else raise FAILURE ("Cannot transfer", [cert'], [], [ct]);
+fun check_term_context thy (ct as Cterm {cert, ...}) =
+  if Context.subthy_id (cert, Context.theory_id thy) then ()
+  else raise FAILURE ("Bad theory context for certified term", [thy], [], [ct]);
 
 
 
@@ -268,7 +265,8 @@ fun add_type (name, arity) =
 
 fun add_const (name, cT) thy = thy |> map_thy (fn (types, classes, consts) =>
   let
-    val T = type_of (transfer_type (Context.theory_id thy) cT);
+    val _ = check_type_context thy cT;
+    val T = type_of cT;
     val const_decl = {typ = T, typargs = make_typargs T, class = NONE, serial = serial ()};
     val consts' = consts |> add_decl constK (name, const_decl);
   in (types, classes, consts') end);
