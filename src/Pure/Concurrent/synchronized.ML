@@ -67,15 +67,16 @@ fun timed_access (Var {name, state}) until body =
   (case ! state of
     Immutable _ => immutable_fail name
   | Mutable {lock, cond, ...} =>
-      Multithreading.synchronized_uninterruptible_body name lock (fn run =>
+      Multithreading.synchronized_uninterruptible_body name lock (fn run0 =>
         let
+          fun run f x = Thread_Attributes.restore_attributes run0 f x;
           fun check x =
-            Thread_Attributes.restore_attributes run body x |> Option.map (fn (y, x') =>
+            run body x |> Option.map (fn (y, x') =>
                (state := Mutable {lock = lock, cond = cond, content = x'};
                 Thread.ConditionVar.broadcast cond;
                 y));
           fun min_limit x a =
-            let val b = Thread_Attributes.restore_attributes run until x in
+            let val b = run until x in
               if is_none b then a
               else if is_none a then b
               else if the a <= the b then a
