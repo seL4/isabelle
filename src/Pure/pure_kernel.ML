@@ -136,9 +136,6 @@ fun check_type thy =
   in check end;
 
 local
-  fun err_const (SOME _) t = Pure_Logic.failure_term "Bad type arguments for constant" t
-    | err_const NONE t = Pure_Logic.failure_term "Bad constant" t;
-
   fun err_appl msg T U tm = raise Pure_Logic.FAILURE (msg, [], [T, U], [tm], []);
 in
 
@@ -150,30 +147,28 @@ fun check_term thy =
 
     fun check_types t = Pure_Term.fold_types (fn T => fn () => check_type T) t ();
 
+    fun check_const t c m =
+      (case get_const c of
+        SOME (decl as {typargs, ...}) =>
+          if length typargs = m then decl
+          else Pure_Logic.failure_term "Bad type arguments for constant" t
+      | NONE => Pure_Logic.failure_term "Bad constant" t);
+
     fun type_check _ (FV (_, T)) = T
       | type_check bs (t as BV i) =
           (nth bs i handle General.Subscript =>
             Pure_Logic.failure_term "Loose bound variable" t)
-      | type_check _ (t as CONST0 c) =
-          (case get_const c of
-            SOME {typ, typargs = [], ...} => typ
-          | const => err_const const t)
+      | type_check _ (t as CONST0 c) = #typ (check_const t c 0)
       | type_check _ (t as CONST1 (c, T)) =
-          (case get_const c of
-            SOME {typ, typargs = [v], ...} =>
-              Pure_Logic.instantiate_type (Pure_TVars.make1 (v, T)) typ
-          | const => err_const const t)
+          let val {typ, typargs, ...} = check_const t c 1
+          in Pure_Logic.instantiate_type (Pure_TVars.make1 (hd typargs, T)) typ end
       | type_check _ (t as CONSTN (c, Ts)) =
           (case Ts of
             [] => Pure_Logic.failure_term "Bad CONSTN, instead of CONST0" t
           | [_] => Pure_Logic.failure_term "Bad CONSTN, instead of CONST1" t
           | _ =>
-            (case get_const c of
-              const as SOME {typ, typargs = vs, ...} =>
-                if length vs = length Ts then
-                  Pure_Logic.instantiate_type (Pure_TVars.make (vs ~~ Ts)) typ
-                else err_const const t
-            | const => err_const const t))
+            let val {typ, typargs, ...} = check_const t c (length Ts)
+            in Pure_Logic.instantiate_type (Pure_TVars.make (typargs ~~ Ts)) typ end)
       | type_check bs (ABS (_, A, b)) = FUN (A, type_check (A :: bs) b)
       | type_check bs (tm as APP (t, u)) =
           let val T = type_check bs t and U = type_check bs u in
