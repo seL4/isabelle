@@ -1508,6 +1508,17 @@ qed
 lemma size_filter_mset_lesseq[simp]: "size (filter_mset f M) \<le> size M"
   by (rule size_mset_mono[OF multiset_filter_subset])
 
+lemma card_set_mset_le_size[iff]: "card (set_mset M) \<le> size M"
+proof -
+  have "card (set_mset M) = (\<Sum>x\<in>set_mset M. 1)"
+    by simp
+  also have "\<dots> \<le> (\<Sum>x\<in>set_mset M. count M x)"
+    by (rule sum_mono) (simp add: Suc_le_eq)
+  also have "\<dots> = size M"
+    by (simp add: size_multiset_overloaded_eq)
+  finally show ?thesis .
+qed
+
 lemma size_Diff_submset:
   "M \<subseteq># M' \<Longrightarrow> size (M' - M) = size M' - size(M::'a multiset)"
 by (metis add_diff_cancel_left' size_union mset_subset_eq_exists_conv)

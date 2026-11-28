@@ -110,6 +110,7 @@ no class target syntax is applied.  Minor INCOMPATIBILITY.
 
 * Theory "HOL-Library.Multiset":
   - Added lemmas.
+      card_set_mset_le_size[iff]
       Collect_subseteq_mset_add_mset
       finite_submultisets[iff]
       replicate_mset_plus_replicate_mset[simp]
