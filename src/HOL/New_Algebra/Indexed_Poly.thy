@@ -28,40 +28,6 @@ text \<open>
 
 subsection \<open>Submultisets\<close>
 
-text \<open>The convolution sums over the submultisets of a monomial, so that index set must be finite.
-  Each submultiset of @{term "add_mset x m"} either omits @{term x}, and is a submultiset of
-  @{term m}, or contains it, and is @{term x} added to one.\<close>
-lemma finite_submultisets: "finite {n. n \<subseteq># (m :: 'i multiset)}"
-proof (induct m rule: multiset_induct)
-  case empty
-  have "{n. n \<subseteq># {#}} = {{#}}" by auto
-  then show ?case by simp
-next
-  case (add x m)
-  have "{n. n \<subseteq># add_mset x m} \<subseteq> {n. n \<subseteq># m} \<union> add_mset x ` {n. n \<subseteq># m}"
-  proof
-    fix n assume "n \<in> {n. n \<subseteq># add_mset x m}"
-    then have n: "\<And>y. count n y \<le> count (add_mset x m) y"
-      by (simp add: subseteq_mset_def)
-    show "n \<in> {n. n \<subseteq># m} \<union> add_mset x ` {n. n \<subseteq># m}"
-    proof (cases "x \<in># n")
-      case True
-      have "count (n - {#x#}) y \<le> count m y" for y
-        using n [of y] True by (cases "y = x") auto
-      moreover from True have "n = add_mset x (n - {#x#})" by simp
-      ultimately show ?thesis by (auto simp: subseteq_mset_def)
-    next
-      case False
-      have "count n y \<le> count m y" for y
-        using n [of y] False by (cases "y = x") (auto simp: not_in_iff)
-      then show ?thesis by (simp add: subseteq_mset_def)
-    qed
-  qed
-  moreover have "finite ({n. n \<subseteq># m} \<union> add_mset x ` {n. n \<subseteq># m})"
-    using add by blast
-  ultimately show ?case by (rule finite_subset)
-qed
-
 text \<open>Monomial arithmetic for the convolution, all at the level of coefficient counts.  The last
   two are the identities that make the associativity reindexing below a bijection.\<close>
 
@@ -232,7 +198,7 @@ proof
     using p by (intro additive.fincomp_cong')
                (auto simp: ipoly_one_def ipoly_carrier_coeff_closed)
   also have "\<dots> = p m"
-    by (intro additive.fincomp_singleton_swap) (auto simp: finite_submultisets ipoly_carrier_coeff_closed p)
+    by (intro additive.fincomp_singleton_swap) (auto simp: ipoly_carrier_coeff_closed p)
   finally show "(\<one>\<^sub>I \<otimes>\<^sub>I p) m = p m" .
 qed
 
@@ -248,7 +214,7 @@ proof
     by (intro additive.fincomp_cong')
        (auto simp: ipoly_one_def ipoly_carrier_coeff_closed Diff_eq_empty_iff_mset)
   also have "\<dots> = p m"
-    by (intro additive.fincomp_singleton_swap) (auto simp: finite_submultisets ipoly_carrier_coeff_closed p)
+    by (intro additive.fincomp_singleton_swap) (auto simp: ipoly_carrier_coeff_closed p)
   finally show "(p \<otimes>\<^sub>I \<one>\<^sub>I) m = p m" .
 qed
 
@@ -324,7 +290,7 @@ proof (rule ext)
     by (intro additive.fincomp_cong' fincomp_mult_distrib_right) auto
   also have "\<dots> = additive.fincomp
                     (\<lambda>x. (p (snd x) \<cdot> q (fst x - snd x)) \<cdot> r (m - fst x)) ?S1"
-    by (rule fincomp_Sigma) (use pi qi ri finite_submultisets in auto)
+    by (rule fincomp_Sigma) (use pi qi ri in auto)
   finally have LHS: "((p \<otimes>\<^sub>I q) \<otimes>\<^sub>I r) m
         = additive.fincomp (\<lambda>x. (p (snd x) \<cdot> q (fst x - snd x)) \<cdot> r (m - fst x)) ?S1" .
   \<comment> \<open>The right side, as a sum over pairs \<open>(a, b)\<close> with \<open>a \<subseteq># m\<close> and \<open>b \<subseteq># m - a\<close>.\<close>
@@ -340,7 +306,7 @@ proof (rule ext)
     by (intro additive.fincomp_cong' fincomp_mult_distrib_left) auto
   also have "\<dots> = additive.fincomp
                     (\<lambda>x. p (fst x) \<cdot> (q (snd x) \<cdot> r (m - fst x - snd x))) ?S2"
-    by (rule fincomp_Sigma) (use pi qi ri finite_submultisets in auto)
+    by (rule fincomp_Sigma) (use pi qi ri in auto)
   finally have RHS: "(p \<otimes>\<^sub>I (q \<otimes>\<^sub>I r)) m
         = additive.fincomp (\<lambda>x. p (fst x) \<cdot> (q (snd x) \<cdot> r (m - fst x - snd x))) ?S2" .
   \<comment> \<open>Reindex: \<open>(b, a) \<mapsto> (a, b - a)\<close>, with inverse \<open>(a, b) \<mapsto> (a + b, a)\<close>.\<close>
@@ -504,7 +470,7 @@ proof
       using a b True by (intro additive.fincomp_cong') (auto simp: imonom_def)
     also have "\<dots> = a \<cdot> b"
       using nsub a b
-      by (intro finite_submultisets additive.fincomp_singleton_swap) auto
+      by (intro additive.fincomp_singleton_swap) auto
     finally show ?thesis using True by simp
   next
     case False
@@ -532,7 +498,7 @@ proof (cases "n \<subseteq># m")
     using c by (intro additive.fincomp_cong')
                (auto simp: imonom_def unique ipoly_carrier_coeff_closed)
   also have "\<dots> = c (m - n)"
-    using \<section> by (simp add: additive.fincomp_singleton_swap finite_submultisets)
+    using \<section> by (simp add: additive.fincomp_singleton_swap)
   finally show ?thesis using True by simp
 next
   case False

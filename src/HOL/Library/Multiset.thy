@@ -745,6 +745,7 @@ next
   qed
 qed
 
+
 subsubsection \<open>Intersection and bounded union\<close>
 
 definition inter_mset :: \<open>'a multiset \<Rightarrow> 'a multiset \<Rightarrow> 'a multiset\<close>  (infixl \<open>\<inter>#\<close> 70)
@@ -1616,6 +1617,9 @@ lemma count_conv_size_mset: "count A x = size (filter_mset (\<lambda>y. y = x) A
 
 lemma size_conv_count_bool_mset: "size A = count A True + count A False"
   by (induction A) auto
+
+lemma finite_submultisets[iff]: "finite {N. N \<subseteq># M}"
+  by (induction M) (simp_all add: Collect_subseteq_mset_add_mset)
 
 
 subsubsection \<open>Strong induction and subset induction for multisets\<close>
