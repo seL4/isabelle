@@ -47,7 +47,7 @@ fun await (Var {name, state}) =
           fun wait () =
             (case ! state of
               Unset _ =>
-                (case Multithreading.sync_wait atts NONE cond lock of
+                (case Thread_Attributes.sync_interrupts_wait atts NONE cond lock of
                   Exn.Res _ => wait ()
                 | Exn.Exn exn => Exn.reraise exn)
             | Set x => x);

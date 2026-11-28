@@ -83,7 +83,8 @@ fun timed_access (Var {name, state}) until body =
               else if the a <= the b then a
               else b
             end;
-          fun wait limit = ignore (Exn.release (Multithreading.sync_wait atts limit cond lock));
+          fun wait limit =
+            ignore (Exn.release (Thread_Attributes.sync_interrupts_wait atts limit cond lock));
           fun loop limit0 =
             let
               val x =

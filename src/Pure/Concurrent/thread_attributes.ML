@@ -17,6 +17,8 @@ sig
   val sync_interrupts: attributes -> attributes
   val safe_interrupts: attributes -> attributes
   val with_attributes: attributes -> (attributes -> 'a) -> 'a
+  val sync_interrupts_wait: attributes -> Time.time option ->
+    Thread.ConditionVar.conditionVar -> Thread.Mutex.mutex -> bool Exn.result
   val uninterruptible: ((('c -> 'd) -> 'c -> 'd) -> 'a -> 'b) -> 'a -> 'b
   val uninterruptible_body: ((('b -> 'c) -> 'b -> 'c) -> 'a) -> 'a
 end;
@@ -102,6 +104,14 @@ fun with_attributes new_atts e =
   end;
 
 end;
+
+fun sync_interrupts_wait atts limit cond lock =
+  with_attributes (sync_interrupts atts)
+    (fn _ =>
+      (case limit of
+        SOME t => Exn.Res (Thread.ConditionVar.waitUntil (cond, lock, t))
+      | NONE => (Thread.ConditionVar.wait (cond, lock); Exn.Res true))
+      handle exn => Exn.Exn exn);
 
 fun uninterruptible f x =
   with_attributes no_interrupts (fn atts =>
