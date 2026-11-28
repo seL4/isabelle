@@ -181,7 +181,6 @@ end;
 
 fun pure_term_cache thy =
   let
-    val const_class = Pure_Kernel.get_const_class thy;
     val typargs = Consts.typargs (Sign.consts_of thy);
 
     val pure_type = pure_type_cache thy;
@@ -189,12 +188,7 @@ fun pure_term_cache thy =
     fun pure_term (Free (x, T)) = FV ((x, ~1), pure_type T)
       | pure_term (Var (xi, T)) = FV (xi, pure_type T)
       | pure_term (Bound i) = BV i
-      | pure_term (Const (c, T)) =
-          let val t = Pure_Term.make_const (c, map pure_type (typargs (c, T))) in
-            if is_some (const_class c)
-            then Pure_Logic.failure_term "Bad occurrence of class constant" t
-            else t
-          end
+      | pure_term (Const (c, T)) = Pure_Term.make_const (c, map pure_type (typargs (c, T)))
       | pure_term (Abs (a, T, b)) = ABS ((a, 0), pure_type T, pure_term b)
       | pure_term (tm as t $ u) =
           (case try (Logic.match_of_class thy) tm of

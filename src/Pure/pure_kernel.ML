@@ -141,9 +141,8 @@ fun check_term thy =
     fun check_const t c m =
       (case get_const c of
         NONE => Pure_Logic.failure_term "Bad constant" t
-      | SOME (decl as {typargs, class, ...}) =>
+      | SOME (decl as {typargs, ...}) =>
           if length typargs <> m then Pure_Logic.failure_term "Bad type arguments for constant" t
-          else if is_some class then Pure_Logic.failure_term "Bad occurrence of class constant" t
           else decl);
 
     fun type_check _ (FV (_, T)) = (check_type T; T)
