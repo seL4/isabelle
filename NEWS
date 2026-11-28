@@ -101,6 +101,10 @@ no class target syntax is applied.  Minor INCOMPATIBILITY.
   - Renamed lemmas. Minor INCOMPATIBILITY.
       split_prs ~> case_prod_prs
 
+* Theory "HOL-Library.Multiset":
+  - Added lemmas.
+      replicate_mset_plus_replicate_mset[simp]
+
 
 *** ML ***
 

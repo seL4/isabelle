@@ -912,6 +912,10 @@ lemma replicate_mset_0[simp]: "replicate_mset 0 x = {#}"
 lemma replicate_mset_Suc [simp]: "replicate_mset (Suc n) x = add_mset x (replicate_mset n x)"
   unfolding replicate_mset_def by (induct n) (auto intro: add.commute)
 
+lemma replicate_mset_plus_replicate_mset[simp]:
+  "replicate_mset n\<^sub>1 x + replicate_mset n\<^sub>2 x = replicate_mset (n\<^sub>1 + n\<^sub>2) x"
+  by (induction n\<^sub>1) simp_all
+
 lemma count_replicate_mset[simp]: "count (replicate_mset n x) y = (if y = x then n else 0)"
   unfolding replicate_mset_def by (induct n) auto
 
