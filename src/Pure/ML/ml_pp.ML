@@ -11,6 +11,7 @@ sig
   val pp_typ: Proof.context -> typ -> Pretty.T
   val pp_term: Proof.context -> term -> Pretty.T
   val pp_thm: Proof.context -> thm -> Pretty.T
+  val pp_pure_type: Proof.context -> Pure_Term.T -> Pretty.T
 end;
 
 structure ML_PP: ML_PP =
@@ -41,11 +42,12 @@ fun pp_context ctxt =
   else Pretty.str "<context>");
 
 
-(* logical entities (with syntax) *)
+(* logical entities: inner syntax *)
 
 fun pp_typ ctxt T = Pretty.quote (Syntax.pretty_typ ctxt T);
 fun pp_term ctxt t = Pretty.quote (Syntax.pretty_term ctxt t);
 fun pp_thm ctxt th = Thm.pretty_thm_raw ctxt {quote = true, show_hyps = false} th;
+fun pp_pure_type ctxt T = pp_typ ctxt (Pure_Deriv.typ_of T);
 
 val _ =
   ML_system_pp (fn _ => fn _ => Pretty.to_ML o pp_context);
@@ -66,17 +68,35 @@ val _ =
   ML_system_pp (fn depth => fn _ => fn T =>
     ML_Pretty.prune depth (Pretty.to_ML (pp_typ (toplevel_context ()) T)));
 
-val _ =
-  ML_system_pp (fn depth => fn _ => fn T =>
-    ML_Pretty.prune depth (Pretty.to_ML (pp_typ (toplevel_context ()) (Pure_Deriv.typ_of T))));
 
-
-(* ML term and proofterm *)
+(* logical entities: fine-tuned ML syntax *)
 
 local
 
+open Basic_Pure_Term;
+
 fun prt_app name prt = Pretty.block [Pretty.str (name ^ " "), prt];
 fun prt_apps name = Pretty.enum "," (name ^ " (") ")";
+
+fun prt_pure_type (dp: FixedInt.int) T =
+  if dp <= 0 then Pretty.dots
+  else
+    (case Pure_Term.strip_FUNs T of
+      ([], FUN _) => raise Match
+    | ([a], b) => prt_app "FUN" (Pretty.from_ML (ML_system_pretty ((a, b), dp - 1)))
+    | (a as _ :: _, b) => prt_app "FUNs" (Pretty.from_ML (ML_system_pretty ((a, b), dp - 1)))
+    | (_, TV v) =>
+        prt_app "TV"
+          (case v of
+            (("", a), []) => Pretty.str (string_of_int a)
+          | ((a, ~1), []) => Pretty.from_ML (ML_system_pretty (a, dp - 1))
+          | (a, []) => Pretty.from_ML (ML_system_pretty (a, dp - 1))
+          | ((a, ~1), b) => Pretty.from_ML (ML_system_pretty ((a, b), dp - 1))
+          | a => Pretty.from_ML (ML_system_pretty (a, dp - 1)))
+    | (_, PROP) => Pretty.str "PROP"
+    | (_, CON0 a) => prt_app "CON0" (Pretty.from_ML (ML_system_pretty (a, dp - 1)))
+    | (_, CON1 a) => prt_app "CON1" (Pretty.from_ML (ML_system_pretty (a, dp - 1)))
+    | (_, CONN a) => prt_app "CONN" (Pretty.from_ML (ML_system_pretty (a, dp - 1))));
 
 fun prt_term parens (dp: FixedInt.int) t =
   if dp <= 0 then Pretty.dots
@@ -139,6 +159,7 @@ and strip_proof (p % t) res =
 
 in
 
+val _ = ML_system_pp (fn depth => fn _ => Pretty.to_ML o prt_pure_type depth);
 val _ = ML_system_pp (fn depth => fn _ => Pretty.to_ML o prt_term false depth);
 val _ = ML_system_pp (fn depth => fn _ => fn prf => Pretty.to_ML (prt_proof false depth prf));
 

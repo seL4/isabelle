@@ -372,18 +372,11 @@ fun collect_skolem_defs (Raw_Alethe_Node {rule, subproof = subproof, context_ass
  | collect_skolem_defs _ = []
 
 val desymbolize = Name.desymbolize (SOME false) o perhaps (try (unprefix "?"))
-fun could_unify (Bound i, Bound j) = i = j
-  | could_unify (Var v, Var v') = v = v'
-  | could_unify (Free v, Free v') = v = v'
-  | could_unify (Const (v, ty), Const (v', ty')) = v = v' andalso ty = ty'
-  | could_unify (Abs (_, ty, bdy), Abs (_, ty', bdy')) = ty = ty' andalso could_unify (bdy, bdy')
-  | could_unify (u $ v, u' $ v') = could_unify (u, u') andalso could_unify (v, v')
-  | could_unify _ = false
 fun is_alpha_renaming t =
     t
     |> HOLogic.dest_Trueprop
     |> HOLogic.dest_eq
-    |> could_unify
+    |> op aconv
   handle TERM _ => false
 
 fun extract_coefficients (SMTLIB.Num num) =

@@ -32,11 +32,14 @@ end
 signature PURE_TERM =
 sig
   include BASIC_PURE_TERM
+  val strip_FUNs: T -> T list * T
   val aT: T
   val itselfT: T -> T
   val classT: T
   val dummyT: T
   val class_const: class -> string
+  val unnamed_tvar: int -> TV
+  val unnamed_tvar0: TV
   val make_type: string * T list -> T
   val dest_type_name: T -> string
   val dest_type_args: T -> T list
@@ -95,6 +98,9 @@ datatype t =  (* term *)
 
 val FUNs = Library.foldr FUN;
 
+fun strip_FUNs (FUN (T, U)) = strip_FUNs U |>> cons T
+  | strip_FUNs T = ([], T);
+
 val aT = TV (("'a", ~1), []);
 
 fun itselfT T = CON1 ("itself", T);
@@ -106,6 +112,9 @@ val class_const = suffix "_class";
 
 
 (* quasi-abstract views *)
+
+fun unnamed_tvar i : TV = (("", i), []);
+val unnamed_tvar0 = unnamed_tvar 0;
 
 fun make_type ("fun", [A, B]) = FUN (A, B)
   | make_type ("prop", []) = PROP

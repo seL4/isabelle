@@ -35,8 +35,8 @@ sig
   exception FAILURE of
     string * Pure_Term.sort list * Pure_Term.T list * Pure_Term.t list * proof list
   val failure: string -> 'a
+  val failure_sort: string -> Pure_Term.sort -> 'a
   val failure_type: string -> Pure_Term.T -> 'a
-  val failure_tycon: string -> string -> int -> 'a
   val failure_term: string -> Pure_Term.t -> 'a
   val incr_bv_same: int -> int -> Pure_Term.t Same.operation
   val incr_proof_bv_same: int -> int -> int -> int -> proof Same.operation
@@ -124,8 +124,8 @@ val Appps = Library.foldl Appp;
 exception FAILURE of string * sort list * Pure_Term.T list * Pure_Term.t list * proof list;
 
 fun failure msg = raise FAILURE (msg, [], [], [], []);
+fun failure_sort msg S = raise FAILURE (msg, [S], [], [], []);
 fun failure_type msg T = raise FAILURE (msg, [], [T], [], []);
-fun failure_tycon msg c n = failure_type msg (Pure_Term.make_type (c, replicate n Pure_Term.dummyT));
 fun failure_term msg t = raise FAILURE (msg, [], [], [t], []);
 
 

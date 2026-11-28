@@ -1,8 +1,8 @@
 (*  Title:      Pure/pure_kernel.ML
     Author:     Makarius
 
-The pure logic behind Isabelle/Pure: LCF-style kernel with
-theory declarations and inference rules.
+The pure logic behind Isabelle/Pure: LCF-style kernel with theory declarations
+and certified entities.
 *)
 
 signature PURE_KERNEL =
@@ -12,7 +12,7 @@ sig
   val get_const_class: theory -> string -> Pure_Term.class option
   type cT
   type ct
-  exception FAILURE of string * Context.theory_id list * cT list * ct list
+  exception FAILURE of string * theory list * cT list * ct list
   val type_of: cT -> Pure_Term.T
   val term_of: ct -> Pure_Term.t
   val term_type_of: ct -> Pure_Term.T
@@ -22,13 +22,13 @@ sig
   val certify_type: theory -> Pure_Term.T -> cT  (*exception Pure_Logic.FAILURE*)
   val certify_term': theory -> Pure_Term.T list -> Pure_Term.t -> ct  (*exception Pure_Logic.FAILURE*)
   val certify_term: theory -> Pure_Term.t -> ct  (*exception Pure_Logic.FAILURE*)
-  val transfer_type: Context.theory_id -> cT -> cT  (*exception FAILURE*)
-  val transfer_term: Context.theory_id -> ct -> ct  (*exception FAILURE*)
-  val add_class: string -> theory -> theory  (*exception Pure_Logic.FAILURE*)
+  val check_type_context: theory -> cT -> unit  (*exception FAILURE*)
+  val check_term_context: theory -> ct -> unit  (*exception FAILURE*)
   val add_type: string * int -> theory -> theory  (*exception Pure_Logic.FAILURE*)
   val add_const: string * cT -> theory -> theory  (*exception Pure_Logic.FAILURE | FAILURE*)
   val add_const_certify: string * Pure_Term.T -> theory -> theory
     (*exception Pure_Logic.FAILURE | FAILURE*)
+  val add_class: string -> theory -> theory  (*exception Pure_Logic.FAILURE*)
 end;
 
 structure Pure_Kernel: PURE_KERNEL =
@@ -41,7 +41,7 @@ open Basic_Pure_Term Basic_Pure_Logic;
 
 type type_decl = {arity: int, serial: serial};
 type class_decl = {const: string, serial: serial};
-type const_decl = {typ: T, typargs: TV list, class: string option, serial: serial};
+type const_decl = {typ: T, typargs: int, class: string option, serial: serial};
 
 local
 
@@ -98,83 +98,74 @@ val get_const_class = lookup_thy'' #class #consts;
 
 fun check_class thy =
   let val def = defined_class thy
-  in fn c => if def c then () else raise Pure_Logic.FAILURE ("Bad class", [[c]], [], [], []) end;
+  in fn c => if def c then () else Pure_Logic.failure_sort "Bad class" [c] end;
 
 fun check_sort thy = List.app (check_class thy);
-
-fun check_type_arity thy =
-  let val get_arity = get_type_arity thy in
-    fn c => fn m =>
-      (case get_arity c of
-        SOME n =>
-          if m = n then ()
-          else Pure_Logic.failure_tycon "Bad type arity" c m
-      | NONE => Pure_Logic.failure_tycon "Bad type constructor" c m)
-  end;
 
 fun check_type thy =
   let
     val check_sort = check_sort thy;
-    val check_arity = check_type_arity thy;
+    val get_arity = get_type_arity thy;
 
-    fun check_tycon c m =
-      (check_arity c m;
-        if c = "fun" then Pure_Logic.failure_tycon "Bad type CONN, instead of FUN" c m
-        else if c = "prop" then Pure_Logic.failure_tycon "Bad type CON0, instead of PROP" c m
-        else ());
+    fun check_tycon ty c m =
+      (case get_arity c of
+        NONE => Pure_Logic.failure_type "Bad type constructor" ty
+      | SOME n =>
+          if m <> n then Pure_Logic.failure_type "Bad type arity" ty
+          else if c = "fun" then Pure_Logic.failure_type "Bad type CONN, instead of FUN" ty
+          else if c = "prop" then Pure_Logic.failure_type "Bad type CON0, instead of PROP" ty
+          else ());
 
     fun check (TV (_, S)) = check_sort S
       | check (FUN (T, U)) = (check T; check U)
       | check PROP = ()
-      | check (CON0 c) = check_tycon c 0
-      | check (CON1 (c, T)) = (check_tycon c 1; check T)
-      | check (CONN (c, Ts)) =
+      | check (ty as CON0 c) = check_tycon ty c 0
+      | check (ty as CON1 (c, T)) = (check_tycon ty c 1; check T)
+      | check (ty as CONN (c, Ts)) =
           (case Ts of
-            [] => Pure_Logic.failure_tycon "Bad type CONN, instead of CON0" c 0
-          | [_] => Pure_Logic.failure_tycon "Bad type CONN, instead of CON1" c 1
-          | _ => (check_tycon c (length Ts); List.app check Ts));
+            [] => Pure_Logic.failure_type "Bad type CONN, instead of CON0" ty
+          | [_] => Pure_Logic.failure_type "Bad type CONN, instead of CON1" ty
+          | _ => (check_tycon ty c (length Ts); List.app check Ts));
   in check end;
 
 local
-  fun err_const (SOME _) t = Pure_Logic.failure_term "Bad type arguments for constant" t
-    | err_const NONE t = Pure_Logic.failure_term "Bad constant" t;
-
   fun err_appl msg T U tm = raise Pure_Logic.FAILURE (msg, [], [T, U], [tm], []);
+
+  fun type_inst1 T =
+    Pure_Logic.instantiate_type (Pure_TVars.make1 (Pure_Term.unnamed_tvar0, T));
+
+  fun type_inst Ts =
+    Pure_Logic.instantiate_type
+      (Pure_TVars.build (Ts |> fold_index (fn (i, T) =>
+        Pure_TVars.add (Pure_Term.unnamed_tvar i, T))));
 in
 
 fun check_term thy =
   let
-    val get_const = get_const thy;
     val check_class = check_class thy;
     val check_type = check_type thy;
+    val get_const = get_const thy;
 
-    fun check_types t = Pure_Term.fold_types (fn T => fn () => check_type T) t ();
+    fun check_const t c m =
+      (case get_const c of
+        NONE => Pure_Logic.failure_term "Bad constant" t
+      | SOME ({typ, typargs, ...}) =>
+          if typargs <> m then Pure_Logic.failure_term "Bad type arguments for constant" t
+          else typ);
 
-    fun type_check _ (FV (_, T)) = T
+    fun type_check _ (FV (_, T)) = (check_type T; T)
       | type_check bs (t as BV i) =
           (nth bs i handle General.Subscript =>
             Pure_Logic.failure_term "Loose bound variable" t)
-      | type_check _ (t as CONST0 c) =
-          (case get_const c of
-            SOME {typ, typargs = [], ...} => typ
-          | const => err_const const t)
-      | type_check _ (t as CONST1 (c, T)) =
-          (case get_const c of
-            SOME {typ, typargs = [v], ...} =>
-              Pure_Logic.instantiate_type (Pure_TVars.make1 (v, T)) typ
-          | const => err_const const t)
+      | type_check _ (t as CONST0 c) = check_const t c 0
+      | type_check _ (t as CONST1 (c, T)) = (check_type T; type_inst1 T (check_const t c 1))
       | type_check _ (t as CONSTN (c, Ts)) =
-          (case Ts of
+          (List.app check_type Ts;
+           case Ts of
             [] => Pure_Logic.failure_term "Bad CONSTN, instead of CONST0" t
           | [_] => Pure_Logic.failure_term "Bad CONSTN, instead of CONST1" t
-          | _ =>
-            (case get_const c of
-              const as SOME {typ, typargs = vs, ...} =>
-                if length vs = length Ts then
-                  Pure_Logic.instantiate_type (Pure_TVars.make (vs ~~ Ts)) typ
-                else err_const const t
-            | const => err_const const t))
-      | type_check bs (ABS (_, A, b)) = FUN (A, type_check (A :: bs) b)
+          | _ => (type_inst Ts (check_const t c (length Ts))))
+      | type_check bs (ABS (_, A, b)) = (check_type A; FUN (A, type_check (A :: bs) b))
       | type_check bs (tm as APP (t, u)) =
           let val T = type_check bs t and U = type_check bs u in
             (case T of
@@ -185,7 +176,7 @@ fun check_term thy =
           end
       | type_check _ (OFCLASS (_, c)) = (check_class c; PROP);
 
-  in fn bs => fn t => (List.app check_type bs; check_types t; type_check bs t) end;
+  in fn bs => fn t => (List.app check_type bs; type_check bs t) end;
 
 end;
 
@@ -196,7 +187,7 @@ end;
 datatype cT = Ctyp of {cert: Context.theory_id, T: T};
 datatype ct = Cterm of {cert: Context.theory_id, bounds: T list, t: t, T: T};
 
-exception FAILURE of string * Context.theory_id list * cT list * ct list;
+exception FAILURE of string * Context.theory list * cT list * ct list;
 
 fun type_of (Ctyp {T, ...}) = T;
 fun term_of (Cterm {t, ...}) = t;
@@ -213,16 +204,13 @@ fun certify_term' thy bs t =
 
 fun certify_term thy t = certify_term' thy [] t;
 
-fun transfer_type cert' (cT as Ctyp {cert, T}) =
-  if Context.eq_thy_id (cert, cert') then cT
-  else if Context.proper_subthy_id (cert, cert') then Ctyp {cert = cert', T = T}
-  else raise FAILURE ("Cannot transfer", [cert'], [cT], []);
+fun check_type_context thy (cT as Ctyp {cert, ...}) =
+  if Context.subthy_id (cert, Context.theory_id thy) then ()
+  else raise FAILURE ("Bad theory context for certified type", [thy], [cT], []);
 
-fun transfer_term cert' (ct as Cterm {cert, bounds, t, T}) =
-  if Context.eq_thy_id (cert, cert') then ct
-  else if Context.proper_subthy_id (cert, cert')
-  then Cterm {cert = cert', bounds = bounds, t = t, T = T}
-  else raise FAILURE ("Cannot transfer", [cert'], [], [ct]);
+fun check_term_context thy (ct as Cterm {cert, ...}) =
+  if Context.subthy_id (cert, Context.theory_id thy) then ()
+  else raise FAILURE ("Bad theory context for certified term", [thy], [], [ct]);
 
 
 
@@ -236,22 +224,6 @@ fun add_decl kind (name, decl) tab =
 val typeK = "type";
 val classK = "class";
 val constK = "const";
-
-
-(* classes *)
-
-fun make_typargs T = Pure_TVars.list_set (Pure_TVars.build (Pure_TVars.add_tvarsT T));
-val class_typargs = make_typargs Pure_Term.classT;
-
-fun add_class name = map_thy (fn (types, classes, consts) =>
-  let
-    val const = Pure_Term.class_const name;
-    val i = serial ();
-    val class_decl = {const = const, serial = i};
-    val const_decl = {typ = Pure_Term.classT, typargs = class_typargs, class = SOME name, serial = i};
-    val classes' = classes |> add_decl classK (name, class_decl);
-    val consts' = consts |> add_decl constK (const, const_decl);
-  in (types, classes', consts') end);
 
 
 (* types *)
@@ -268,13 +240,42 @@ fun add_type (name, arity) =
 
 (* consts *)
 
+fun make_type_scheme T =
+  let
+    val tvars = Pure_TVars.build (Pure_TVars.add_tvarsT T);
+    val unnamed_tvars =
+      Pure_TVars.build (tvars |> Pure_TVars.fold (fn (v, n) =>
+        Pure_TVars.add (v, TV (Pure_Term.unnamed_tvar (n - 1)))));
+  in
+   {typ = Pure_Logic.instantiate_type unnamed_tvars T,
+    typargs = Pure_TVars.size unnamed_tvars}
+  end;
+
 fun add_const (name, cT) thy = thy |> map_thy (fn (types, classes, consts) =>
   let
-    val T = type_of (transfer_type (Context.theory_id thy) cT);
-    val const_decl = {typ = T, typargs = make_typargs T, class = NONE, serial = serial ()};
+    val _ = check_type_context thy cT;
+    val {typ, typargs} = make_type_scheme (type_of cT);
+    val const_decl = {typ = typ, typargs = typargs, class = NONE, serial = serial ()};
     val consts' = consts |> add_decl constK (name, const_decl);
   in (types, classes, consts') end);
 
 fun add_const_certify (name, T) thy = thy |> add_const (name, certify_type thy T);
+
+
+(* classes *)
+
+local val {typ, typargs} = make_type_scheme Pure_Term.classT in
+
+fun add_class name = map_thy (fn (types, classes, consts) =>
+  let
+    val const = Pure_Term.class_const name;
+    val i = serial ();
+    val class_decl = {const = const, serial = i};
+    val const_decl = {typ = typ, typargs = typargs, class = SOME name, serial = i};
+    val classes' = classes |> add_decl classK (name, class_decl);
+    val consts' = consts |> add_decl constK (const, const_decl);
+  in (types, classes', consts') end);
+
+end;
 
 end;
