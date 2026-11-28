@@ -24,11 +24,11 @@ sig
   val certify_term: theory -> Pure_Term.t -> ct  (*exception Pure_Logic.FAILURE*)
   val check_type_context: theory -> cT -> unit  (*exception FAILURE*)
   val check_term_context: theory -> ct -> unit  (*exception FAILURE*)
-  val add_class: string -> theory -> theory  (*exception Pure_Logic.FAILURE*)
   val add_type: string * int -> theory -> theory  (*exception Pure_Logic.FAILURE*)
   val add_const: string * cT -> theory -> theory  (*exception Pure_Logic.FAILURE | FAILURE*)
   val add_const_certify: string * Pure_Term.T -> theory -> theory
     (*exception Pure_Logic.FAILURE | FAILURE*)
+  val add_class: string -> theory -> theory  (*exception Pure_Logic.FAILURE*)
 end;
 
 structure Pure_Kernel: PURE_KERNEL =
@@ -226,34 +226,6 @@ val classK = "class";
 val constK = "const";
 
 
-(* classes *)
-
-fun make_type_scheme T =
-  let
-    val tvars = Pure_TVars.build (Pure_TVars.add_tvarsT T);
-    val unnamed_tvars =
-      Pure_TVars.build (tvars |> Pure_TVars.fold (fn (v, n) =>
-        Pure_TVars.add (v, TV (Pure_Term.unnamed_tvar (n - 1)))));
-  in
-   {typ = Pure_Logic.instantiate_type unnamed_tvars T,
-    typargs = Pure_TVars.size unnamed_tvars}
-  end;
-
-local val {typ, typargs} = make_type_scheme Pure_Term.classT in
-
-fun add_class name = map_thy (fn (types, classes, consts) =>
-  let
-    val const = Pure_Term.class_const name;
-    val i = serial ();
-    val class_decl = {const = const, serial = i};
-    val const_decl = {typ = typ, typargs = typargs, class = SOME name, serial = i};
-    val classes' = classes |> add_decl classK (name, class_decl);
-    val consts' = consts |> add_decl constK (const, const_decl);
-  in (types, classes', consts') end);
-
-end;
-
-
 (* types *)
 
 fun add_type (name, arity) =
@@ -268,6 +240,17 @@ fun add_type (name, arity) =
 
 (* consts *)
 
+fun make_type_scheme T =
+  let
+    val tvars = Pure_TVars.build (Pure_TVars.add_tvarsT T);
+    val unnamed_tvars =
+      Pure_TVars.build (tvars |> Pure_TVars.fold (fn (v, n) =>
+        Pure_TVars.add (v, TV (Pure_Term.unnamed_tvar (n - 1)))));
+  in
+   {typ = Pure_Logic.instantiate_type unnamed_tvars T,
+    typargs = Pure_TVars.size unnamed_tvars}
+  end;
+
 fun add_const (name, cT) thy = thy |> map_thy (fn (types, classes, consts) =>
   let
     val _ = check_type_context thy cT;
@@ -277,5 +260,22 @@ fun add_const (name, cT) thy = thy |> map_thy (fn (types, classes, consts) =>
   in (types, classes, consts') end);
 
 fun add_const_certify (name, T) thy = thy |> add_const (name, certify_type thy T);
+
+
+(* classes *)
+
+local val {typ, typargs} = make_type_scheme Pure_Term.classT in
+
+fun add_class name = map_thy (fn (types, classes, consts) =>
+  let
+    val const = Pure_Term.class_const name;
+    val i = serial ();
+    val class_decl = {const = const, serial = i};
+    val const_decl = {typ = typ, typargs = typargs, class = SOME name, serial = i};
+    val classes' = classes |> add_decl classK (name, class_decl);
+    val consts' = consts |> add_decl constK (const, const_decl);
+  in (types, classes', consts') end);
+
+end;
 
 end;
