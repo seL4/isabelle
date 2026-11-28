@@ -48,7 +48,7 @@ sig
   val dest_type: term -> typ
   val type_map: (term -> term) -> typ -> typ
   val mk_of_class: typ * class -> term
-  val match_of_class: theory -> term -> typ * string  (*exception Match*)
+  val match_of_class: theory -> term -> typ * class  (*exception Match*)
   val dest_of_class: theory -> term -> typ * class
   val mk_of_sort: typ * sort -> term list
   val name_classrel: string * string -> string
