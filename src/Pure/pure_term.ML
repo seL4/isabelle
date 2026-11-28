@@ -32,6 +32,7 @@ end
 signature PURE_TERM =
 sig
   include BASIC_PURE_TERM
+  val strip_FUNs: T -> T list * T
   val aT: T
   val itselfT: T -> T
   val classT: T
@@ -96,6 +97,9 @@ datatype t =  (* term *)
 (* derived operations *)
 
 val FUNs = Library.foldr FUN;
+
+fun strip_FUNs (FUN (T, U)) = strip_FUNs U |>> cons T
+  | strip_FUNs T = ([], T);
 
 val aT = TV (("'a", ~1), []);
 
