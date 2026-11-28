@@ -1436,7 +1436,6 @@ lemmas split_part = case_prod_part
 lemmas split_comp_eq = case_prod_comp_eq
 lemmas The_split_eq = The_case_prod_eq
 lemmas Collect_split_mono_strong = Collect_case_prod_mono_strong
-lemmas split_cong = case_prod_cong
 
 hide_const (open) prod
 
