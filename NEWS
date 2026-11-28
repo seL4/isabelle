@@ -101,6 +101,8 @@ no class target syntax is applied.  Minor INCOMPATIBILITY.
   - Added lemmas.
       fcard_fimage_le
       fcard_fimage[simp]
+  - Changed attributes.
+      finite_fset: [simp] ~> [iff]
 
 * Theory "HOL-Library.Quotient_Product":
   - Renamed lemmas. Minor INCOMPATIBILITY.

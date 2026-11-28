@@ -1073,8 +1073,7 @@ lemma fset_simps[simp]:
   "fset (finsert x X) = insert x (fset X)"
   by (rule bot_fset.rep_eq finsert.rep_eq)+
 
-lemma finite_fset [simp]:
-  shows "finite (fset S)"
+lemma finite_fset[iff]: "finite (fset S)"
   by transfer simp
 
 lemmas fset_cong = fset_inject
