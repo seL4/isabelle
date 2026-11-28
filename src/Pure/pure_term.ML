@@ -37,6 +37,8 @@ sig
   val classT: T
   val dummyT: T
   val class_const: class -> string
+  val unnamed_tvar: int -> TV
+  val unnamed_tvar0: TV
   val make_type: string * T list -> T
   val dest_type_name: T -> string
   val dest_type_args: T -> T list
@@ -106,6 +108,9 @@ val class_const = suffix "_class";
 
 
 (* quasi-abstract views *)
+
+fun unnamed_tvar i : TV = (("", i), []);
+val unnamed_tvar0 = unnamed_tvar 0;
 
 fun make_type ("fun", [A, B]) = FUN (A, B)
   | make_type ("prop", []) = PROP

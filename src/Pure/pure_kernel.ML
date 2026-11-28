@@ -41,7 +41,7 @@ open Basic_Pure_Term Basic_Pure_Logic;
 
 type type_decl = {arity: int, serial: serial};
 type class_decl = {const: string, serial: serial};
-type const_decl = {typ: T, typargs: TV list, class: string option, serial: serial};
+type const_decl = {typ: T, typargs: int, class: string option, serial: serial};
 
 local
 
@@ -131,11 +131,13 @@ fun check_type thy =
 local
   fun err_appl msg T U tm = raise Pure_Logic.FAILURE (msg, [], [T, U], [tm], []);
 
-  fun type_inst1 T ({typ, typargs = [v], ...}: const_decl) =
-    Pure_Logic.instantiate_type (Pure_TVars.make1 (v, T)) typ;
+  fun type_inst1 T =
+    Pure_Logic.instantiate_type (Pure_TVars.make1 (Pure_Term.unnamed_tvar0, T));
 
-  fun type_inst Ts ({typ, typargs = vs, ...}: const_decl) =
-    Pure_Logic.instantiate_type (Pure_TVars.make (vs ~~ Ts)) typ;
+  fun type_inst Ts =
+    Pure_Logic.instantiate_type
+      (Pure_TVars.build (Ts |> fold_index (fn (i, T) =>
+        Pure_TVars.add (Pure_Term.unnamed_tvar i, T))));
 in
 
 fun check_term thy =
@@ -147,15 +149,15 @@ fun check_term thy =
     fun check_const t c m =
       (case get_const c of
         NONE => Pure_Logic.failure_term "Bad constant" t
-      | SOME (decl as {typargs, ...}) =>
-          if length typargs <> m then Pure_Logic.failure_term "Bad type arguments for constant" t
-          else decl);
+      | SOME ({typ, typargs, ...}) =>
+          if typargs <> m then Pure_Logic.failure_term "Bad type arguments for constant" t
+          else typ);
 
     fun type_check _ (FV (_, T)) = (check_type T; T)
       | type_check bs (t as BV i) =
           (nth bs i handle General.Subscript =>
             Pure_Logic.failure_term "Loose bound variable" t)
-      | type_check _ (t as CONST0 c) = #typ (check_const t c 0)
+      | type_check _ (t as CONST0 c) = check_const t c 0
       | type_check _ (t as CONST1 (c, T)) = (check_type T; type_inst1 T (check_const t c 1))
       | type_check _ (t as CONSTN (c, Ts)) =
           (List.app check_type Ts;
@@ -226,18 +228,30 @@ val constK = "const";
 
 (* classes *)
 
-fun make_typargs T = Pure_TVars.list_set (Pure_TVars.build (Pure_TVars.add_tvarsT T));
-val class_typargs = make_typargs Pure_Term.classT;
+fun make_type_scheme T =
+  let
+    val tvars = Pure_TVars.build (Pure_TVars.add_tvarsT T);
+    val unnamed_tvars =
+      Pure_TVars.build (tvars |> Pure_TVars.fold (fn (v, n) =>
+        Pure_TVars.add (v, TV (Pure_Term.unnamed_tvar (n - 1)))));
+  in
+   {typ = Pure_Logic.instantiate_type unnamed_tvars T,
+    typargs = Pure_TVars.size unnamed_tvars}
+  end;
+
+local val {typ, typargs} = make_type_scheme Pure_Term.classT in
 
 fun add_class name = map_thy (fn (types, classes, consts) =>
   let
     val const = Pure_Term.class_const name;
     val i = serial ();
     val class_decl = {const = const, serial = i};
-    val const_decl = {typ = Pure_Term.classT, typargs = class_typargs, class = SOME name, serial = i};
+    val const_decl = {typ = typ, typargs = typargs, class = SOME name, serial = i};
     val classes' = classes |> add_decl classK (name, class_decl);
     val consts' = consts |> add_decl constK (const, const_decl);
   in (types, classes', consts') end);
+
+end;
 
 
 (* types *)
@@ -257,8 +271,8 @@ fun add_type (name, arity) =
 fun add_const (name, cT) thy = thy |> map_thy (fn (types, classes, consts) =>
   let
     val _ = check_type_context thy cT;
-    val T = type_of cT;
-    val const_decl = {typ = T, typargs = make_typargs T, class = NONE, serial = serial ()};
+    val {typ, typargs} = make_type_scheme (type_of cT);
+    val const_decl = {typ = typ, typargs = typargs, class = NONE, serial = serial ()};
     val consts' = consts |> add_decl constK (name, const_decl);
   in (types, classes, consts') end);
 
