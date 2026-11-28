@@ -130,6 +130,12 @@ fun check_type thy =
 
 local
   fun err_appl msg T U tm = raise Pure_Logic.FAILURE (msg, [], [T, U], [tm], []);
+
+  fun type_inst1 T ({typ, typargs = [v], ...}: const_decl) =
+    Pure_Logic.instantiate_type (Pure_TVars.make1 (v, T)) typ;
+
+  fun type_inst Ts ({typ, typargs = vs, ...}: const_decl) =
+    Pure_Logic.instantiate_type (Pure_TVars.make (vs ~~ Ts)) typ;
 in
 
 fun check_term thy =
@@ -150,20 +156,13 @@ fun check_term thy =
           (nth bs i handle General.Subscript =>
             Pure_Logic.failure_term "Loose bound variable" t)
       | type_check _ (t as CONST0 c) = #typ (check_const t c 0)
-      | type_check _ (t as CONST1 (c, T)) =
-          let
-            val _ = check_type T;
-            val {typ, typargs, ...} = check_const t c 1
-          in Pure_Logic.instantiate_type (Pure_TVars.make1 (hd typargs, T)) typ end
+      | type_check _ (t as CONST1 (c, T)) = (check_type T; type_inst1 T (check_const t c 1))
       | type_check _ (t as CONSTN (c, Ts)) =
-          (case Ts of
+          (List.app check_type Ts;
+           case Ts of
             [] => Pure_Logic.failure_term "Bad CONSTN, instead of CONST0" t
-          | [T] => (check_type T; Pure_Logic.failure_term "Bad CONSTN, instead of CONST1" t)
-          | _ =>
-            let
-              val _ = List.app check_type Ts;
-              val {typ, typargs, ...} = check_const t c (length Ts)
-            in Pure_Logic.instantiate_type (Pure_TVars.make (typargs ~~ Ts)) typ end)
+          | [_] => Pure_Logic.failure_term "Bad CONSTN, instead of CONST1" t
+          | _ => (type_inst Ts (check_const t c (length Ts))))
       | type_check bs (ABS (_, A, b)) = (check_type A; FUN (A, type_check (A :: bs) b))
       | type_check bs (tm as APP (t, u)) =
           let val T = type_check bs t and U = type_check bs u in
