@@ -536,6 +536,12 @@ lemma fsingleton_funion_iff:
   "({|x|} = A |\<union>| B) = (A = {||} \<and> B = {|x|} \<or> A = {|x|} \<and> B = {||} \<or> A = {|x|} \<and> B = {|x|})"
   by (rule singleton_Un_iff[Transfer.transferred])
 
+lemma fcard_fimage[simp]: "inj_on f (fset A) \<Longrightarrow> fcard (f |`| A) = fcard A"
+  by transfer (rule card_image)
+
+lemma fcard_fimage_le: "fcard (f |`| A) \<le> fcard A"
+  by transfer (rule card_image_le)
+
 lemma fimage_eqI[simp, intro]: "b = f x \<Longrightarrow> x |\<in>| A \<Longrightarrow> b |\<in>| f |`| A"
   by (rule image_eqI[Transfer.transferred])
 

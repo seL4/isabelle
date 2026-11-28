@@ -97,6 +97,11 @@ no class target syntax is applied.  Minor INCOMPATIBILITY.
   - Renamed lemmas. Minor INCOMPATIBILITY.
       inj_split_Cons ~> inj_case_prod_Cons
 
+* Theory "HOL-Library.FSet":
+  - Added lemmas.
+      fcard_fimage_le
+      fcard_fimage[simp]
+
 * Theory "HOL-Library.Quotient_Product":
   - Renamed lemmas. Minor INCOMPATIBILITY.
       split_prs ~> case_prod_prs
