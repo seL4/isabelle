@@ -707,6 +707,43 @@ lemma nonempty_subseteq_mset_eq_single: "M \<noteq> {#} \<Longrightarrow> M \<su
 lemma nonempty_subseteq_mset_iff_single: "(M \<noteq> {#} \<and> M \<subseteq># {#x#} \<and> P) \<longleftrightarrow> M = {#x#} \<and> P"
   by (cases M) (metis empty_not_add_mset nonempty_subseteq_mset_eq_single subset_mset.order_refl)
 
+lemma Collect_subseteq_mset_add_mset:
+  "{N. N \<subseteq># add_mset x M} = {N. N \<subseteq># M} \<union> add_mset x ` {N. N \<subseteq># M}"
+proof (intro subset_antisym subsetI)
+  fix N
+  assume "N \<in> {N. N \<subseteq># add_mset x M}"
+  then have N: "N \<subseteq># add_mset x M"
+    by simp
+  show "N \<in> {N. N \<subseteq># M} \<union> add_mset x ` {N. N \<subseteq># M}"
+  proof (cases "x \<in># N")
+    case True
+    then show ?thesis
+      using N
+      by (metis Un_iff image_eqI mem_Collect_eq mset_subset_eq_add_mset_cancel multi_member_split)
+  next
+    case False
+    then have "N \<subseteq># M"
+      using N
+      by (metis add_single_right_eq_add_mset diff_single_trivial subset_eq_diff_conv)
+    then show ?thesis
+      by blast
+  qed
+next
+  fix N
+  assume "N \<in> {N. N \<subseteq># M} \<union> add_mset x ` {N. N \<subseteq># M}"
+  then consider "N \<subseteq># M" | N' where "N = add_mset x N'" and "N' \<subseteq># M"
+    by blast
+  then show "N \<in> {N. N \<subseteq># add_mset x M}"
+  proof cases
+    case 1
+    then show ?thesis
+      by (metis add_mset_remove_trivial diff_subset_eq_self mem_Collect_eq subset_mset.trans)
+  next
+    case 2
+    then show ?thesis
+      by (simp add: mset_subset_eq_add_mset_cancel)
+  qed
+qed
 
 subsubsection \<open>Intersection and bounded union\<close>
 
