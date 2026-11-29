@@ -114,10 +114,13 @@ fun args_number thy = length o binder_types o const_typ thy;
 
 fun devarify ty =
   let
-    val tys = build (fold_atyps (fn TVar vi_sort => AList.update (op =) vi_sort) ty);
+    val tys =
+      (TVars.list_set_rev o TVars.build)
+        (ty |> fold_atyps (fn TVar vi_sort => TVars.add_set vi_sort | _ => I));
     val vs = Name.invent_global_types (length tys);
-    val mapping = map2 (fn v => fn (vi, sort) => (vi, TFree (v, sort))) vs tys;
-  in Term.typ_subst_TVars mapping ty end;
+    val instT =
+      TVars.build (fold2 (fn v => fn (vi, sort) => TVars.add ((vi, sort), TFree (v, sort))) vs tys);
+  in Term_Subst.instantiateT instT ty end;
 
 fun typscheme thy (c, ty) =
   (map dest_TFree (Sign.const_typargs thy (c, ty)), Term.strip_sortsT ty);
