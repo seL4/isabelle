@@ -150,16 +150,19 @@ fun prep_class_elems prep_decl ctxt sups raw_elems =
       end);
     fun unify_params ts =
       let
-        val param_Ts = (fold o fold_aterms)
-          (fn Free (v, T) => if is_param v then fold_atyps (insert (op =)) T else I | _ => I) ts [];
-        val param_namesT = map_filter (try (fst o dest_TVar)) param_Ts;
-        val param_T = if null param_namesT then NONE
+        val param_Ts =
+          (Types.list_set_rev o Types.build) (ts |> (fold o fold_aterms)
+            (fn Free (v, T) => if is_param v then fold_atyps Types.add_set T else I | _ => I));
+        val param_tvars = map_filter (try dest_TVar) param_Ts;
+        val param_T = if null param_tvars then NONE
           else SOME (case get_first (try dest_TFree) param_Ts of
             SOME v_sort => TFree v_sort |
-            NONE => TVar (hd param_namesT, proto_base_sort));
+            NONE => TVar (fst (hd param_tvars), proto_base_sort));
       in case param_T of
         NONE => ts |
-        SOME T => map (subst_TVars (map (rpair T) param_namesT)) ts
+        SOME T =>
+          let val instT = TVars.build (param_tvars |> fold (fn v => TVars.add (v, T)))
+          in map (Term_Subst.instantiate (instT, Vars.empty)) ts end
       end;
 
     (* preprocessing elements, retrieving base sort from type-checked elements *)
