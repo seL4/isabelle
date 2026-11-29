@@ -259,6 +259,14 @@ fun make_action ({arguments, timeout, output_dir, ...} : Mirabelle.action_contex
 
     val params = Sledgehammer_Commands.default_params \<^theory> arguments
 
+    (* load the MaSh state now (if it will be used), so that it is covered by
+       mirabelle_share_common_data *)
+    val () =
+      if Sledgehammer_MaSh.is_mash_enabled () andalso
+        #fact_filter params <> SOME Sledgehammer_MaSh.mepoN
+      then ignore (Sledgehammer_MaSh.mash_can_suggest_facts \<^context>)
+      else ()
+
     val data = Synchronized.var "Mirabelle_Sledgehammer.data" empty_sh_data
 
     val init_msg = "Params for sledgehammer: " ^ Sledgehammer_Prover.string_of_params params
