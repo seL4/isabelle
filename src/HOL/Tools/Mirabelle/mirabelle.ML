@@ -223,6 +223,8 @@ fun run_actions actions qualifier loaded_theories =
     val mirabelle_print_command =
       Options.default_bool \<^system_option>\<open>mirabelle_print_command\<close>;
     val mirabelle_ml_files = Options.default_string \<^system_option>\<open>mirabelle_ml_files\<close>;
+    val mirabelle_share_common_data =
+      Options.default_bool \<^system_option>\<open>mirabelle_share_common_data\<close>;
 
     fun parallel_app (f : 'a -> unit) (xs : 'a list) : unit =
       chop_groups mirabelle_parallel_group_size xs
@@ -291,6 +293,9 @@ fun run_actions actions qualifier loaded_theories =
       in
         (initialize_action make_action context, context)
       end);
+
+    (* share common data of the loaded theories and the initialized actions *)
+    val _ = if mirabelle_share_common_data then ML_Heap.share_common_data () else ();
   in
     (* run actions on all relevant goals *)
     loaded_theories

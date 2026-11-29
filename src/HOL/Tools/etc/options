@@ -88,3 +88,6 @@ option mirabelle_print_command : bool = false
 
 option mirabelle_ml_files : string = ""
   -- "colon-separated list of ML files to evaluate before initializing the actions"
+
+option mirabelle_share_common_data : bool = false
+  -- "share common data (ML_Heap.share_common_data) after initializing the actions and before running them"
