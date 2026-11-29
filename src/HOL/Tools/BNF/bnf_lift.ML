@@ -419,8 +419,8 @@ fun typedef_bnf thm wits specs map_b rel_b pred_b opts lthy =
       error ("Expected " ^ string_of_int (length tvs) ^ " type argument(s) to " ^ quote AbsT_name);
 
     (* instantiate the new type variables newtvs to oldtvs *)
-    val subst = subst_TVars (tvs ~~ alpha0s);
-    val typ_subst = typ_subst_TVars (tvs ~~ alpha0s);
+    val subst = Misc_Legacy.subst_TVars (tvs ~~ alpha0s);
+    val typ_subst = Misc_Legacy.typ_subst_TVars (tvs ~~ alpha0s);
 
     val Rep_G = subst Rep_G;
     val Abs_G = subst Abs_G;
@@ -842,7 +842,7 @@ fun quotient_bnf (equiv_thm, quot_thm) wits specs map_b rel_b pred_b opts lthy =
 
     (* instantiate TVars *)
     val alpha0s = map (TFree o snd) specs;
-    val typ_subst = typ_subst_TVars (tvs ~~ alpha0s);
+    val typ_subst = Misc_Legacy.typ_subst_TVars (tvs ~~ alpha0s);
     val (repT, absT) = apply2 typ_subst (repT, absT);
 
     (* get the bnf for RepT *)
@@ -863,7 +863,7 @@ fun quotient_bnf (equiv_thm, quot_thm) wits specs map_b rel_b pred_b opts lthy =
       |> map (the_default Binding.empty o fst o nth specs);
 
     (* create and instantiate all the needed type variables *)
-    val subst = subst_TVars (tvs ~~ alpha0s);
+    val subst = Misc_Legacy.subst_TVars (tvs ~~ alpha0s);
     val (abs_G, rep_G) = apply2 subst (abs_G, rep_G);
 
     val sorts = map Type.sort_of_atyp alphas;

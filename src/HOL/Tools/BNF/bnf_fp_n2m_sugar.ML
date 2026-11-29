@@ -142,7 +142,7 @@ fun mutualize_fp_sugars plugins fp mutual_cliques bs fpTs callers callssss fp_su
     fun target_ctr_sugar_of_fp_sugar fpT ({T, fp_ctr_sugar = {ctr_sugar, ...}, ...} : fp_sugar) =
       let
         val rho = Vartab.fold (cons o apsnd snd) (Sign.typ_match thy (T, fpT) Vartab.empty) [];
-        val phi = Morphism.term_morphism "BNF" (Term.subst_TVars rho);
+        val phi = Morphism.term_morphism "BNF" (Misc_Legacy.subst_TVars rho);
       in
         morph_ctr_sugar phi ctr_sugar
       end;

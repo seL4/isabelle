@@ -802,7 +802,7 @@ fun morph_absT_info phi
 fun mk_absT thy repT absT repU =
   let
     val rho = Vartab.fold (cons o apsnd snd) (Sign.typ_match thy (repT, repU) Vartab.empty) [];
-  in Term.typ_subst_TVars rho absT end
+  in Misc_Legacy.typ_subst_TVars rho absT end
   handle Type.TYPE_MATCH => raise Term.TYPE ("mk_absT", [repT, absT, repU], []);
 
 fun mk_repT absT repT absU =
@@ -1025,7 +1025,7 @@ fun bnf_of_typ _ _ _ _ _ Ds0 (T as TFree T') accum =
             val lives = lives_of_bnf bnf;
             val tvars' = Term.add_tvarsT T' [];
             val Ds_As =
-              apply2 (map (Term.typ_subst_TVars (map fst tvars' ~~ map TFree tfrees)))
+              apply2 (map (Misc_Legacy.typ_subst_TVars (map fst tvars' ~~ map TFree tfrees)))
                 (deads, lives);
           in ((bnf, Ds_As), accum) end
         else

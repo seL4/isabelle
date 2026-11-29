@@ -597,7 +597,7 @@ fun mk_xtor_co_recs thy fp fpTs Cs ts0 =
       |> split_list;
     val rho = tvar_subst thy (fpTs0 @ Cs0) (fpTs @ Cs);
   in
-    map (Term.subst_TVars rho) ts0
+    map (Misc_Legacy.subst_TVars rho) ts0
   end;
 
 fun liveness_of_fp_bnf n bnf =

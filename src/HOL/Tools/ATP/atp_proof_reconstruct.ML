@@ -746,7 +746,7 @@ fun rename_skolem_args t =
 
     val subst = maps subst_of_skolem (add_skolem_args t [])
   in
-    subst_vars ([], subst) t
+    Misc_Legacy.subst_vars ([], subst) t
   end
 
 fun introduce_spass_skolems proof =

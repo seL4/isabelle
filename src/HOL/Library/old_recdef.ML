@@ -505,7 +505,7 @@ val type_vars_in_term = map mk_prim_vartype o Misc_Legacy.term_tvars;
 
 (* Prelogic *)
 fun dest_tybinding (v,ty) = (#1(dest_vtype v),ty)
-fun inst theta = subst_vars (map dest_tybinding theta,[])
+fun inst theta = Misc_Legacy.subst_vars (map dest_tybinding theta,[])
 
 
 (* Construction routines *)

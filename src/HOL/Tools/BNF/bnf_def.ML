@@ -708,7 +708,7 @@ fun normalize_set insts instA set =
     val (T, T') = dest_funT (fastype_of set);
     val A = fst (Term.dest_TVar (HOLogic.dest_setT T'));
     val params = Term.add_tvar_namesT T [];
-  in Term.subst_TVars ((A :: params) ~~ (instA :: insts)) set end;
+  in Misc_Legacy.subst_TVars ((A :: params) ~~ (instA :: insts)) set end;
 
 fun normalize_rel ctxt instTs instA instB rel =
   let
@@ -737,7 +737,7 @@ fun normalize_wit insts CA As wit =
     val subst = Term.add_tvar_namesT T [] ~~ insts;
     fun find y = find_index (fn x => x = y) As;
   in
-    (map (find o Term.typ_subst_TVars subst) (rev Ts), Term.subst_TVars subst wit)
+    (map (find o Misc_Legacy.typ_subst_TVars subst) (rev Ts), Misc_Legacy.subst_TVars subst wit)
   end;
 
 fun minimize_wits wits =
@@ -1135,7 +1135,7 @@ fun define_bnf_consts const_policy fact_policy internal Ds_opt map_b rel_b pred_
     val bnf_sets =
       map2 (normalize_set Calpha_params) alphas (map (Morphism.term phi) bnf_set_terms);
     val bnf_bd =
-      Term.subst_TVars (Term.add_tvar_namesT bnf_T [] ~~ Calpha_params)
+      Misc_Legacy.subst_TVars (Term.add_tvar_namesT bnf_T [] ~~ Calpha_params)
         (Morphism.term phi' bnf_bd_term);
 
     (*TODO: assert Ds = (TVars of bnf_map) \ (alphas @ betas) as sets*)

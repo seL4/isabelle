@@ -287,7 +287,7 @@ fun mk_cond_goal ctxt thm =
     val goal_subst = ixs ~~ As;
     val thm_subst = ixs ~~ (map2 mk_abs_helper Ts' As);
     val thm' = thm |> Drule.infer_instantiate ctxt (map (apsnd (Thm.cterm_of ctxt)) thm_subst);
-  in (goal |> Term.subst_Vars goal_subst, thm') end;
+  in (goal |> Misc_Legacy.subst_Vars goal_subst, thm') end;
 
 fun mk_param_goal_from_eq_def ctxt thm =
   let

@@ -303,7 +303,7 @@ fun mk_co_rec thy fp Cs fpT t =
     val Cs0 = distinct (op =) (map (case_fp fp body_type domain_type) f_Cs);
     val rho = tvar_subst thy (fpT0 :: Cs0) (fpT :: Cs);
   in
-    Term.subst_TVars rho t
+    Misc_Legacy.subst_TVars rho t
   end;
 
 fun mk_conjunctN 1 1 = @{thm TrueE[OF TrueI]}

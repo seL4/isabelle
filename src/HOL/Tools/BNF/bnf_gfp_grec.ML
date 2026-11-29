@@ -192,7 +192,7 @@ fun freeze_types ctxt except_tvars Ts =
     val As = fold Term.add_tvarsT Ts [] |> subtract (op =) except_tvars;
     val (Bs, _) = ctxt |> mk_TFrees' (map snd As);
   in
-    map (Term.typ_subst_TVars (map fst As ~~ Bs)) Ts
+    map (Misc_Legacy.typ_subst_TVars (map fst As ~~ Bs)) Ts
   end;
 
 fun typ_unify_disjointly thy (T, T') =
@@ -2925,8 +2925,8 @@ fun subsume_corec_info_expr ctxt expr1 expr2 =
 fun instantiate_corec_info thy res_T (info as {fpT, ...}) =
   let
     val As_rho = tvar_subst thy [fpT] [res_T];
-    val substAT = Term.typ_subst_TVars As_rho;
-    val substA = Term.subst_TVars As_rho;
+    val substAT = Misc_Legacy.typ_subst_TVars As_rho;
+    val substA = Misc_Legacy.subst_TVars As_rho;
     val phi = Morphism.typ_morphism "BNF" substAT $> Morphism.term_morphism "BNF" substA;
   in
     morph_corec_info phi info

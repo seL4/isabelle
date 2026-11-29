@@ -460,7 +460,7 @@ fun basic_corec_specs_of ctxt res_T =
         val thy = Proof_Context.theory_of ctxt;
 
         val As_rho = tvar_subst thy [fpT] [res_T];
-        val substA = Term.subst_TVars As_rho;
+        val substA = Misc_Legacy.subst_TVars As_rho;
 
         fun mk_spec ctr disc sels = {ctr = substA ctr, disc = substA disc, sels = map substA sels};
       in
@@ -549,9 +549,9 @@ fun corec_specs_of bs arg_Ts res_Ts callers callssss0 lthy0 =
     val As_rho = tvar_subst thy (take nn0 fpTs) res_Ts;
     val Cs_rho = map (fst o dest_TVar) Cs ~~ pad_list HOLogic.unitT nn arg_Ts;
 
-    val substA = Term.subst_TVars As_rho;
-    val substAT = Term.typ_subst_TVars As_rho;
-    val substCT = Term.typ_subst_TVars Cs_rho;
+    val substA = Misc_Legacy.subst_TVars As_rho;
+    val substAT = Misc_Legacy.typ_subst_TVars As_rho;
+    val substCT = Misc_Legacy.typ_subst_TVars Cs_rho;
 
     val perm_Cs' = map substCT perm_Cs;
 

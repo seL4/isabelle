@@ -124,8 +124,8 @@ fun mk_const_transfer_goal ctxt (s, var_T) =
     val (Rs, _) = names_ctxt
       |> mk_Frees "R" (map2 mk_pred2T As Bs);
 
-    val T = Term.typ_subst_TVars (map fst var_As ~~ As) var_T;
-    val U = Term.typ_subst_TVars (map fst var_As ~~ Bs) var_T;
+    val T = Misc_Legacy.typ_subst_TVars (map fst var_As ~~ As) var_T;
+    val U = Misc_Legacy.typ_subst_TVars (map fst var_As ~~ Bs) var_T;
   in
     mk_parametricity_goal ctxt Rs (Const (s, T)) (Const (s, U))
     |> tap (fn goal => can type_of goal orelse
@@ -296,8 +296,8 @@ fun generic_spec_of friend ctxt arg_Ts res_T (raw_buffer0 as {VLeaf = VLeaf0, ..
 
     val As_rho = tvar_subst thy [fpT] [res_T];
 
-    val substAT = Term.typ_subst_TVars As_rho;
-    val substA = Term.subst_TVars As_rho;
+    val substAT = Misc_Legacy.typ_subst_TVars As_rho;
+    val substA = Misc_Legacy.subst_TVars As_rho;
     val substYT = Tsubst Y tupled_arg_T;
     val substY = substT Y tupled_arg_T;
 

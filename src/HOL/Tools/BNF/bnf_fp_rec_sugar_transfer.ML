@@ -96,8 +96,8 @@ fun mk_goal lthy f =
 
     val ((Rs, Rs'), names_lthy) = mk_Frees' "R" (map2 mk_pred2T As Bs) names_lthy;
 
-    val fA = Term.subst_TVars (map fst skematic_Ts ~~ As) f;
-    val fB = Term.subst_TVars (map fst skematic_Ts ~~ Bs) f;
+    val fA = Misc_Legacy.subst_TVars (map fst skematic_Ts ~~ As) f;
+    val fB = Misc_Legacy.subst_TVars (map fst skematic_Ts ~~ Bs) f;
 
     val goal = mk_parametricity_goal lthy Rs fA fB;
     val used_Rs = Term.add_frees goal [];

@@ -238,9 +238,9 @@ fun rec_specs_of bs arg_Ts res_Ts callers callssss0 lthy0 =
     val As_rho = tvar_subst thy (take nn0 fpTs) arg_Ts;
     val Cs_rho = map (fst o dest_TVar) Cs ~~ pad_list HOLogic.unitT nn res_Ts;
 
-    val substA = Term.subst_TVars As_rho;
-    val substAT = Term.typ_subst_TVars As_rho;
-    val substCT = Term.typ_subst_TVars Cs_rho;
+    val substA = Misc_Legacy.subst_TVars As_rho;
+    val substAT = Misc_Legacy.typ_subst_TVars As_rho;
+    val substCT = Misc_Legacy.typ_subst_TVars Cs_rho;
     val substACT = substAT o substCT;
 
     val perm_Cs' = map substCT perm_Cs;

@@ -348,7 +348,7 @@ fun construct_mutualized_fp fp mutual_cliques fpTs indexed_fp_ress bs resBs (res
                 let
                   val smapT = replicate live dummyT ---> mk_co_algT sF' F;
                   fun hidden_to_unit t =
-                    Term.subst_TVars (map (rpair HOLogic.unitT) (Term.add_tvar_names t [])) t;
+                    Misc_Legacy.subst_TVars (map (rpair HOLogic.unitT) (Term.add_tvar_names t [])) t;
                   val smap = map_of_bnf (nth bnfs i)
                     |> force_typ names_lthy smapT
                     |> hidden_to_unit;
