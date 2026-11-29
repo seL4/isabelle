@@ -497,7 +497,7 @@ fun add_const_constraint (c, opt_T) thy =
 
 (* primitive classes and arities *)
 
-val classT = Logic.varifyT_global (Term.a_itselfT --> propT);
+val classT = Logic.varifyT_global (Term.itselfT (Term.aT []) --> propT);
 
 fun primitive_class (b, cs) thy =
   thy
