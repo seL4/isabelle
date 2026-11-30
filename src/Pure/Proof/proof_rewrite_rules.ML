@@ -249,7 +249,7 @@ fun insert_refl defs Ts (prf1 %% prf2) =
           if member (op =) defs thm_name then
             let
               val vs = vars_of prop;
-              val tvars = (TVars.list_set o TVars.build) (prop |> TVars.add_tvars);
+              val tvars = TVars.build_list (prop |> TVars.add_tvars);
               val instT = TVars.build (fold2 (curry TVars.add) tvars Ts)
               val (_, rhs) = Logic.dest_equals (Logic.strip_imp_concl prop);
               val rhs' = Term.betapplys (Term_Subst.instantiate (instT, Vars.empty)

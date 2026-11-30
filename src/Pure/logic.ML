@@ -441,7 +441,7 @@ fun occs (t, u) = exists_subterm (fn s => t aconv s) u;
 
 (*Close up a formula over all free variables by quantification*)
 fun close_form A =
-  fold_rev (all o Free) (Frees.build (Frees.add_frees A) |> Frees.list_set) A;
+  fold_rev (all o Free) (Frees.build_list (Frees.add_frees A)) A;
 
 
 

@@ -151,7 +151,7 @@ fun prep_class_elems prep_decl ctxt sups raw_elems =
     fun unify_params ts =
       let
         val param_Ts =
-          (Types.list_set_rev o Types.build) (ts |> (fold o fold_aterms)
+          Types.build_list_rev (ts |> (fold o fold_aterms)
             (fn Free (v, T) => if is_param v then fold_atyps Types.add_set T else I | _ => I));
         val param_tvars = map_filter (try dest_TVar) param_Ts;
         val param_T = if null param_tvars then NONE

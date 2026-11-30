@@ -478,8 +478,8 @@ fun instantiate' cTs cts thm =
 (* implicit generalization over variables -- canonical order *)
 
 fun forall_intr_vars th =
-  let val vars = Cterms.build (Cterms.add_vars th)
-  in fold_rev Thm.forall_intr (Cterms.list_set vars) th end;
+  let val vars = Cterms.build_list (Cterms.add_vars th)
+  in fold_rev Thm.forall_intr vars th end;
 
 fun forall_intr_frees th =
   let
@@ -488,8 +488,9 @@ fun forall_intr_frees th =
        (fold Frees.add_frees (Thm.terms_of_tpairs (Thm.tpairs_of th)) #>
         fold Frees.add_frees (Thm.hyps_of th));
     fun guard t = Term.is_Free t andalso not (Frees.defined fixed (Term.dest_Free t));
-    val frees = Cterms.build (th |> Thm.fold_atomic_cterms {hyps = false} (K guard) Cterms.add_set);
-  in fold_rev Thm.forall_intr (Cterms.list_set frees) th end;
+    val frees =
+      Cterms.build_list (th |> Thm.fold_atomic_cterms {hyps = false} (K guard) Cterms.add_set);
+  in fold_rev Thm.forall_intr frees th end;
 
 
 (* unvarify_global: global schematic variables *)

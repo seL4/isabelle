@@ -961,7 +961,7 @@ fun standard_vars used (prop, opt_prf) =
     val proofs' = the_list opt_proof';
 
     val args = build_rev (add_standard_vars_term prop' #> fold add_standard_vars proofs');
-    val typargs = TFrees.list_set (TFrees.build (typargs_term prop' #> fold typargs_proof proofs'));
+    val typargs = TFrees.build_list (typargs_term prop' #> fold typargs_proof proofs');
   in {typargs = typargs, args = args, prop = prop', proof = opt_proof'} end;
 
 end;

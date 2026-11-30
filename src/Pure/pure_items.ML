@@ -46,6 +46,8 @@ sig
   val make3_set: key -> key -> key -> set
   val list_set: set -> key list
   val list_set_rev: set -> key list
+  val build_list: (set -> set) -> key list
+  val build_list_rev: (set -> set) -> key list
   val subset: set * set -> bool
   val eq_set: set * set -> bool
 end;
@@ -112,6 +114,9 @@ fun eq_set (A: set, B: set) = pointer_eq (A, B) orelse size A = size B andalso s
 fun list_set_ord ord (Table tab) = tab |> Table.dest |> sort (ord o apply2 #2) |> map #1;
 val list_set = list_set_ord int_ord;
 val list_set_rev = list_set_ord (rev_order o int_ord);
+
+val build_list = list_set o build;
+val build_list_rev = list_set_rev o build;
 
 fun map f (Table tab) = Table (Table.map f tab);
 fun fold f (Table tab) = Table.fold f tab;
