@@ -337,7 +337,7 @@ fun rationalize_obtains_in_isar_proofs ctxt =
             qualifiers = qualifiers,
             obtains = obtains',
             label = label,
-            goal = subst_atomic subst' goal,
+            goal = Term_Subst.subst_atomic (Terms.make subst') goal,
             subproofs = map (rationalize_proof false subst_ctxt') subproofs,
             facts = facts,
             proof_methods = proof_methods,
@@ -353,7 +353,7 @@ fun rationalize_obtains_in_isar_proofs ctxt =
             (fixes, (subst @ map (fn x => (Free (apfst Name.skolem x), Free x)) fixes, ctxt))
           else
             rename_obtains fixes subst_ctxt
-        val assumptions' = map (apsnd (subst_atomic subst')) assumptions
+        val assumptions' = map (apsnd (Term_Subst.subst_atomic (Terms.make subst'))) assumptions
         val steps' = fst (fold_map rationalize_step steps subst_ctxt')
       in
         Proof {fixes = fixes', assumptions = assumptions', steps = steps'}

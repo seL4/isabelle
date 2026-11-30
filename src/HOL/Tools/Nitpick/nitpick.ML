@@ -979,7 +979,7 @@ fun extract_fixed_frees ctxt (assms, t) =
     val (subst, other_assms) =
       List.partition (is_fixed_equation ctxt) assms
       |>> map Logic.dest_equals
-  in (subst, other_assms, subst_atomic subst t) end
+  in (subst, other_assms, Term_Subst.subst_atomic (Terms.make subst) t) end
 
 fun pick_nits_in_subgoal state params mode i step =
   let

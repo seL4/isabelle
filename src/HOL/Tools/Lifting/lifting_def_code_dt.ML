@@ -153,10 +153,10 @@ fun mk_match_of_code_dt qty code_dt = Vartab.empty |> Type.raw_match (qty_of_cod
   |> Vartab.dest |> map (fn (x, (S, T)) => (TVar (x, S), T));
 
 fun mk_witness_of_code_dt qty code_dt =
-  Term.subst_atomic_types (mk_match_of_code_dt qty code_dt) (wit_of_code_dt code_dt)
+  Term_Subst.subst_atomic_types (Types.make (mk_match_of_code_dt qty code_dt)) (wit_of_code_dt code_dt)
 
 fun mk_rep_isom_of_code_dt qty code_dt = Option.map
-  (isom_of_rep_isom_data #> Term.subst_atomic_types (mk_match_of_code_dt qty code_dt))
+  (isom_of_rep_isom_data #> Term_Subst.subst_atomic_types (Types.make (mk_match_of_code_dt qty code_dt)))
     (rep_isom_data_of_code_dt code_dt)
 
 

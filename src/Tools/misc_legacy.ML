@@ -187,7 +187,7 @@ fun metahyps_split_prem prem =
       val hyps_vars = fold Term.add_vars (Logic.strip_assums_hyp prem) []
       val insts = map mk_inst hyps_vars
       (*replace the hyps_vars by Frees*)
-      val prem' = subst_atomic insts prem
+      val prem' = Term_Subst.subst_atomic (Terms.make insts) prem
       val (params,hyps,concl) = strip_context prem'
   in (insts,params,hyps,concl)  end;
 

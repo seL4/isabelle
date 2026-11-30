@@ -859,7 +859,8 @@ fun do_cheaply_conceal_lambdas Ts (t1 $ t2) =
 fun concealed_bound_name j = atp_weak_prefix ^ string_of_int j
 fun conceal_bounds Ts t = subst_bounds (map_index (Free o apfst concealed_bound_name) Ts, t)
 fun reveal_bounds Ts =
-  subst_atomic (map_index (fn (j, T) => (Free (concealed_bound_name j, T), Bound j)) Ts)
+  Term_Subst.subst_atomic
+    (Terms.make (map_index (fn (j, T) => (Free (concealed_bound_name j, T), Bound j)) Ts))
 
 fun do_introduce_combinators ctxt Ts t =
   (t |> conceal_bounds Ts
@@ -914,7 +915,7 @@ fun intentionalize_def (Const (\<^const_name>\<open>All\<close>, _) $ Abs (_, _,
       val head_T = fastype_of head
       val n = length args
       val arg_Ts = head_T |> binder_types |> take n |> rev
-      val u = u |> subst_atomic (map_index (swap o apfst Bound) args)
+      val u = u |> Term_Subst.subst_atomic (Terms.make (map_index (swap o apfst Bound) args))
     in HOLogic.eq_const head_T $ head $ fold lam arg_Ts u end
   | intentionalize_def t = t
 

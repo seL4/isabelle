@@ -97,7 +97,7 @@ fun get_decls fps T n Ts ctxt =
             (case fp_Ts of
               Type (_, As) :: _ => As
             | _ => raise Fail "smt_datatypes: unexpected fp_res type")
-          val substAs = Term.typ_subst_atomic (As ~~ Ts);
+          val substAs = Term_Subst.subst_atomicT (Types.make (As ~~ Ts));
         in
           (* TODO/FIXME: The "bool" check is there to work around a CVC4 bug
              (http://church.cims.nyu.edu/bugzilla3/show_bug.cgi?id=597). It should be removed once

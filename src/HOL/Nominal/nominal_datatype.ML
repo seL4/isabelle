@@ -1437,7 +1437,7 @@ fun gen_nominal_datatype prep_specs (config: Old_Datatype_Aux.config) dts thy =
       Sign.minimize_sort thy10 (Sign.certify_sort thy10 pt_cp_sort);
 
     val rec_result_Ts = map (fn TFree (s, _) => TFree (s, rec_sort)) rec_result_Ts';
-    val rec_fn_Ts = map (typ_subst_atomic (rec_result_Ts' ~~ rec_result_Ts)) rec_fn_Ts';
+    val rec_fn_Ts = map (Term_Subst.subst_atomicT (Types.make (rec_result_Ts' ~~ rec_result_Ts))) rec_fn_Ts';
 
     val rec_set_Ts = map (fn (T1, T2) =>
       rec_fn_Ts @ [T1, T2] ---> HOLogic.boolT) (recTs ~~ rec_result_Ts);
@@ -2056,9 +2056,9 @@ fun gen_nominal_datatype prep_specs (config: Old_Datatype_Aux.config) dts thy =
         val (_, cargs) = strip_comb x;
         val ps = map (fn (x as Free (_, T), i) =>
           (Free ("x" ^ string_of_int i, T), x)) (cargs ~~ (1 upto length cargs));
-        val concl' = subst_atomic_types (rec_result_Ts' ~~ rec_result_Ts) concl;
+        val concl' = Term_Subst.subst_atomic_types (Types.make (rec_result_Ts' ~~ rec_result_Ts)) concl;
         val prems' = flat finite_premss @ finite_ctxt_prems @
-          rec_prems @ rec_prems' @ map (subst_atomic ps) prems;
+          rec_prems @ rec_prems' @ map (Term_Subst.subst_atomic (Terms.make ps)) prems;
         fun solve ctxt rules prems = resolve_tac ctxt rules THEN_ALL_NEW
           (resolve_tac ctxt prems THEN_ALL_NEW assume_tac ctxt)
       in
