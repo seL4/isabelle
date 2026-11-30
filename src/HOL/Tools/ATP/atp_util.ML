@@ -417,8 +417,10 @@ fun unextensionalize_def t =
    "Meson_Clausify".) *)
 fun transform_elim_prop t =
   case Logic.strip_imp_concl t of
-    \<^Const_>\<open>Trueprop for \<open>Var (z, \<^typ>\<open>bool\<close>)\<close>\<close> => Misc_Legacy.subst_Vars [(z, \<^Const>\<open>False\<close>)] t
-  | Var (z, \<^Type>\<open>prop\<close>) => Misc_Legacy.subst_Vars [(z, \<^prop>\<open>False\<close>)] t
+    \<^Const_>\<open>Trueprop for \<open>Var (v as (_, \<^typ>\<open>bool\<close>))\<close>\<close> =>
+      Term_Subst.instantiate (TVars.empty, Vars.make1 (v, \<^Const>\<open>False\<close>)) t
+  | Var (v as (_, \<^Type>\<open>prop\<close>)) =>
+      Term_Subst.instantiate (TVars.empty, Vars.make1 (v, \<^prop>\<open>False\<close>)) t
   | _ => t
 
 fun specialize_type thy (s, T) t =
