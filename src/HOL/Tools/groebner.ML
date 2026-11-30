@@ -732,7 +732,7 @@ fun ring ctxt tm =
       val T = Thm.typ_of_cterm x;
       val all = Thm.cterm_of ctxt \<^Const>\<open>All T\<close>
     in Thm.apply all (Thm.lambda x p) end
-  val avs = Cterms.build_list_rev (Drule.add_frees_cterm tm)
+  val avs = Cterms.build_rev_list (Drule.add_frees_cterm tm)
   val P' = fold mk_forall avs tm
   val th1 = initial_conv ctxt (mk_neg P')
   val (evs,bod) = strip_exists(concl th1) in

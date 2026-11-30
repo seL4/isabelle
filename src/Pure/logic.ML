@@ -362,7 +362,7 @@ fun dummy_tfree S = TFree ("'dummy", S);
 
 fun present_sorts shyps present_set =
   let
-    val present = map (fn T => (T, Type.sort_of_atyp T)) (Types.list_set present_set);
+    val present = map (fn T => (T, Type.sort_of_atyp T)) (Types.list present_set);
     val extra = fold (Sorts.remove_sort o #2) present shyps;
   in {present = present, extra = extra} end;
 

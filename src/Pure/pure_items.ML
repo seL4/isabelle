@@ -40,15 +40,15 @@ sig
   val unsynchronized_cache: (key -> 'a) -> 'a cache_ops
   val apply_unsynchronized_cache: (key -> 'a) -> key -> 'a
   type set = int table
+  val list: set -> key list
+  val rev_list: set -> key list
+  val build_list: (set -> set) -> key list
+  val build_rev_list: (set -> set) -> key list
   val add_set: key -> set -> set
   val make_set: key list -> set
   val make1_set: key -> set
   val make2_set: key -> key -> set
   val make3_set: key -> key -> key -> set
-  val list_set: set -> key list
-  val list_set_rev: set -> key list
-  val build_list: (set -> set) -> key list
-  val build_list_rev: (set -> set) -> key list
   val subset: set * set -> bool
   val eq_set: set * set -> bool
 end;
@@ -102,6 +102,13 @@ val apply_unsynchronized_cache = Table.apply_unsynchronized_cache;
 
 type set = int table;
 
+fun make_list ord (Table tab) = tab |> Table.dest |> sort (ord o apply2 #2) |> map #1;
+val list = make_list int_ord;
+val rev_list = make_list (rev_order o int_ord);
+
+val build_list = list o build;
+val build_rev_list = rev_list o build;
+
 fun add_set x (Table tab) =
   Table (if Table.defined tab x then tab else Table.update_new (x, Table.size tab + 1) tab);
 
@@ -112,13 +119,6 @@ fun make3_set e1 e2 e3 = build (add_set e1 #> add_set e2 #> add_set e3);
 
 fun subset (A: set, B: set) = forall (defined B o #1) A;
 fun eq_set (A: set, B: set) = pointer_eq (A, B) orelse size A = size B andalso subset (A, B);
-
-fun list_set_ord ord (Table tab) = tab |> Table.dest |> sort (ord o apply2 #2) |> map #1;
-val list_set = list_set_ord int_ord;
-val list_set_rev = list_set_ord (rev_order o int_ord);
-
-val build_list = list_set o build;
-val build_list_rev = list_set_rev o build;
 
 fun map f (Table tab) = Table (Table.map f tab);
 fun fold f (Table tab) = Table.fold f tab;

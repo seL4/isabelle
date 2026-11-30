@@ -184,7 +184,7 @@ fun raw_dlo_conv ctxt dlo_ss ({qe_bnds, qe_nolb, qe_noub, gst, gs, ...}: Langfor
       Simplifier.rewrite
         (put_simpset dlo_ss ctxt
           |> Simplifier.add_simps @{thms simp_thms ex_simps all_simps all_not_ex not_all ex_disj_distrib})
-    val mk_env = Cterms.build_list_rev o Drule.add_frees_cterm
+    val mk_env = Cterms.build_rev_list o Drule.add_frees_cterm
   in
     fn p =>
       Qelim.gen_qelim_conv ctxt pcv pcv dnfex_conv cons

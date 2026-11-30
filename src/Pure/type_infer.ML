@@ -83,7 +83,7 @@ fun finish ctxt tye (Ts, ts) =
       (fold o fold_types) (add_names tye) ts (fold (add_names tye) Ts (Variable.names_of ctxt));
     val parms = (fold o fold_types) (add_parms tye) ts (fold (add_parms tye) Ts Indexnames.empty);
     val names = Name.invent used ("?" ^ Name.aT) (Indexnames.size parms);
-    val tab = Vartab.make (Indexnames.list_set parms ~~ names);
+    val tab = Vartab.make (Indexnames.list parms ~~ names);
 
     fun finish_typ T =
       (case deref tye T of

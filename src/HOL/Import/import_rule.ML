@@ -337,7 +337,7 @@ fun store_thm name (State (thy, a, b, c as (tab, reg))) =
     val tyinst =
       TVars.build (fold2
         (fn v as ((_, i), S) => fn b => TVars.add (v, Thm.global_ctyp_of thy (TVar ((b, i), S))))
-        (TVars.list_set tvars) names)
+        (TVars.list tvars) names)
 
     val th' = Thm.instantiate (tyinst, Vars.empty) th
     val thy' = #2 (Global_Theory.add_thm ((Binding.name (#isabelle name), th'), []) thy)

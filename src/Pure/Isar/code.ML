@@ -115,7 +115,7 @@ fun args_number thy = length o binder_types o const_typ thy;
 fun devarify ty =
   let
     val tys =
-      TVars.build_list_rev
+      TVars.build_rev_list
         (ty |> fold_atyps (fn TVar vi_sort => TVars.add_set vi_sort | _ => I));
     val vs = Name.invent_global_types (length tys);
     val instT =

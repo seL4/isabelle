@@ -2690,7 +2690,7 @@ fun standard_tvars thm =
     val tinst =
       TVars.build
         (fold2 (fn (ai, S) => fn b => TVars.add ((ai, S), global_ctyp_of thy (TVar ((b, 0), S))))
-          (TVars.list_set tvars) names);
+          (TVars.list tvars) names);
   in instantiate (tinst, Vars.empty) thm end
 
 

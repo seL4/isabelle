@@ -67,7 +67,7 @@ in
 fun standard_qelim_conv ctxt atcv ncv qcv p =
   let
     val pcv = pcv ctxt
-    val env = Cterms.build_list_rev (Drule.add_frees_cterm p)
+    val env = Cterms.build_rev_list (Drule.add_frees_cterm p)
   in gen_qelim_conv ctxt pcv pcv pcv cons env atcv ncv qcv p end
 
 end;

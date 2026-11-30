@@ -317,7 +317,7 @@ fun thm_definition (name_pos, thm) lthy =
       TFrees.build (Thm.fold_terms {hyps = true} TFrees.add_tfrees thm')
       |> TFrees.keys |> map TFree;
     val frees =
-      Frees.build_list_rev (Thm.fold_terms {hyps = true} Frees.add_frees thm') |> map Free;
+      Frees.build_rev_list (Thm.fold_terms {hyps = true} Frees.add_frees thm') |> map Free;
     val (schematic_thm :: variables) =
       (thm' :: map (Drule.mk_term o Thm.cterm_of lthy) (map Logic.mk_type tfrees @ frees))
       |> Variable.export lthy thy_ctxt
