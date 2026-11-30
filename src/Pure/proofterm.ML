@@ -374,16 +374,15 @@ fun no_body_proofs (Abst (x, T, prf)) = Abst (x, T, no_body_proofs prf)
 fun proof_to_pure_proof thy =
   let
     val {pure_type, pure_term} = Pure_Deriv.pure_term_cache thy;
-    val pure_tvar = pure_type #> (fn Pure_Term.TV v => v);
 
     fun proof_const name prop typargs =
       let
-        val vs = rev ((fold_types o fold_atyps) (insert (op =) o pure_tvar) prop []);
-        val Ts = map pure_type typargs
-      in
-        Pure_Logic.Constp
-          ((name, pure_term prop), (Pure_TVars.make (vs ~~ Ts), Pure_Vars.empty))
-      end;
+        val vs =
+          Pure_TVars.build_list
+            (prop |> (fold_types o fold_atyps) (Pure_TVars.add_tvarsT o pure_type));
+        val instT =
+          Pure_TVars.build (fold2 (fn v => fn T => Pure_TVars.add (v, pure_type T)) vs typargs);
+      in Pure_Logic.Constp ((name, pure_term prop), (instT, Pure_Vars.empty)) end;
 
     fun pure_proof MinProof = Pure_Logic.Nop
       | pure_proof (PBound i) = Pure_Logic.BVp i

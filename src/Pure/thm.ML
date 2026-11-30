@@ -2683,11 +2683,13 @@ fun tha RS thb = tha RSN (1,thb);
 fun standard_tvars thm =
   let
     val thy = theory_of_thm thm;
-    val tvars = build_rev (Term.add_tvars (prop_of thm));
-    val names = Name.invent_global_types (length tvars);
+    val tvars = TVars.build (TVars.add_tvars (prop_of thm));
+    val names = Name.invent_global_types (TVars.size tvars);
     val tinst =
-      map2 (fn (ai, S) => fn b => ((ai, S), global_ctyp_of thy (TVar ((b, 0), S)))) tvars names;
-  in instantiate (TVars.make tinst, Vars.empty) thm end
+      TVars.build
+        (fold2 (fn (ai, S) => fn b => TVars.add ((ai, S), global_ctyp_of thy (TVar ((b, 0), S))))
+          (TVars.list_set tvars) names);
+  in instantiate (tinst, Vars.empty) thm end
 
 
 (* class relations *)

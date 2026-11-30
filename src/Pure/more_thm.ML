@@ -469,9 +469,9 @@ fun instantiate' cTs cts thm =
       zip_options xs ys handle ListPair.UnequalLengths =>
         err "more instantiations than variables in thm";
 
-    val instT = zip_vars (build_rev (Thm.fold_terms {hyps = false} Term.add_tvars thm)) cTs;
+    val instT = zip_vars (TVars.build_list (Thm.fold_terms {hyps = false} TVars.add_tvars thm)) cTs;
     val thm' = Thm.instantiate (TVars.make instT, Vars.empty) thm;
-    val inst = zip_vars (build_rev (Thm.fold_terms {hyps = false} Term.add_vars thm')) cts;
+    val inst = zip_vars (Vars.build_list (Thm.fold_terms {hyps = false} Vars.add_vars thm')) cts;
   in Thm.instantiate (TVars.empty, Vars.make inst) thm' end;
 
 
@@ -565,11 +565,13 @@ fun rename_boundvars pat obj th =
 
 fun stripped_sorts thy t =
   let
-    val tfrees = build_rev (Term.add_tfrees t);
+    val tfrees = TFrees.build_list (TFrees.add_tfrees t);
     val tfrees' = map (fn a => (a, [])) (Name.variant_list [] (map #1 tfrees));
     val recover =
-      map2 (fn (a', S') => fn (a, S) => (((a', 0), S'), Thm.global_ctyp_of thy (TVar ((a, 0), S))))
-        tfrees' tfrees;
+      TVars.build
+        (fold2 (fn (a', S') => fn (a, S) =>
+          TVars.add (((a', 0), S'), Thm.global_ctyp_of thy (TVar ((a, 0), S))))
+        tfrees' tfrees);
     val strip = map (apply2 TFree) (tfrees ~~ tfrees');
     val t' =
       (Term.map_types o Term.map_atyps_same)
@@ -588,7 +590,7 @@ fun add_axiom ctxt (b, prop) thy =
     val axm_name = Sign.full_name thy' b;
     val axm' = Thm.axiom thy' axm_name;
     val thm =
-      Thm.instantiate (TVars.make recover, Vars.empty) axm'
+      Thm.instantiate (recover, Vars.empty) axm'
       |> unvarify_global thy'
       |> fold elim_implies of_sorts;
   in ((axm_name, thm), thy') end;
@@ -605,7 +607,7 @@ fun add_def (context as (ctxt, _)) unchecked overloaded (b, prop) thy =
     val axm_name = Sign.full_name thy' b;
     val axm' = Thm.axiom thy' axm_name;
     val thm =
-      Thm.instantiate (TVars.make recover, Vars.empty) axm'
+      Thm.instantiate (recover, Vars.empty) axm'
       |> unvarify_global thy'
       |> fold_rev Thm.implies_intr prems;
   in ((axm_name, thm), thy') end;
