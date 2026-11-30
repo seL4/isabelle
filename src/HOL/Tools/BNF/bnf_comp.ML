@@ -810,7 +810,7 @@ fun mk_repT absT repT absU =
   else
     (case (absT, absU) of
       (Type (C, Ts), Type (C', Us)) =>
-        if C = C' then Term.typ_subst_atomic (Ts ~~ Us) repT
+        if C = C' then Term_Subst.subst_atomicT (Types.make (Ts ~~ Us)) repT
         else raise Term.TYPE ("mk_repT", [absT, repT, absU], [])
     | _ => raise Term.TYPE ("mk_repT", [absT, repT, absU], []));
 
@@ -818,7 +818,7 @@ fun mk_abs_or_rep _ absU (Const (\<^const_name>\<open>id_bnf\<close>, _)) =
     Const (\<^const_name>\<open>id_bnf\<close>, absU --> absU)
   | mk_abs_or_rep getT (Type (_, Us)) abs =
     let val Ts = dest_Type_args (getT (fastype_of abs))
-    in Term.subst_atomic_types (Ts ~~ Us) abs end;
+    in Term_Subst.subst_atomic_types (Types.make (Ts ~~ Us)) abs end;
 
 val mk_abs = mk_abs_or_rep range_type;
 val mk_rep = mk_abs_or_rep domain_type;
@@ -871,7 +871,7 @@ fun seal_bnf qualify (unfold_set : unfold_set) b force_out_of_line Ds all_Ds bnf
         (fn ctxt => EVERY' [rtac ctxt exI, rtac ctxt @{thm UNIV_I}] 1) lthy;
 
     val repTB = mk_T_of_bnf Ds Bs bnf;
-    val TB = Term.typ_subst_atomic (As ~~ Bs) TA;
+    val TB = Term_Subst.subst_atomicT (Types.make (As ~~ Bs)) TA;
     val RepA = Const (Rep_name, TA --> repTA);
     val RepB = Const (Rep_name, TB --> repTB);
     val AbsA = Const (Abs_name, repTA --> TA);

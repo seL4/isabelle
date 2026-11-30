@@ -197,7 +197,7 @@ fun mk_pointful_natural_from_transfer ctxt transfer =
       |> mk_TFrees' (map Type.sort_of_atyp var_As)
       ||>> mk_TFrees' (map Type.sort_of_atyp var_As);
 
-    val TA = typ_subst_atomic (var_As ~~ As) var_T;
+    val TA = Term_Subst.subst_atomicT (Types.make (var_As ~~ As)) var_T;
 
     val ((xs, fs), _) = names_ctxt
       |> mk_Frees "x" (binder_types TA)
@@ -216,7 +216,7 @@ fun mk_pointful_natural_from_transfer ctxt transfer =
     fun unextensionalize (f $ (x as Free _), rhs) = unextensionalize (f, lambda x rhs)
       | unextensionalize tu = tu;
 
-    val TB = typ_subst_atomic (var_As ~~ Bs) var_T;
+    val TB = Term_Subst.subst_atomicT (Types.make (var_As ~~ Bs)) var_T;
 
     val (binder_TAs, body_TA) = strip_type TA;
     val (binder_TBs, body_TB) = strip_type TB;
@@ -302,8 +302,8 @@ fun generic_spec_of friend ctxt arg_Ts res_T (raw_buffer0 as {VLeaf = VLeaf0, ..
     val substY = substT Y tupled_arg_T;
 
     val Ys_rho_inner = if friend then [] else [(Y, tupled_arg_T)];
-    val substYT_inner = substAT o Term.typ_subst_atomic Ys_rho_inner;
-    val substY_inner = substA o Term.subst_atomic_types Ys_rho_inner;
+    val substYT_inner = substAT o Term_Subst.subst_atomicT (Types.make Ys_rho_inner);
+    val substY_inner = substA o Term_Subst.subst_atomic_types (Types.make Ys_rho_inner);
 
     val mid_T = substYT_inner (range_type VLeaf0_T);
 

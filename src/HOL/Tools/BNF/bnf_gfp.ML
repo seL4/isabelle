@@ -1354,7 +1354,7 @@ fun construct_gfp mixfixes map_bs rel_bs pred_bs set_bss0 bs resBs (resDs, Dss) 
       |>> apsnd split_list o split_list;
 
     val Ts = map (fn name => Type (name, params')) T_names;
-    fun mk_Ts passive = map (Term.typ_subst_atomic (passiveAs ~~ passive)) Ts;
+    fun mk_Ts passive = map (Term_Subst.subst_atomicT (Types.make (passiveAs ~~ passive))) Ts;
     val Ts' = mk_Ts passiveBs;
     val Rep_Ts = map2 (fn info => fn T => Const (#Rep_name info, T --> treeQT)) T_glob_infos Ts;
     val Abs_Ts = map2 (fn info => fn T => Const (#Abs_name info, treeQT --> T)) T_glob_infos Ts;
@@ -1401,7 +1401,7 @@ fun construct_gfp mixfixes map_bs rel_bs pred_bs set_bss0 bs resBs (resDs, Dss) 
 
     val phi = Proof_Context.export_morphism lthy_old lthy;
     fun mk_dtors passive =
-      map (Term.subst_atomic_types (map (Morphism.typ phi) params' ~~ (mk_params passive)) o
+      map (Term_Subst.subst_atomic_types (Types.make (map (Morphism.typ phi) params' ~~ (mk_params passive))) o
         Morphism.term phi) dtor_frees;
     val dtors = mk_dtors passiveAs;
     val dtor's = mk_dtors passiveBs;
@@ -1545,7 +1545,7 @@ fun construct_gfp mixfixes map_bs rel_bs pred_bs set_bss0 bs resBs (resDs, Dss) 
 
     val phi = Proof_Context.export_morphism lthy_old lthy;
     fun mk_ctors params =
-      map (Term.subst_atomic_types (map (Morphism.typ phi) params' ~~ params) o Morphism.term phi)
+      map (Term_Subst.subst_atomic_types (Types.make (map (Morphism.typ phi) params' ~~ params)) o Morphism.term phi)
         ctor_frees;
     val ctors = mk_ctors params';
     val ctor_defs = map (fn def => HOLogic.mk_obj_eq (Morphism.thm phi def)) ctor_def_frees;
@@ -1597,7 +1597,7 @@ fun construct_gfp mixfixes map_bs rel_bs pred_bs set_bss0 bs resBs (resDs, Dss) 
 
     val (coinduct_params, dtor_coinduct_thm) =
       let
-        val rels = map (Term.subst_atomic_types ((activeAs ~~ Ts) @ (activeBs ~~ Ts))) relsAsBs;
+        val rels = map (Term_Subst.subst_atomic_types (Types.make ((activeAs ~~ Ts) @ (activeBs ~~ Ts)))) relsAsBs;
 
         fun mk_concl phi z1 z2 = HOLogic.mk_imp (phi $ z1 $ z2, HOLogic.mk_eq (z1, z2));
         val concl = HOLogic.mk_Trueprop (Library.foldr1 HOLogic.mk_conj
@@ -2112,7 +2112,7 @@ thm trans[OF x.dtor_unfold_unique x.dtor_unfold_unique[symmetric,
         val map_cong0_thms =
           let
             val cTs = map (SOME o Thm.ctyp_of lthy o
-              Term.typ_subst_atomic (passiveAs ~~ passiveBs) o TFree) coinduct_params;
+              Term_Subst.subst_atomicT (Types.make (passiveAs ~~ passiveBs)) o TFree) coinduct_params;
 
             fun mk_prem z set f g y y' =
               mk_Ball (set $ z) (Term.absfree y' (HOLogic.mk_eq (f $ y, g $ y)));
@@ -2566,7 +2566,7 @@ thm trans[OF x.dtor_unfold_unique x.dtor_unfold_unique[symmetric,
 
     val timer = time (timer "relator coinduction");
 
-    fun mk_Ts As = map (typ_subst_atomic (passiveAs ~~ As)) Ts;
+    fun mk_Ts As = map (Term_Subst.subst_atomicT (Types.make (passiveAs ~~ As))) Ts;
     val export = map (Morphism.term (Local_Theory.target_morphism lthy))
     val ((corecs, (dtor_corec_thms, dtor_corec_unique_thm, dtor_corec_o_Jmap_thms,
         dtor_corec_transfer_thms)), lthy) = lthy

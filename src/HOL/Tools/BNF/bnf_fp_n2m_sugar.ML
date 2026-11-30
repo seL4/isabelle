@@ -411,7 +411,7 @@ fun nested_to_mutual_fps plugins fp actual_bs actual_Ts actual_callers actual_ca
 
         val gen_ctrs = maps the_ctrs_of gen_Ts;
         val gen_ctr_Ts = maps (binder_types o fastype_of) gen_ctrs;
-        val ctr_Ts = map (Term.typ_subst_atomic rho) gen_ctr_Ts;
+        val ctr_Ts = map (Term_Subst.subst_atomicT (Types.make rho)) gen_ctr_Ts;
       in
         (case fold (fold_subtype_pairs maybe_insert) (ctr_Ts ~~ gen_ctr_Ts) [] of
           [] => [map (typ_subst_nonatomic (map swap rho)) sub_tyargs]

@@ -103,7 +103,7 @@ fun mk_goal lthy f =
     val used_Rs = Term.add_frees goal [];
     val subst = map (dest_pred2T o snd) (filter_out (member (op =) used_Rs) Rs');
   in
-    (goal |> Term.subst_atomic_types subst, names_lthy)
+    (goal |> Term_Subst.subst_atomic_types (Types.make subst), names_lthy)
   end;
 
 fun fp_rec_sugar_transfer_interpretation prove {transfers, fun_names, funs, fun_defs, fpTs} =

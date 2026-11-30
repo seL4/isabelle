@@ -522,7 +522,7 @@ val name_of_bnf = #name o rep_bnf;
 val T_of_bnf = #T o rep_bnf;
 fun mk_T_of_bnf Ds Ts bnf =
   let val bnf_rep = rep_bnf bnf
-  in Term.typ_subst_atomic ((#deads bnf_rep ~~ Ds) @ (#lives bnf_rep ~~ Ts)) (#T bnf_rep) end;
+  in Term_Subst.subst_atomicT (Types.make ((#deads bnf_rep ~~ Ds) @ (#lives bnf_rep ~~ Ts))) (#T bnf_rep) end;
 val live_of_bnf = #live o rep_bnf;
 val lives_of_bnf = #lives o rep_bnf;
 val dead_of_bnf = #dead o rep_bnf;
@@ -547,40 +547,40 @@ val sets_of_bnf = #sets o rep_bnf;
 fun mk_map_of_bnf Ds Ts Us bnf =
   let val bnf_rep = rep_bnf bnf;
   in
-    Term.subst_atomic_types
-      ((#deads bnf_rep ~~ Ds) @ (#lives bnf_rep ~~ Ts) @ (#lives' bnf_rep ~~ Us)) (#map bnf_rep)
+    Term_Subst.subst_atomic_types
+      (Types.make ((#deads bnf_rep ~~ Ds) @ (#lives bnf_rep ~~ Ts) @ (#lives' bnf_rep ~~ Us))) (#map bnf_rep)
   end;
 fun mk_sets_of_bnf Dss Tss bnf =
   let val bnf_rep = rep_bnf bnf;
   in
-    map2 (fn (Ds, Ts) => Term.subst_atomic_types
-      ((#deads bnf_rep ~~ Ds) @ (#lives bnf_rep ~~ Ts))) (Dss ~~ Tss) (#sets bnf_rep)
+    map2 (fn (Ds, Ts) => Term_Subst.subst_atomic_types
+      (Types.make ((#deads bnf_rep ~~ Ds) @ (#lives bnf_rep ~~ Ts)))) (Dss ~~ Tss) (#sets bnf_rep)
   end;
 val bd_of_bnf = #bd o rep_bnf;
 fun mk_bd_of_bnf Ds Ts bnf =
   let val bnf_rep = rep_bnf bnf;
-  in Term.subst_atomic_types ((#deads bnf_rep ~~ Ds) @ (#lives bnf_rep ~~ Ts)) (#bd bnf_rep) end;
+  in Term_Subst.subst_atomic_types (Types.make ((#deads bnf_rep ~~ Ds) @ (#lives bnf_rep ~~ Ts))) (#bd bnf_rep) end;
 fun mk_wits_of_bnf Dss Tss bnf =
   let
     val bnf_rep = rep_bnf bnf;
     val wits = map (fn x => (#I x, #wit x)) (#wits bnf_rep);
   in
-    map2 (fn (Ds, Ts) => apsnd (Term.subst_atomic_types
-      ((#deads bnf_rep ~~ Ds) @ (#lives bnf_rep ~~ Ts)))) (Dss ~~ Tss) wits
+    map2 (fn (Ds, Ts) => apsnd (Term_Subst.subst_atomic_types
+      (Types.make ((#deads bnf_rep ~~ Ds) @ (#lives bnf_rep ~~ Ts))))) (Dss ~~ Tss) wits
   end;
 val rel_of_bnf = #rel o rep_bnf;
 fun mk_rel_of_bnf Ds Ts Us bnf =
   let val bnf_rep = rep_bnf bnf;
   in
-    Term.subst_atomic_types
-      ((#deads bnf_rep ~~ Ds) @ (#lives bnf_rep ~~ Ts) @ (#lives' bnf_rep ~~ Us)) (#rel bnf_rep)
+    Term_Subst.subst_atomic_types
+      (Types.make ((#deads bnf_rep ~~ Ds) @ (#lives bnf_rep ~~ Ts) @ (#lives' bnf_rep ~~ Us))) (#rel bnf_rep)
   end;
 val pred_of_bnf = #pred o rep_bnf;
 fun mk_pred_of_bnf Ds Ts bnf =
   let val bnf_rep = rep_bnf bnf;
   in
-    Term.subst_atomic_types
-      ((#deads bnf_rep ~~ Ds) @ (#lives bnf_rep ~~ Ts)) (#pred bnf_rep)
+    Term_Subst.subst_atomic_types
+      (Types.make ((#deads bnf_rep ~~ Ds) @ (#lives bnf_rep ~~ Ts))) (#pred bnf_rep)
   end;
 
 (*thms*)
@@ -751,18 +751,18 @@ fun minimize_wits wits =
 
 fun mk_map live Ts Us t =
   let val (Type (_, Ts0), Type (_, Us0)) = strip_typeN (live + 1) (fastype_of t) |>> List.last in
-    Term.subst_atomic_types (Ts0 @ Us0 ~~ Ts @ Us) t
+    Term_Subst.subst_atomic_types (Types.make (Ts0 @ Us0 ~~ Ts @ Us)) t
   end;
 
 fun mk_pred Ts t =
   let val Type (_, Ts0) = domain_type (body_fun_type (fastype_of t)) in
-    Term.subst_atomic_types (Ts0 ~~ Ts) t
+    Term_Subst.subst_atomic_types (Types.make (Ts0 ~~ Ts)) t
   end;
 val mk_set = mk_pred;
 
 fun mk_rel live Ts Us t =
   let val [Type (_, Ts0), Type (_, Us0)] = binder_types (snd (strip_typeN live (fastype_of t))) in
-    Term.subst_atomic_types (Ts0 @ Us0 ~~ Ts @ Us) t
+    Term_Subst.subst_atomic_types (Types.make (Ts0 @ Us0 ~~ Ts @ Us)) t
   end;
 
 fun build_map_or_rel mk const of_bnf dest pre_cst_table ctxt simple_Ts simple_Us build_simple =
@@ -1149,9 +1149,9 @@ fun define_bnf_consts const_policy fact_policy internal Ds_opt map_b rel_b pred_
     (*TODO: check type of bnf_rel*)
 
     fun mk_bnf_map Ds As' Bs' =
-      Term.subst_atomic_types ((deads ~~ Ds) @ (alphas ~~ As') @ (betas ~~ Bs')) bnf_map;
-    fun mk_bnf_t Ds As' = Term.subst_atomic_types ((deads ~~ Ds) @ (alphas ~~ As'));
-    fun mk_bnf_T Ds As' = Term.typ_subst_atomic ((deads ~~ Ds) @ (alphas ~~ As'));
+      Term_Subst.subst_atomic_types (Types.make ((deads ~~ Ds) @ (alphas ~~ As') @ (betas ~~ Bs'))) bnf_map;
+    fun mk_bnf_t Ds As' = Term_Subst.subst_atomic_types (Types.make ((deads ~~ Ds) @ (alphas ~~ As')));
+    fun mk_bnf_T Ds As' = Term_Subst.subst_atomicT (Types.make ((deads ~~ Ds) @ (alphas ~~ As')));
 
     val (((As, Bs), unsorted_Ds), names_lthy) = lthy
       |> mk_TFrees live
@@ -1248,10 +1248,10 @@ fun define_bnf_consts const_policy fact_policy internal Ds_opt map_b rel_b pred_
       map (normalize_wit Calpha_params Calpha alphas o Morphism.term phi) bnf_wit_terms;
 
     fun mk_rel_spec Ds' As' Bs' =
-      Term.subst_atomic_types ((Ds ~~ Ds') @ (As ~~ As') @ (Bs ~~ Bs')) rel_spec;
+      Term_Subst.subst_atomic_types (Types.make ((Ds ~~ Ds') @ (As ~~ As') @ (Bs ~~ Bs'))) rel_spec;
 
     fun mk_pred_spec Ds' As' =
-      Term.subst_atomic_types ((Ds ~~ Ds') @ (As ~~ As')) pred_spec;
+      Term_Subst.subst_atomic_types (Types.make ((Ds ~~ Ds') @ (As ~~ As'))) pred_spec;
   in
     (((alphas, betas, deads, Calpha),
      (bnf_map, bnf_sets, bnf_bd, bnf_wits, bnf_rel, bnf_pred),
@@ -2075,9 +2075,9 @@ fun prepare_def const_policy mk_fact_policy internal qualify prep_typ prep_term 
         val wits = map2 mk_witness bnf_wits wit_thms;
 
         val bnf_rel =
-          Term.subst_atomic_types ((Ds ~~ deads) @ (As' ~~ alphas) @ (Bs' ~~ betas)) rel;
+          Term_Subst.subst_atomic_types (Types.make ((Ds ~~ deads) @ (As' ~~ alphas) @ (Bs' ~~ betas))) rel;
 
-        val bnf_pred = Term.subst_atomic_types ((Ds ~~ deads) @ (As' ~~ alphas)) pred;
+        val bnf_pred = Term_Subst.subst_atomic_types (Types.make ((Ds ~~ deads) @ (As' ~~ alphas))) pred;
 
         val bnf = mk_bnf bnf_b Calpha live alphas betas dead deads bnf_map bnf_sets bnf_bd axioms
           defs facts wits bnf_rel bnf_pred;

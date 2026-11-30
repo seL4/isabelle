@@ -1097,7 +1097,7 @@ fun extract_rho_from_equation
           fp_sugar_of lthy T_name;
         val T = body_type (fastype_of casex);
       in
-        Term.subst_atomic_types ((T :: Ts) ~~ (U :: Us)) casex
+        Term_Subst.subst_atomic_types (Types.make ((T :: Ts) ~~ (U :: Us))) casex
       end;
 
     fun deduce_according_type default_T [] = default_T
@@ -1608,8 +1608,8 @@ fun mk_rho_parametricity_goal ctxt Y Z preT ssig_T dead_pre_rel dead_k_rel dead_
     val ZpreT = Tsubst Y Z YpreT;
     val ssigZ_T = Tsubst Y Z ssig_T;
 
-    val dead_pre_rel' = Term.subst_atomic_types [(Y, ssig_T), (Z, ssigZ_T)] dead_pre_rel;
-    val dead_k_rel' = Term.subst_atomic_types [(Y, YpreT), (Z, ZpreT)] dead_k_rel;
+    val dead_pre_rel' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_T) (Z, ssigZ_T)) dead_pre_rel;
+    val dead_k_rel' = Term_Subst.subst_atomic_types (Types.make2 (Y, YpreT) (Z, ZpreT)) dead_k_rel;
 
     val (R, _) = ctxt
       |> yield_singleton (mk_Frees "R") (mk_pred2T Y Z);
@@ -1997,7 +1997,7 @@ fun prepare_corec_ursive_cmd {verbose, long} opts (raw_fixes, raw_eq) lthy =
           prepare_friend_corec fun_name fun_T lthy'';
         val friend_parse_info = friend_parse_info_of lthy''' arg_Ts res_T buffer;
 
-        val parsed_eq' = parsed_eq ||> subst_atomic [(fun_free, fun_t)];
+        val parsed_eq' = parsed_eq ||> Term_Subst.subst_atomic (Terms.make1 (fun_free, fun_t));
       in
         lthy'''
         |> extract_rho_return_transfer_goals b version dead_pre_bnf dead_k_bnf Y Z preT k_T ssig_T
