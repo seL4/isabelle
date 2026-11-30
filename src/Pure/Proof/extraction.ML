@@ -8,9 +8,9 @@ signature EXTRACTION =
 sig
   val set_preprocessor : (theory -> Proofterm.proof -> Proofterm.proof) -> theory -> theory
   val add_realizes_eqns : ((term * term) list * (term * term)) list -> theory -> theory
-  val add_realizes_eqns_cmd : string list -> theory -> theory
+  val add_realizes_eqns_cmd : Input.source list -> theory -> theory
   val add_typeof_eqns : ((term * term) list * (term * term)) list -> theory -> theory
-  val add_typeof_eqns_cmd : string list -> theory -> theory
+  val add_typeof_eqns_cmd : Input.source list -> theory -> theory
   val add_realizers_i : (Thm_Name.T * (string list * term * Proofterm.proof)) list
     -> theory -> theory
   val add_realizers : (thm * (string list * string * string)) list
@@ -246,12 +246,12 @@ structure ExtractionData = Theory_Data
 
 fun read_condeq thy =
   let val ctxt' = Proof_Context.init_global (add_syntax thy)
-  in fn s =>
-    let val t = Logic.varify_global (read_term ctxt' propT s)
+  in fn inp =>
+    let val t = Logic.varify_global (read_term ctxt' propT (Syntax.implode_input inp))
     in
       (map Logic.dest_equals (Logic.strip_imp_prems t),
         Logic.dest_equals (Logic.strip_imp_concl t))
-      handle TERM _ => error ("Not a (conditional) meta equality:\n" ^ s)
+      handle TERM _ => error ("Not a (conditional) meta equality" ^ Position.here (Input.pos_of inp))
     end
   end;
 
@@ -463,45 +463,45 @@ val _ = Theory.setup
   (add_types [("prop", ([], NONE))] #>
 
    add_typeof_eqns_cmd
-     ["(typeof (PROP P)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>  \
-    \  (typeof (PROP Q)) \<equiv> (Type (TYPE('Q))) \<Longrightarrow>  \
-    \    (typeof (PROP P \<Longrightarrow> PROP Q)) \<equiv> (Type (TYPE('Q)))",
+     [\<open>(typeof (PROP P)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>
+       (typeof (PROP Q)) \<equiv> (Type (TYPE('Q))) \<Longrightarrow>
+         (typeof (PROP P \<Longrightarrow> PROP Q)) \<equiv> (Type (TYPE('Q)))\<close>,
 
-      "(typeof (PROP Q)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>  \
-    \    (typeof (PROP P \<Longrightarrow> PROP Q)) \<equiv> (Type (TYPE(Null)))",
+      \<open>(typeof (PROP Q)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>
+         (typeof (PROP P \<Longrightarrow> PROP Q)) \<equiv> (Type (TYPE(Null)))\<close>,
 
-      "(typeof (PROP P)) \<equiv> (Type (TYPE('P))) \<Longrightarrow>  \
-    \  (typeof (PROP Q)) \<equiv> (Type (TYPE('Q))) \<Longrightarrow>  \
-    \    (typeof (PROP P \<Longrightarrow> PROP Q)) \<equiv> (Type (TYPE('P \<Rightarrow> 'Q)))",
+      \<open>(typeof (PROP P)) \<equiv> (Type (TYPE('P))) \<Longrightarrow>
+       (typeof (PROP Q)) \<equiv> (Type (TYPE('Q))) \<Longrightarrow>
+         (typeof (PROP P \<Longrightarrow> PROP Q)) \<equiv> (Type (TYPE('P \<Rightarrow> 'Q)))\<close>,
 
-      "(\<lambda>x. typeof (PROP P (x))) \<equiv> (\<lambda>x. Type (TYPE(Null))) \<Longrightarrow>  \
-    \    (typeof (\<And>x. PROP P (x))) \<equiv> (Type (TYPE(Null)))",
+      \<open>(\<lambda>x. typeof (PROP P (x))) \<equiv> (\<lambda>x. Type (TYPE(Null))) \<Longrightarrow>
+         (typeof (\<And>x. PROP P (x))) \<equiv> (Type (TYPE(Null)))\<close>,
 
-      "(\<lambda>x. typeof (PROP P (x))) \<equiv> (\<lambda>x. Type (TYPE('P))) \<Longrightarrow>  \
-    \    (typeof (\<And>x::'a. PROP P (x))) \<equiv> (Type (TYPE('a \<Rightarrow> 'P)))",
+      \<open>(\<lambda>x. typeof (PROP P (x))) \<equiv> (\<lambda>x. Type (TYPE('P))) \<Longrightarrow>
+         (typeof (\<And>x::'a. PROP P (x))) \<equiv> (Type (TYPE('a \<Rightarrow> 'P)))\<close>,
 
-      "(\<lambda>x. typeof (f (x))) \<equiv> (\<lambda>x. Type (TYPE('f))) \<Longrightarrow>  \
-    \    (typeof (f)) \<equiv> (Type (TYPE('f)))"] #>
+      \<open>(\<lambda>x. typeof (f (x))) \<equiv> (\<lambda>x. Type (TYPE('f))) \<Longrightarrow>
+         (typeof (f)) \<equiv> (Type (TYPE('f)))\<close>] #>
 
    add_realizes_eqns_cmd
-     ["(typeof (PROP P)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>  \
-    \    (realizes (r) (PROP P \<Longrightarrow> PROP Q)) \<equiv>  \
-    \    (PROP realizes (Null) (PROP P) \<Longrightarrow> PROP realizes (r) (PROP Q))",
+     [\<open>(typeof (PROP P)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>
+         (realizes (r) (PROP P \<Longrightarrow> PROP Q)) \<equiv>
+         (PROP realizes (Null) (PROP P) \<Longrightarrow> PROP realizes (r) (PROP Q))\<close>,
 
-      "(typeof (PROP P)) \<equiv> (Type (TYPE('P))) \<Longrightarrow>  \
-    \  (typeof (PROP Q)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>  \
-    \    (realizes (r) (PROP P \<Longrightarrow> PROP Q)) \<equiv>  \
-    \    (\<And>x::'P. PROP realizes (x) (PROP P) \<Longrightarrow> PROP realizes (Null) (PROP Q))",
+      \<open>(typeof (PROP P)) \<equiv> (Type (TYPE('P))) \<Longrightarrow>
+       (typeof (PROP Q)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>
+         (realizes (r) (PROP P \<Longrightarrow> PROP Q)) \<equiv>
+         (\<And>x::'P. PROP realizes (x) (PROP P) \<Longrightarrow> PROP realizes (Null) (PROP Q))\<close>,
 
-      "(realizes (r) (PROP P \<Longrightarrow> PROP Q)) \<equiv>  \
-    \  (\<And>x. PROP realizes (x) (PROP P) \<Longrightarrow> PROP realizes (r (x)) (PROP Q))",
+      \<open>(realizes (r) (PROP P \<Longrightarrow> PROP Q)) \<equiv>
+       (\<And>x. PROP realizes (x) (PROP P) \<Longrightarrow> PROP realizes (r (x)) (PROP Q))\<close>,
 
-      "(\<lambda>x. typeof (PROP P (x))) \<equiv> (\<lambda>x. Type (TYPE(Null))) \<Longrightarrow>  \
-    \    (realizes (r) (\<And>x. PROP P (x))) \<equiv>  \
-    \    (\<And>x. PROP realizes (Null) (PROP P (x)))",
+      \<open>(\<lambda>x. typeof (PROP P (x))) \<equiv> (\<lambda>x. Type (TYPE(Null))) \<Longrightarrow>
+         (realizes (r) (\<And>x. PROP P (x))) \<equiv>
+         (\<And>x. PROP realizes (Null) (PROP P (x)))\<close>,
 
-      "(realizes (r) (\<And>x. PROP P (x))) \<equiv>  \
-    \  (\<And>x. PROP realizes (r (x)) (PROP P (x)))"] #>
+      \<open>(realizes (r) (\<And>x. PROP P (x))) \<equiv>
+       (\<And>x. PROP realizes (r (x)) (PROP P (x)))\<close>] #>
 
    Attrib.setup \<^binding>\<open>extraction_expand\<close> (Scan.succeed (extraction_expand false))
      "specify theorems to be expanded during extraction" #>
