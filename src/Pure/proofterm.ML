@@ -374,16 +374,15 @@ fun no_body_proofs (Abst (x, T, prf)) = Abst (x, T, no_body_proofs prf)
 fun proof_to_pure_proof thy =
   let
     val {pure_type, pure_term} = Pure_Deriv.pure_term_cache thy;
-    val pure_tvar = pure_type #> (fn Pure_Term.TV v => v);
 
     fun proof_const name prop typargs =
       let
-        val vs = rev ((fold_types o fold_atyps) (insert (op =) o pure_tvar) prop []);
-        val Ts = map pure_type typargs
-      in
-        Pure_Logic.Constp
-          ((name, pure_term prop), (Pure_TVars.make (vs ~~ Ts), Pure_Vars.empty))
-      end;
+        val vs =
+          Pure_TVars.build_list
+            (prop |> (fold_types o fold_atyps) (Pure_TVars.add_tvarsT o pure_type));
+        val instT =
+          Pure_TVars.build (fold2 (fn v => fn T => Pure_TVars.add (v, pure_type T)) vs typargs);
+      in Pure_Logic.Constp ((name, pure_term prop), (instT, Pure_Vars.empty)) end;
 
     fun pure_proof MinProof = Pure_Logic.Nop
       | pure_proof (PBound i) = Pure_Logic.BVp i
@@ -1153,11 +1152,11 @@ fun unconstrainT_proof algebra sorts_proof (ucontext: Logic.unconstrain_context)
 
 (** axioms and theorems **)
 
-val add_type_variables = (fold_types o fold_atyps) (insert (op =));
-fun type_variables_of t = rev (add_type_variables t []);
+fun type_variables_of t =
+  Types.build_list (t |> (fold_types o fold_atyps) Types.add_set);
 
-val add_variables = fold_aterms (fn a => (is_Var a orelse is_Free a) ? insert (op =) a);
-fun variables_of t = rev (add_variables t []);
+fun variables_of t =
+  Terms.build_list (t |> fold_aterms (fn a => (is_Var a orelse is_Free a) ? Terms.add_set a));
 
 fun test_args _ [] = true
   | test_args is (Bound i :: ts) =
@@ -1168,7 +1167,7 @@ fun is_fun (Type ("fun", _)) = true
   | is_fun (TVar _) = true
   | is_fun _ = false;
 
-fun vars_of t = map Var (build_rev (Term.add_vars t));
+fun vars_of t = map Var (Vars.build_list (Vars.add_vars t));
 
 fun add_funvars Ts (vs, t) =
   if is_fun (fastype_of1 (Ts, t)) then
@@ -1631,9 +1630,8 @@ local
 
 fun app_types shift prop Ts prf =
   let
-    val inst = type_variables_of prop ~~ Ts;
-    fun subst_same A =
-      (case AList.lookup (op =) inst A of SOME T => T | NONE => raise Same.SAME);
+    val inst = Types.make (type_variables_of prop ~~ Ts);
+    val subst_same = Term_Subst.subst_atomicT_same inst;
     val subst_type_same =
       Term.map_atyps_same
         (fn TVar ((a, i), S) => subst_same (TVar ((a, i - shift), S)) | A => subst_same A);
@@ -1756,10 +1754,11 @@ fun make_constraints_cprf thy env cprf =
               (case opTs of
                 NONE => fold_map (mk_tvar o Type.sort_of_atyp) prop_types env
               | SOME Ts => (Ts, env));
-            val prop' = subst_atomic_types (prop_types ~~ Ts)
-              (forall_intr_variables_term prop) handle ListPair.UnequalLengths =>
+            val instT =
+              Types.build (fold Types.add (prop_types ~~ Ts)) handle ListPair.UnequalLengths =>
                 error ("Wrong number of type arguments for " ^
-                  quote (Thm_Name.print_pos (guess_name prf)))
+                  quote (Thm_Name.print_pos (guess_name prf)));
+            val prop' = Term_Subst.subst_atomic_types instT (forall_intr_variables_term prop);
           in (prop', change_types (SOME Ts) prf, [], env', vTs) end;
 
     fun head_norm (prop, prf, cnstrts, env, vTs) =
@@ -1921,7 +1920,8 @@ fun reconstruct_proof thy prop cprf =
   in thawf (norm_proof env' prf) end handle MIN_PROOF () => MinProof;
 
 fun prop_of_atom prop Ts =
-  subst_atomic_types (type_variables_of prop ~~ Ts) (forall_intr_variables_term prop);
+  Term_Subst.subst_atomic_types (Types.make (type_variables_of prop ~~ Ts))
+    (forall_intr_variables_term prop);
 
 val head_norm = Envir.head_norm Envir.init;
 

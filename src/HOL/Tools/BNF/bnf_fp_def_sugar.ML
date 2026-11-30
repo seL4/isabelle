@@ -570,7 +570,7 @@ fun flip_rels ctxt n thm =
 
 fun mk_ctor_or_dtor get_T Ts t =
   let val Type (_, Ts0) = get_T (fastype_of t) in
-    Term.subst_atomic_types (Ts0 ~~ Ts) t
+    Term_Subst.subst_atomic_types (Types.make (Ts0 ~~ Ts)) t
   end;
 
 val mk_ctor = mk_ctor_or_dtor range_type;
@@ -597,7 +597,7 @@ fun mk_xtor_co_recs thy fp fpTs Cs ts0 =
       |> split_list;
     val rho = tvar_subst thy (fpTs0 @ Cs0) (fpTs @ Cs);
   in
-    map (Term.subst_TVars rho) ts0
+    map (Misc_Legacy.subst_TVars rho) ts0
   end;
 
 fun liveness_of_fp_bnf n bnf =
@@ -729,7 +729,7 @@ fun derive_map_set_rel_pred_thms plugins fp live As Bs C E abs_inverses ctr_defs
     val n = length ctr_Tss;
     val ms = map length ctr_Tss;
 
-    val B_ify_T = Term.typ_subst_atomic (As ~~ Bs);
+    val B_ify_T = Term_Subst.subst_atomicT (Types.make (As ~~ Bs));
 
     val fpBT = B_ify_T fpT;
     val live_AsBs = filter (op <>) (As ~~ Bs);
@@ -1674,7 +1674,7 @@ fun mk_coinduct_prem_ctr_concls ctxt Xss fpTss rs' n k udisc usels vdisc vsels c
           nth rs' (find_index (fn Xs => member (op =) Xs X) Xss)
           |> enforce_type ctxt domain_type T)
         (T, Xs_T)
-      |> Term.subst_atomic_types (flat Xss ~~ flat fpTss);
+      |> Term_Subst.subst_atomic_types (Types.make (flat Xss ~~ flat fpTss));
     fun build_rel_app usel vsel Xs_T =
       fold rapp [usel, vsel] (build_the_rel (fastype_of usel) Xs_T);
   in
@@ -1712,7 +1712,7 @@ fun mk_induct_attrs ctrss =
 fun derive_rel_induct_thms_for_types ctxt nn fpA_Ts As Bs ctrAss ctrAs_Tsss exhausts ctor_rel_induct
     ctor_defss ctor_injects pre_rel_defs abs_inverses live_nesting_rel_eqs =
   let
-    val B_ify_T = Term.typ_subst_atomic (As ~~ Bs);
+    val B_ify_T = Term_Subst.subst_atomicT (Types.make (As ~~ Bs));
     val B_ify = Term.map_types B_ify_T;
 
     val fpB_Ts = map B_ify_T fpA_Ts;
@@ -1884,7 +1884,7 @@ fun derive_rel_coinduct_thms_for_types ctxt nn fpA_Ts ns As Bs mss (ctr_sugars :
     abs_inverses abs_injects ctor_injects dtor_ctors rel_pre_defs ctor_defss dtor_rel_coinduct
     live_nesting_rel_eqs =
   let
-    val B_ify_T = Term.typ_subst_atomic (As ~~ Bs);
+    val B_ify_T = Term_Subst.subst_atomicT (Types.make (As ~~ Bs));
     val fpB_Ts = map B_ify_T fpA_Ts;
 
     val (Rs, IRs, fpAs, fpBs, _) =
@@ -2358,7 +2358,7 @@ fun define_co_datatypes prepare_plugins prepare_constraint prepare_typ prepare_t
         | kk => nth Xs kk)
       | freeze_fp T = T;
 
-    val unfreeze_fp = Term.typ_subst_atomic (Xs ~~ fake_Ts);
+    val unfreeze_fp = Term_Subst.subst_atomicT (Types.make (Xs ~~ fake_Ts));
 
     val ctrXs_Tsss = map (map (map freeze_fp)) fake_ctr_Tsss;
     val ctrXs_repTs = map mk_sumprodT_balanced ctrXs_Tsss;
@@ -2456,7 +2456,7 @@ fun define_co_datatypes prepare_plugins prepare_constraint prepare_typ prepare_t
         if alive then resort_tfree_or_tvar S B else A)
       liveness As Bs0;
 
-    val B_ify_T = Term.typ_subst_atomic (As ~~ Bs);
+    val B_ify_T = Term_Subst.subst_atomicT (Types.make (As ~~ Bs));
     val B_ify = Term.map_types B_ify_T;
 
     val live_AsBs = filter (op <>) (As ~~ Bs);
@@ -2475,7 +2475,7 @@ fun define_co_datatypes prepare_plugins prepare_constraint prepare_typ prepare_t
     val fpTs = map (domain_type o fastype_of) dtors;
     val fpBTs = map B_ify_T fpTs;
 
-    val real_unfreeze_fp = Term.typ_subst_atomic (Xs ~~ fpTs);
+    val real_unfreeze_fp = Term_Subst.subst_atomicT (Types.make (Xs ~~ fpTs));
 
     val ctr_Tsss = map (map (map real_unfreeze_fp)) ctrXs_Tsss;
     val ns = map length ctr_Tsss;
@@ -2543,7 +2543,7 @@ fun define_co_datatypes prepare_plugins prepare_constraint prepare_typ prepare_t
 
     fun mk_co_rec_transfer_goals lthy co_recs =
       let
-        val BE_ify = Term.subst_atomic_types (live_AsBs @ (Cs ~~ Es));
+        val BE_ify = Term_Subst.subst_atomic_types (Types.make (live_AsBs @ (Cs ~~ Es)));
 
         val ((Rs, Ss), names_lthy) = lthy
           |> mk_Frees "R" (map (uncurry mk_pred2T) live_AsBs)

@@ -805,7 +805,7 @@ fun construct_lfp mixfixes map_bs rel_bs pred_bs set_bss0 bs resBs (resDs, Dss) 
 
     val phi = Proof_Context.export_morphism lthy_old lthy;
     val str_inits =
-      map (Term.subst_atomic_types (map (`(Morphism.typ phi)) params') o Morphism.term phi)
+      map (Term_Subst.subst_atomic_types (Types.make (map (`(Morphism.typ phi)) params')) o Morphism.term phi)
         str_init_frees;
 
     val str_init_defs = map (fn def =>
@@ -917,7 +917,7 @@ fun construct_lfp mixfixes map_bs rel_bs pred_bs set_bss0 bs resBs (resDs, Dss) 
       |>> apsnd split_list o split_list;
 
     val Ts = map (fn name => Type (name, params')) T_names;
-    fun mk_Ts passive = map (Term.typ_subst_atomic (passiveAs ~~ passive)) Ts;
+    fun mk_Ts passive = map (Term_Subst.subst_atomicT (Types.make (passiveAs ~~ passive))) Ts;
     val Ts' = mk_Ts passiveBs;
     val Rep_Ts = map2 (fn info => fn T => Const (#Rep_name info, T --> initT)) T_glob_infos Ts;
     val Abs_Ts = map2 (fn info => fn T => Const (#Abs_name info, initT --> T)) T_glob_infos Ts;
@@ -965,7 +965,7 @@ fun construct_lfp mixfixes map_bs rel_bs pred_bs set_bss0 bs resBs (resDs, Dss) 
 
     val phi = Proof_Context.export_morphism lthy_old lthy;
     fun mk_ctors passive =
-      map (Term.subst_atomic_types (map (Morphism.typ phi) params' ~~ (mk_params passive)) o
+      map (Term_Subst.subst_atomic_types (Types.make (map (Morphism.typ phi) params' ~~ (mk_params passive))) o
         Morphism.term phi) ctor_frees;
     val ctors = mk_ctors passiveAs;
     val ctor's = mk_ctors passiveBs;
@@ -1134,7 +1134,7 @@ fun construct_lfp mixfixes map_bs rel_bs pred_bs set_bss0 bs resBs (resDs, Dss) 
 
     val phi = Proof_Context.export_morphism lthy_old lthy;
     fun mk_dtors params =
-      map (Term.subst_atomic_types (map (Morphism.typ phi) params' ~~ params) o Morphism.term phi)
+      map (Term_Subst.subst_atomic_types (Types.make (map (Morphism.typ phi) params' ~~ params)) o Morphism.term phi)
         dtor_frees;
     val dtors = mk_dtors params';
     val dtor_defs = map (fn def => HOLogic.mk_obj_eq (Morphism.thm phi def)) dtor_def_frees;
@@ -1573,7 +1573,7 @@ fun construct_lfp mixfixes map_bs rel_bs pred_bs set_bss0 bs resBs (resDs, Dss) 
 
         val cxs = map (SOME o Thm.cterm_of lthy) Izs;
         val Isetss_by_range' =
-          map (map (Term.subst_atomic_types (passiveAs ~~ passiveBs))) Isetss_by_range;
+          map (map (Term_Subst.subst_atomic_types (Types.make (passiveAs ~~ passiveBs)))) Isetss_by_range;
 
         val Iset_Imap0_thmss =
           let
@@ -1819,7 +1819,7 @@ fun construct_lfp mixfixes map_bs rel_bs pred_bs set_bss0 bs resBs (resDs, Dss) 
 
     val timer = time (timer "relator induction");
 
-    fun mk_Ts As = map (typ_subst_atomic (passiveAs ~~ As)) Ts;
+    fun mk_Ts As = map (Term_Subst.subst_atomicT (Types.make (passiveAs ~~ As))) Ts;
     val export = map (Morphism.term (Local_Theory.target_morphism lthy))
     val ((recs, (ctor_rec_thms, ctor_rec_unique_thm, ctor_rec_o_Imap_thms, ctor_rec_transfer_thms)),
         lthy) = lthy

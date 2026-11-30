@@ -126,8 +126,8 @@ fun corr_name thm_name vs =
 
 fun msg d s = writeln (Symbol.spaces d ^ s);
 
-fun vars_of t = map Var (build_rev (Term.add_vars t));
-fun frees_of t = map Free (build_rev (Term.add_frees t));
+fun vars_of t = map Var (Vars.build_list (Vars.add_vars t));
+fun frees_of t = map Free (Frees.build_list (Frees.add_frees t));
 fun vfs_of t = vars_of t @ frees_of t;
 
 val mkabs = fold_rev (fn v => fn t => Abs ("x", fastype_of v, abstract_over (v, t)));
@@ -137,6 +137,17 @@ val mkabsp = fold_rev (fn t => fn prf => AbsP ("H", SOME t, prf));
 fun strip_abs 0 t = t
   | strip_abs n (Abs (_, _, t)) = strip_abs (n-1) t
   | strip_abs _ _ = error "strip_abs: not an abstraction";
+
+fun typ_subst_TVars [] ty = ty
+  | typ_subst_TVars inst ty =
+      let
+        fun subst (Type (a, Ts)) = Type (a, map subst Ts)
+          | subst (T as TVar (xi, _)) = the_default T (AList.lookup (op =) inst xi)
+          | subst T = T;
+      in subst ty end;
+
+fun subst_TVars [] tm = tm
+  | subst_TVars inst tm = map_types (typ_subst_TVars inst) tm;
 
 val prf_subst_TVars = Proofterm.map_proof_types o typ_subst_TVars;
 
@@ -389,7 +400,7 @@ fun abs_corr_shyps thy thm vs xs prf =
     val atyps = fold_types (fold_atyps (insert (op =))) (Thm.prop_of thm) [];
     val Ts = map_filter (fn ((v, i), _) => if member (op =) vs v then
         SOME (TVar (("'" ^ v, i), [])) else NONE)
-      (build_rev (Term.add_vars prop'));
+      (Vars.build_list (Vars.add_vars prop'));
     val cs = maps (fn T => map (pair T) S) Ts;
     val constraints' = map Logic.mk_of_class cs;
     val typ_map = Term.strip_sortsT o

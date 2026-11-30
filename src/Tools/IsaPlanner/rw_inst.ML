@@ -8,8 +8,8 @@ schematic variable instantiation.
 signature RW_INST =
 sig
   val rw: Proof.context ->
-    ((indexname * (sort * typ)) list * (* type var instantiations *)
-     (indexname * (typ * term)) list) (* schematic var instantiations *)
+    (((indexname * sort) * typ) list * (* type var instantiations *)
+     ((indexname * typ) * term) list) (* schematic var instantiations *)
     * (string * typ) list (* Fake named bounds + types *)
     * (string * typ) list (* names of bound + types *)
     * term -> (* outer term for instantiation *)
@@ -112,14 +112,14 @@ fun mk_renamings ctxt tgt rule_inst =
 (* make a new fresh typefree instantiation for the given tvar *)
 fun new_tfree (tv as (ix,sort)) (pairs, used) =
   let val v = singleton (Name.variant_list used) (string_of_indexname ix)
-  in ((ix,(sort,TFree(v,sort)))::pairs, v::used) end;
+  in (((ix, sort), TFree(v,sort))::pairs, v::used) end;
 
 
 (* make instantiations to fix type variables that are not
    already instantiated (in ignore_ixs) from the list of terms. *)
 fun mk_fixtvar_tyinsts ignore_insts ts =
   let
-    val ignore_ixs = map fst ignore_insts;
+    val ignore_ixs = map (fst o fst) ignore_insts;
     val (tvars, tfrees) =
       fold_rev (fn t => fn (varixs, tfrees) =>
         (Misc_Legacy.add_term_tvars (t,varixs),
@@ -134,8 +134,8 @@ replace all occurrences in other instantiations - no loops are possible
 and thus only one-parsing of the instantiations is necessary. *)
 fun cross_inst insts =
   let
-    fun instL (ix, (ty,t)) = map (fn (ix2,(ty2,t2)) =>
-      (ix2, (ty2,Term.subst_vars ([], [(ix, t)]) t2)));
+    fun instL ((ix, ty), t) = map (fn ((ix2, ty2), t2) =>
+      ((ix2, ty2), Term_Subst.instantiate (TVars.empty, Vars.make1 ((ix, ty), t)) t2));
 
     fun cross_instL ([], l) = rev l
       | cross_instL ((ix, t) :: insts, l) =
@@ -146,8 +146,8 @@ fun cross_inst insts =
 (* as above but for types -- I don't know if this is needed, will we ever incur mixed up types? *)
 fun cross_inst_typs insts =
   let
-    fun instL (ix, (srt,ty)) =
-      map (fn (ix2,(srt2,ty2)) => (ix2, (srt2,Term.typ_subst_TVars [(ix, ty)] ty2)));
+    fun instL ((ix, srt), ty) = map (fn ((ix2, srt2), ty2) =>
+      ((ix2, srt2), Term_Subst.instantiateT (TVars.make1 ((ix, srt), ty)) ty2));
 
     fun cross_instL ([], l) = rev l
       | cross_instL ((ix, t) :: insts, l) =
@@ -174,23 +174,23 @@ fun rw ctxt ((nonfixed_typinsts, unprepinsts), FakeTs, Ts, outerterm) rule targe
     val typinsts = cross_inst_typs (nonfixed_typinsts @ fixtyinsts);
 
     (* certified instantiations for types *)
-    val ctyp_insts = TVars.make (map (fn (ix, (s, ty)) => ((ix, s), Thm.ctyp_of ctxt ty)) typinsts);
+    val ctyp_insts = TVars.make (map (fn ((ix, s), ty) => ((ix, s), Thm.ctyp_of ctxt ty)) typinsts);
 
     (* type instantiated versions *)
     val tgt_th_tyinst = Thm.instantiate (ctyp_insts,Vars.empty) target_thm;
     val rule_tyinst =  Thm.instantiate (ctyp_insts,Vars.empty) rule;
 
-    val term_typ_inst = map (fn (ix,(_,ty)) => (ix,ty)) typinsts;
+    val term_typ_inst = TVars.make typinsts;
     (* type instanitated outer term *)
-    val outerterm_tyinst = Term.subst_TVars term_typ_inst outerterm;
+    val outerterm_tyinst = Term_Subst.instantiate (term_typ_inst, Vars.empty) outerterm;
 
-    val FakeTs_tyinst = map (apsnd (Term.typ_subst_TVars term_typ_inst)) FakeTs;
-    val Ts_tyinst = map (apsnd (Term.typ_subst_TVars term_typ_inst)) Ts;
+    val FakeTs_tyinst = map (apsnd (Term_Subst.instantiateT term_typ_inst)) FakeTs;
+    val Ts_tyinst = map (apsnd (Term_Subst.instantiateT term_typ_inst)) Ts;
 
     (* type-instantiate the var instantiations *)
     val insts_tyinst =
-      fold_rev (fn (ix, (ty, t)) => fn insts_tyinst =>
-        (ix, (Term.typ_subst_TVars term_typ_inst ty, Term.subst_TVars term_typ_inst t))
+      fold_rev (fn ((ix, ty), t) => fn insts_tyinst =>
+        ((ix, Term_Subst.instantiateT term_typ_inst ty), Term_Subst.instantiate (term_typ_inst, Vars.empty) t)
           :: insts_tyinst) unprepinsts [];
 
     (* cross-instantiate *)
@@ -198,7 +198,7 @@ fun rw ctxt ((nonfixed_typinsts, unprepinsts), FakeTs, Ts, outerterm) rule targe
 
     (* create certms of instantiations *)
     val cinsts_tyinst =
-      Vars.make (map (fn (ix, (ty, t)) => ((ix, ty), Thm.cterm_of ctxt t)) insts_tyinst_inst);
+      Vars.make (map (fn (v, t) => (v, Thm.cterm_of ctxt t)) insts_tyinst_inst);
 
     (* The instantiated rule *)
     val rule_inst = rule_tyinst |> Thm.instantiate (TVars.empty, cinsts_tyinst);
@@ -212,8 +212,8 @@ fun rw ctxt ((nonfixed_typinsts, unprepinsts), FakeTs, Ts, outerterm) rule targe
     (* Create the specific version of the rule for this target application *)
     val outerterm_inst =
       outerterm_tyinst
-      |> Term.subst_Vars (map (fn (ix, (ty, t)) => (ix, t)) insts_tyinst_inst)
-      |> Term.subst_Vars (map (fn ((ix, ty), t) => (ix, t)) renamings);
+      |> Term_Subst.instantiate (TVars.empty, Vars.make insts_tyinst_inst)
+      |> Term_Subst.instantiate (TVars.empty, Vars.make renamings);
     val couter_inst = Thm.reflexive (Thm.cterm_of ctxt outerterm_inst);
     val (cprems, abstract_rule_inst) =
       rule_inst

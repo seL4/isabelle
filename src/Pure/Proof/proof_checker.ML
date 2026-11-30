@@ -83,7 +83,7 @@ fun thm_of_proof thy =
 
         fun thm_of_atom thm Ts =
           let
-            val tvars = build_rev (Term.add_tvars (Thm.full_prop_of thm));
+            val tvars = TVars.build_list (TVars.add_tvars (Thm.full_prop_of thm));
             val (names, thm') = Thm.varifyT_global' TFrees.empty thm;
             val ctye = tvars @ map #2 names ~~ map (Thm.global_ctyp_of thy) Ts;
           in

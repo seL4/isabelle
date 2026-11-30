@@ -35,7 +35,7 @@ fun inline_z3_defs _ [] = []
     else if rule = z3_apply_def_rule then
       inline_z3_defs defs (map (replace_dependencies_in_line (name, [])) lines)
     else
-      (name, role, Term.subst_atomic defs t, rule, deps) :: inline_z3_defs defs lines
+      (name, role, Term_Subst.subst_atomic (Terms.make defs) t, rule, deps) :: inline_z3_defs defs lines
 
 fun add_z3_hypotheses [] = I
   | add_z3_hypotheses hyps =

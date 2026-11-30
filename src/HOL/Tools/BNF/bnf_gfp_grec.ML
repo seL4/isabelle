@@ -184,15 +184,15 @@ fun merge_lists eq old1 old2 = (old1 |> subtract eq old2) @ old2;
 fun add_type_namesT (Type (s, Ts)) = insert (op =) s #> fold add_type_namesT Ts
   | add_type_namesT _ = I;
 
-fun Tsubst Y T = Term.typ_subst_atomic [(Y, T)];
-fun substT Y T = Term.subst_atomic_types [(Y, T)];
+fun Tsubst Y T = Term_Subst.subst_atomicT (Types.make1 (Y, T));
+fun substT Y T = Term_Subst.subst_atomic_types (Types.make1 (Y, T));
 
 fun freeze_types ctxt except_tvars Ts =
   let
     val As = fold Term.add_tvarsT Ts [] |> subtract (op =) except_tvars;
     val (Bs, _) = ctxt |> mk_TFrees' (map snd As);
   in
-    map (Term.typ_subst_TVars (map fst As ~~ Bs)) Ts
+    map (Misc_Legacy.typ_subst_TVars (map fst As ~~ Bs)) Ts
   end;
 
 fun typ_unify_disjointly thy (T, T') =
@@ -227,12 +227,12 @@ fun mk_version_fp_binding_ugly internal ctxt version fp_b pre =
   |> mk_internal internal ctxt Binding.concealed;
 
 fun mk_mapN ctxt live_AsBs TA bnf =
-  let val TB = Term.typ_subst_atomic live_AsBs TA in
+  let val TB = Term_Subst.subst_atomicT (Types.make live_AsBs) TA in
     enforce_type ctxt (snd o strip_typeN (length live_AsBs)) (TA --> TB) (map_of_bnf bnf)
   end;
 
 fun mk_relN ctxt live_AsBs TA bnf =
-  let val TB = Term.typ_subst_atomic live_AsBs TA in
+  let val TB = Term_Subst.subst_atomicT (Types.make live_AsBs) TA in
     enforce_type ctxt (snd o strip_typeN (length live_AsBs)) (mk_pred2T TA TB) (rel_of_bnf bnf)
   end;
 
@@ -648,7 +648,7 @@ fun define_embL name fp_b version Y Z fpT old_sig_T old_ssig_T other_summand_T s
     val x = Var (("x", 0), Y);
     val j = Var (("j", 0), fpT);
     val embL = Free (Binding.name_of embL_b, old_ssig_T --> ssig_T);
-    val dead_old_sig_map' = Term.subst_atomic_types [(Y, old_ssig_T), (Z, ssig_T)] dead_old_sig_map;
+    val dead_old_sig_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, old_ssig_T) (Z, ssig_T)) dead_old_sig_map;
     val Sig' = substT Y ssig_T Sig;
     val inl' = Inl_or_r_const ssig_old_sig_T ssig_other_summand_T;
 
@@ -672,7 +672,7 @@ fun define_Lam_base fp_b version Y Z preT ssig_T dead_pre_map Sig unsig dead_sig
     val dead_pre_map' = substT Z ssig_T dead_pre_map;
     val Sig' = substT Y ssig_T Sig;
     val unsig' = substT Y ssig_T unsig;
-    val dead_sig_map' = Term.subst_atomic_types [(Y, YpreT), (Z, ssig_T)] dead_sig_map;
+    val dead_sig_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, YpreT) (Z, ssig_T)) dead_sig_map;
 
     val rhs = HOLogic.mk_comp (unsig', dead_sig_map'
       $ Library.foldl1 HOLogic.mk_comp [Oper, Sig', dead_pre_map' $ VLeaf, snd']);
@@ -694,7 +694,7 @@ fun define_Lam_step_or_merge fp_b version Y preT unsig left_case right_case lthy
 fun define_Lam_step fp_b version Y Z preT old_ssig_T ssig_T dead_pre_map unsig rho embL old_Lam
     lthy =
   let
-    val dead_pre_map' = Term.subst_atomic_types [(Y, old_ssig_T), (Z, ssig_T)] dead_pre_map;
+    val dead_pre_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, old_ssig_T) (Z, ssig_T)) dead_pre_map;
     val left_case = HOLogic.mk_comp (dead_pre_map' $ embL, old_Lam);
   in
     define_Lam_step_or_merge fp_b version Y preT unsig left_case rho lthy
@@ -703,8 +703,8 @@ fun define_Lam_step fp_b version Y Z preT old_ssig_T ssig_T dead_pre_map unsig r
 fun define_Lam_merge fp_b version Y Z preT old1_ssig_T old2_ssig_T ssig_T dead_pre_map unsig embLL
     embLR old1_Lam old2_Lam lthy =
   let
-    val dead_pre_map' = Term.subst_atomic_types [(Y, old1_ssig_T), (Z, ssig_T)] dead_pre_map;
-    val dead_pre_map'' = Term.subst_atomic_types [(Y, old2_ssig_T), (Z, ssig_T)] dead_pre_map;
+    val dead_pre_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, old1_ssig_T) (Z, ssig_T)) dead_pre_map;
+    val dead_pre_map'' = Term_Subst.subst_atomic_types (Types.make2 (Y, old2_ssig_T) (Z, ssig_T)) dead_pre_map;
     val left_case = HOLogic.mk_comp (dead_pre_map' $ embLL, old1_Lam);
     val right_case = HOLogic.mk_comp (dead_pre_map'' $ embLR, old2_Lam);
   in
@@ -732,7 +732,7 @@ fun define_flat fp_b version Y Z fpT sig_T ssig_T Oper VLeaf CLeaf dead_sig_map 
     val Oper' = substT Y ssig_T Oper;
     val VLeaf' = substT Y ssig_T VLeaf;
     val CLeaf' = substT Y ssig_T CLeaf;
-    val dead_sig_map' = Term.subst_atomic_types [(Y, ssig_ssig_T), (Z, ssig_T)] dead_sig_map;
+    val dead_sig_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_ssig_T) (Z, ssig_T)) dead_sig_map;
 
     val Oper_eq = mk_Trueprop_eq (flat $ (Oper' $ sigx), Oper $ (dead_sig_map' $ flat $ sigx))
       |> Logic.all sigx;
@@ -762,11 +762,11 @@ fun define_eval_core fp_b version Y Z preT fpT sig_T ssig_T dtor Oper VLeaf CLea
     val Oper' = substT Y YpreT Oper;
     val VLeaf' = substT Y YpreT VLeaf;
     val CLeaf' = substT Y YpreT CLeaf;
-    val dead_pre_map' = Term.subst_atomic_types [(Y, ssig_ssig_T), (Z, ssig_T)] dead_pre_map;
+    val dead_pre_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_ssig_T) (Z, ssig_T)) dead_pre_map;
     val dead_pre_map'' = substT Z ssig_T dead_pre_map;
-    val dead_pre_map''' = Term.subst_atomic_types [(Y, fpT), (Z, ssig_T)] dead_pre_map;
-    val dead_sig_map' = Term.subst_atomic_types [(Y, Ypre_ssig_T), (Z, ssig_YpreT)] dead_sig_map;
-    val dead_ssig_map' = Term.subst_atomic_types [(Y, YpreT), (Z, Y)] dead_ssig_map;
+    val dead_pre_map''' = Term_Subst.subst_atomic_types (Types.make2 (Y, fpT) (Z, ssig_T)) dead_pre_map;
+    val dead_sig_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, Ypre_ssig_T) (Z, ssig_YpreT)) dead_sig_map;
+    val dead_ssig_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, YpreT) (Z, Y)) dead_ssig_map;
     val Lam' = substT Y ssig_T Lam;
     val fst' = fst_const YpreT;
     val snd' = snd_const YpreT;
@@ -790,7 +790,7 @@ fun define_eval fp_b version Y Z preT fpT ssig_T dtor dtor_unfold dead_ssig_map 
     val fp_ssig_T = Tsubst Y fpT ssig_T;
 
     val dtor_unfold' = substT Z fp_ssig_T dtor_unfold;
-    val dead_ssig_map' = Term.subst_atomic_types [(Y, fpT), (Z, fppreT)] dead_ssig_map;
+    val dead_ssig_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, fpT) (Z, fppreT)) dead_ssig_map;
     val eval_core' = substT Y fpT eval_core;
     val id' = HOLogic.id_const fpT;
 
@@ -807,7 +807,7 @@ fun define_cutSsig fp_b version Y Z preT ssig_T dead_pre_map VLeaf dead_ssig_map
     val ssig_ssig_preT = HOLogic.mk_prodT (ssig_T, ssig_preT);
 
     val h = Var (("h", 0), Y --> ssig_preT);
-    val dead_pre_map' = Term.subst_atomic_types [(Y, ssig_ssig_T), (Z, ssig_T)] dead_pre_map;
+    val dead_pre_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_ssig_T) (Z, ssig_T)) dead_pre_map;
     val dead_ssig_map' = substT Z ssig_ssig_preT dead_ssig_map;
     val eval_core' = substT Y ssig_T eval_core;
 
@@ -824,7 +824,7 @@ fun define_algLam fp_b version Y Z fpT ssig_T Oper VLeaf dead_sig_map eval lthy 
 
     val Oper' = substT Y fpT Oper;
     val VLeaf' = substT Y fpT VLeaf;
-    val dead_sig_map' = Term.subst_atomic_types [(Y, fpT), (Z, fp_ssig_T)] dead_sig_map;
+    val dead_sig_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, fpT) (Z, fp_ssig_T)) dead_sig_map;
 
     val rhs = Library.foldl1 HOLogic.mk_comp [eval, Oper', dead_sig_map' $ VLeaf'];
   in
@@ -854,10 +854,10 @@ fun define_corecUU fp_b version Y Z preT ssig_T dead_pre_map dead_ssig_map flat 
     val ssig_pre_ssig_T = Tsubst Y ssig_preT ssig_T;
 
     val h = Var (("h", 0), Y --> ssig_pre_ssig_T);
-    val dead_pre_map' = Term.subst_atomic_types [(Y, ssig_ssig_T), (Z, ssig_T)] dead_pre_map;
+    val dead_pre_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_ssig_T) (Z, ssig_T)) dead_pre_map;
     val eval_core' = substT Y ssig_T eval_core;
     val dead_ssig_map' =
-      Term.subst_atomic_types [(Y, ssig_preT), (Z, ssig_ssig_preT)] dead_ssig_map;
+      Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_preT) (Z, ssig_ssig_preT)) dead_ssig_map;
     val id' = HOLogic.id_const ssig_preT;
 
     val rhs = corecU $ Library.foldl1 HOLogic.mk_comp
@@ -872,7 +872,7 @@ fun derive_sig_transfer maybe_swap ctxt live_AsBs pre_rel sig_rel Rs R const pre
   let
     val RRpre_rel = list_comb (pre_rel, Rs) $ R;
     val RRsig_rel = list_comb (sig_rel, Rs) $ R;
-    val constB = Term.subst_atomic_types live_AsBs const;
+    val constB = Term_Subst.subst_atomic_types (Types.make live_AsBs) const;
 
     val goal = uncurry mk_rel_fun (maybe_swap (RRpre_rel, RRsig_rel)) $ const $ constB
       |> HOLogic.mk_Trueprop;
@@ -885,7 +885,7 @@ fun derive_sig_transfer maybe_swap ctxt live_AsBs pre_rel sig_rel Rs R const pre
 
 fun derive_transfer_by_transfer_prover ctxt live_AsBs Rs R const const_defs rel_eqs transfers =
   let
-    val constB = Term.subst_atomic_types live_AsBs const;
+    val constB = Term_Subst.subst_atomic_types (Types.make live_AsBs) const;
     val goal = mk_parametricity_goal ctxt (Rs @ [R]) const constB;
   in
     Variable.add_free_names ctxt goal []
@@ -900,10 +900,10 @@ fun derive_dtor_transfer ctxt live_EsFs Y Z pre_rel fp_rel Rs dtor dtor_rel_thm 
     val Type (\<^type_name>\<open>fun\<close>, [fpT, Type (\<^type_name>\<open>fun\<close>, [fpTB, \<^typ>\<open>bool\<close>])]) =
       snd (strip_typeN (length live_EsFs) (fastype_of fp_rel));
 
-    val pre_rel' = Term.subst_atomic_types [(Y, fpT), (Z, fpTB)] pre_rel;
+    val pre_rel' = Term_Subst.subst_atomic_types (Types.make2 (Y, fpT) (Z, fpTB)) pre_rel;
     val Rpre_rel = list_comb (pre_rel', Rs);
     val Rfp_rel = list_comb (fp_rel, Rs);
-    val dtorB = Term.subst_atomic_types live_EsFs dtor;
+    val dtorB = Term_Subst.subst_atomic_types (Types.make live_EsFs) dtor;
 
     val goal = HOLogic.mk_Trueprop (mk_rel_fun Rfp_rel (Rpre_rel $ Rfp_rel) $ dtor $ dtorB);
   in
@@ -917,16 +917,16 @@ fun derive_Lam_or_eval_core_transfer ctxt live_AsBs Y Z preT ssig_T Rs R pre_rel
     ssig_rel const const_def rel_eqs transfers =
   let
     val YpreT = HOLogic.mk_prodT (Y, preT);
-    val ZpreTB = typ_subst_atomic live_AsBs YpreT;
-    val ssig_TB = typ_subst_atomic live_AsBs ssig_T;
+    val ZpreTB = Term_Subst.subst_atomicT (Types.make live_AsBs) YpreT;
+    val ssig_TB = Term_Subst.subst_atomicT (Types.make live_AsBs) ssig_T;
 
-    val pre_rel' = Term.subst_atomic_types [(Y, ssig_T), (Z, ssig_TB)] pre_rel;
-    val sig_or_ssig_rel' = Term.subst_atomic_types [(Y, YpreT), (Z, ZpreTB)] sig_or_ssig_rel;
+    val pre_rel' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_T) (Z, ssig_TB)) pre_rel;
+    val sig_or_ssig_rel' = Term_Subst.subst_atomic_types (Types.make2 (Y, YpreT) (Z, ZpreTB)) sig_or_ssig_rel;
     val Rsig_or_ssig_rel' = list_comb (sig_or_ssig_rel', Rs);
     val RRpre_rel = list_comb (pre_rel, Rs) $ R;
     val RRssig_rel = list_comb (ssig_rel, Rs) $ R;
     val Rpre_rel' = list_comb (pre_rel', Rs);
-    val constB = subst_atomic_types live_AsBs const;
+    val constB = Term_Subst.subst_atomic_types (Types.make live_AsBs) const;
 
     val goal = mk_rel_fun (Rsig_or_ssig_rel' $ mk_rel_prod R RRpre_rel) (Rpre_rel' $ RRssig_rel)
         $ const $ constB
@@ -954,12 +954,12 @@ fun derive_proto_sctr_transfer_step_or_merge ctxt Y Z R dead_pre_rel dead_sig_re
 fun derive_sctr_transfer ctxt live_AsBs Y Z ssig_T Rs R pre_rel ssig_rel sctr sctr_def
     fp_k_T_rel_eqs transfers =
   let
-    val ssig_TB = typ_subst_atomic live_AsBs ssig_T;
+    val ssig_TB = Term_Subst.subst_atomicT (Types.make live_AsBs) ssig_T;
 
-    val pre_rel' = Term.subst_atomic_types [(Y, ssig_T), (Z, ssig_TB)] pre_rel;
+    val pre_rel' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_T) (Z, ssig_TB)) pre_rel;
     val Rpre_rel' = list_comb (pre_rel', Rs);
     val RRssig_rel = list_comb (ssig_rel, Rs) $ R;
-    val sctrB = subst_atomic_types live_AsBs sctr;
+    val sctrB = Term_Subst.subst_atomic_types (Types.make live_AsBs) sctr;
 
     val goal = HOLogic.mk_Trueprop (mk_rel_fun (Rpre_rel' $ RRssig_rel) RRssig_rel $ sctr $ sctrB);
   in
@@ -973,16 +973,16 @@ fun derive_corecUU_transfer ctxt live_AsBs Y Z Rs R preT ssig_T pre_rel fp_rel s
     cutSsig_def corecU_def corecUU_def fp_k_T_rel_eqs transfers =
   let
     val ssig_preT = Tsubst Y ssig_T preT;
-    val ssig_TB = typ_subst_atomic live_AsBs ssig_T;
-    val ssig_preTB = typ_subst_atomic live_AsBs ssig_preT;
+    val ssig_TB = Term_Subst.subst_atomicT (Types.make live_AsBs) ssig_T;
+    val ssig_preTB = Term_Subst.subst_atomicT (Types.make live_AsBs) ssig_preT;
 
-    val pre_rel' = Term.subst_atomic_types [(Y, ssig_T), (Z, ssig_TB)] pre_rel;
-    val ssig_rel' = Term.subst_atomic_types [(Y, ssig_preT), (Z, ssig_preTB)] ssig_rel;
+    val pre_rel' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_T) (Z, ssig_TB)) pre_rel;
+    val ssig_rel' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_preT) (Z, ssig_preTB)) ssig_rel;
     val Rpre_rel' = list_comb (pre_rel', Rs);
     val Rfp_rel = list_comb (fp_rel, Rs);
     val RRssig_rel = list_comb (ssig_rel, Rs) $ R;
     val Rssig_rel' = list_comb (ssig_rel', Rs);
-    val corecUUB = subst_atomic_types live_AsBs corecUU;
+    val corecUUB = Term_Subst.subst_atomic_types (Types.make live_AsBs) corecUU;
 
     val goal = mk_rel_fun (mk_rel_fun R (Rssig_rel' $ (Rpre_rel' $ RRssig_rel)))
         (mk_rel_fun R Rfp_rel) $ corecUU $ corecUUB
@@ -1013,7 +1013,7 @@ fun mk_natural_goal ctxt simple_T_mapfs fs t u =
 fun derive_natural_by_unfolding ctxt live_AsBs preT pre_map fs f const map_thms =
   let
     val ffpre_map = list_comb (pre_map, fs) $ f;
-    val constB = subst_atomic_types live_AsBs const;
+    val constB = Term_Subst.subst_atomic_types (Types.make live_AsBs) const;
 
     val goal = mk_natural_goal ctxt [(preT, ffpre_map)] (fs @ [f]) const constB;
   in
@@ -1027,7 +1027,7 @@ fun derive_natural_from_transfer ctxt live_AsBs simple_T_mapfs fs f const transf
   let
     val m = length live_AsBs;
 
-    val constB = Term.subst_atomic_types live_AsBs const;
+    val constB = Term_Subst.subst_atomic_types (Types.make live_AsBs) const;
     val goal = mk_natural_goal ctxt simple_T_mapfs (fs @ [f]) const constB;
   in
     Variable.add_free_names ctxt goal []
@@ -1040,11 +1040,11 @@ fun derive_natural_from_transfer ctxt live_AsBs simple_T_mapfs fs f const transf
 fun derive_natural_from_transfer_with_pre_type ctxt live_AsBs Y Z preT ssig_T pre_map ssig_map fs
     f =
   let
-    val ssig_TB = typ_subst_atomic live_AsBs ssig_T;
-    val preT' = Term.typ_subst_atomic [(Y, ssig_T), (Z, ssig_TB)] preT;
+    val ssig_TB = Term_Subst.subst_atomicT (Types.make live_AsBs) ssig_T;
+    val preT' = Term_Subst.subst_atomicT (Types.make2 (Y, ssig_T) (Z, ssig_TB)) preT;
 
     val ffpre_map = list_comb (pre_map, fs) $ f;
-    val pre_map' = Term.subst_atomic_types [(Y, ssig_T), (Z, ssig_TB)] pre_map;
+    val pre_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_T) (Z, ssig_TB)) pre_map;
     val fpre_map' = list_comb (pre_map', fs);
     val ffssig_map = list_comb (ssig_map, fs) $ f;
 
@@ -1062,7 +1062,7 @@ fun derive_Lam_Inl_Inr ctxt Y Z preT old_sig_T old_ssig_T k_T ssig_T dead_pre_ma
 
     val inl' = Inl_const Ypre_old_sig_T Ypre_k_T;
     val inr' = Inr_const Ypre_old_sig_T Ypre_k_T;
-    val dead_pre_map' = Term.subst_atomic_types [(Y, old_ssig_T), (Z, ssig_T)] dead_pre_map;
+    val dead_pre_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, old_ssig_T) (Z, ssig_T)) dead_pre_map;
     val Sig' = substT Y YpreT Sig;
     val Lam_o_Sig = HOLogic.mk_comp (Lam, Sig');
 
@@ -1104,7 +1104,7 @@ fun derive_flat_flat ctxt Y Z ssig_T x dead_ssig_map flat ssig_induct fp_map_id 
     val ssig_ssig_ssig_T = Tsubst Y ssig_T ssig_ssig_T;
 
     val x' = substT Y ssig_ssig_ssig_T x;
-    val dead_ssig_map' = Term.subst_atomic_types [(Y, ssig_ssig_T), (Z, ssig_T)] dead_ssig_map;
+    val dead_ssig_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_ssig_T) (Z, ssig_T)) dead_ssig_map;
     val flat' = substT Y ssig_T flat;
 
     val goal = mk_Trueprop_eq (flat $ (dead_ssig_map' $ flat $ x'), flat $ (flat' $ x'));
@@ -1129,9 +1129,9 @@ fun derive_eval_core_flat ctxt Y Z preT ssig_T dead_pre_map dead_ssig_map flat e
     val Ypre_ssig_ssig_T = Tsubst Y YpreT ssig_ssig_T;
     val ssig_YpreT = Tsubst Y ssig_T YpreT;
 
-    val dead_pre_map' = Term.subst_atomic_types [(Y, ssig_ssig_T), (Z, ssig_T)] dead_pre_map;
-    val dead_ssig_map' = Term.subst_atomic_types [(Y, Ypre_ssig_T), (Z, ssig_YpreT)] dead_ssig_map;
-    val dead_ssig_map'' = Term.subst_atomic_types [(Y, YpreT), (Z, Y)] dead_ssig_map;
+    val dead_pre_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_ssig_T) (Z, ssig_T)) dead_pre_map;
+    val dead_ssig_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, Ypre_ssig_T) (Z, ssig_YpreT)) dead_ssig_map;
+    val dead_ssig_map'' = Term_Subst.subst_atomic_types (Types.make2 (Y, YpreT) (Z, Y)) dead_ssig_map;
     val flat' = substT Y YpreT flat;
     val eval_core' = substT Y ssig_T eval_core;
     val x' = substT Y Ypre_ssig_ssig_T x;
@@ -1161,7 +1161,7 @@ fun derive_eval_flat ctxt Y Z fpT ssig_T dead_ssig_map flat eval x dead_pre_map_
     val fp_ssig_T = Tsubst Y fpT ssig_T;
     val fp_ssig_ssig_T = Tsubst Y fp_ssig_T ssig_T;
 
-    val dead_ssig_map' = Term.subst_atomic_types [(Y, fp_ssig_T), (Z, fpT)] dead_ssig_map;
+    val dead_ssig_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, fp_ssig_T) (Z, fpT)) dead_ssig_map;
     val flat' = substT Y fpT flat;
     val x' = substT Y fp_ssig_ssig_T x;
 
@@ -1185,7 +1185,7 @@ fun derive_eval_Oper ctxt live Y Z fpT sig_T ssig_T dead_sig_map Oper eval algLa
     val fp_ssig_T = Tsubst Y fpT ssig_T;
     val fp_ssig_sig_T = Tsubst Y fp_ssig_T sig_T;
 
-    val dead_sig_map' = Term.subst_atomic_types [(Y, fp_ssig_T), (Z, fpT)] dead_sig_map;
+    val dead_sig_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, fp_ssig_T) (Z, fpT)) dead_sig_map;
     val Oper' = substT Y fpT Oper;
     val x' = substT Y fp_ssig_sig_T x;
 
@@ -1219,7 +1219,7 @@ fun derive_extdd_mor ctxt Y Z preT fpT ssig_T dead_pre_map dtor extdd cutSsig f 
   let
     val ssig_preT = Tsubst Y ssig_T preT;
 
-    val dead_pre_map' = Term.subst_atomic_types [(Y, ssig_T), (Z, fpT)] dead_pre_map;
+    val dead_pre_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_T) (Z, fpT)) dead_pre_map;
     val f' = substT Z fpT f;
     val g' = substT Z ssig_preT g;
     val extdd_f = extdd $ f';
@@ -1244,7 +1244,7 @@ fun derive_mor_cutSsig_flat ctxt Y Z preT fpT ssig_T dead_pre_map dead_ssig_map 
   let
     val ssig_preT = Tsubst Y ssig_T preT;
 
-    val substYZ = Term.subst_atomic_types [(Y, ssig_T), (Z, fpT)];
+    val substYZ = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_T) (Z, fpT));
 
     val dead_pre_map' = substYZ dead_pre_map;
     val dead_ssig_map' = substYZ dead_ssig_map;
@@ -1255,7 +1255,7 @@ fun derive_mor_cutSsig_flat ctxt Y Z preT fpT ssig_T dead_pre_map dead_ssig_map 
     val id' = HOLogic.id_const ssig_T;
     val convol' = mk_convol (id', cutSsig_g);
     val dead_ssig_map'' =
-      Term.subst_atomic_types [(Y, ssig_T), (Z, range_type (fastype_of convol'))] dead_ssig_map;
+      Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_T) (Z, range_type (fastype_of convol'))) dead_ssig_map;
     val eval_core' = substT Y ssig_T eval_core;
     val eval_core_o_map = HOLogic.mk_comp (eval_core', dead_ssig_map'' $ convol');
 
@@ -1279,7 +1279,7 @@ fun derive_extdd_o_VLeaf ctxt Y Z preT fpT ssig_T dead_pre_map dtor VLeaf extdd 
   let
     val ssig_preT = Tsubst Y ssig_T preT;
 
-    val substYZ = Term.subst_atomic_types [(Y, ssig_T), (Z, fpT)];
+    val substYZ = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_T) (Z, fpT));
 
     val dead_pre_map' = substYZ dead_pre_map;
     val f' = substT Z fpT f;
@@ -1303,7 +1303,7 @@ fun derive_corecU_pointfree ctxt Y Z preT fpT ssig_T dead_pre_map dtor extdd cor
   let
     val ssig_preT = Tsubst Y ssig_T preT;
 
-    val substYZ = Term.subst_atomic_types [(Y, ssig_T), (Z, fpT)];
+    val substYZ = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_T) (Z, fpT));
 
     val dead_pre_map' = substYZ dead_pre_map;
     val g' = substT Z ssig_preT g;
@@ -1341,7 +1341,7 @@ fun derive_corecU_ctor_unique ctxt Y Z preT fpT ssig_T dead_pre_map ctor dtor VL
 
     val corecU_unique =
       let
-        val substYZ = Term.subst_atomic_types [(Y, ssig_T), (Z, fpT)];
+        val substYZ = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_T) (Z, fpT));
 
         val f' = substYZ f;
         val abs_f_o_VLeaf = Term.lambda f' (HOLogic.mk_comp (f', VLeaf));
@@ -1372,8 +1372,8 @@ fun derive_dtor_algLam ctxt Y Z preT fpT sig_T ssig_T dead_pre_map dtor dead_sig
 
     val id' = HOLogic.id_const fpT;
     val convol' = mk_convol (id', dtor);
-    val dead_pre_map' = Term.subst_atomic_types [(Y, fp_ssig_T), (Z, fpT)] dead_pre_map;
-    val dead_sig_map' = Term.subst_atomic_types [(Y, fpT), (Z, fppreT)] dead_sig_map;
+    val dead_pre_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, fp_ssig_T) (Z, fpT)) dead_pre_map;
+    val dead_sig_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, fpT) (Z, fppreT)) dead_sig_map;
     val Lam' = substT Y fpT Lam;
     val x' = substT Y fp_sig_T x;
 
@@ -1396,7 +1396,7 @@ fun derive_algLam_base ctxt Y Z preT fpT dead_pre_map ctor dtor algLam proto_sct
 
     val proto_sctr' = substT Y fpT proto_sctr;
 
-    val dead_pre_map' = Term.subst_atomic_types [(Y, fpT), (Z, fp_preT)] dead_pre_map;
+    val dead_pre_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, fpT) (Z, fp_preT)) dead_pre_map;
     val dead_pre_map_dtor = dead_pre_map' $ dtor;
 
     val goal = mk_Trueprop_eq (HOLogic.mk_comp (algLam, proto_sctr'), ctor);
@@ -1416,7 +1416,7 @@ fun derive_flat_embL ctxt Y Z old_ssig_T ssig_T dead_old_ssig_map embL old_flat 
     val old_ssig_old_ssig_T = Tsubst Y old_ssig_T old_ssig_T;
 
     val dead_old_ssig_map' =
-      Term.subst_atomic_types [(Y, old_ssig_T), (Z, ssig_T)] dead_old_ssig_map;
+      Term_Subst.subst_atomic_types (Types.make2 (Y, old_ssig_T) (Z, ssig_T)) dead_old_ssig_map;
     val embL' = substT Y ssig_T embL;
     val x' = substT Y old_ssig_old_ssig_T x;
 
@@ -1441,7 +1441,7 @@ fun derive_eval_core_embL ctxt Y Z preT old_ssig_T ssig_T dead_pre_map embL old_
     val YpreT = HOLogic.mk_prodT (Y, preT);
     val Ypre_old_ssig_T = Tsubst Y YpreT old_ssig_T;
 
-    val dead_pre_map' = Term.subst_atomic_types [(Y, old_ssig_T), (Z, ssig_T)] dead_pre_map;
+    val dead_pre_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, old_ssig_T) (Z, ssig_T)) dead_pre_map;
     val embL' = substT Y YpreT embL;
     val x' = substT Y Ypre_old_ssig_T x;
 
@@ -1531,8 +1531,8 @@ fun derive_dtor_algrho ctxt Y Z preT fpT k_T ssig_T dead_pre_map dead_k_map dtor
 
     val id' = HOLogic.id_const fpT;
     val convol' = mk_convol (id', dtor);
-    val dead_pre_map' = Term.subst_atomic_types [(Y, fp_ssig_T), (Z, fpT)] dead_pre_map;
-    val dead_k_map' = Term.subst_atomic_types [(Y, fpT), (Z, fppreT)] dead_k_map;
+    val dead_pre_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, fp_ssig_T) (Z, fpT)) dead_pre_map;
+    val dead_k_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, fpT) (Z, fppreT)) dead_k_map;
     val rho' = substT Y fpT rho;
     val x' = substT Y fp_k_T x;
 
@@ -1564,7 +1564,7 @@ fun derive_eval_sctr ctxt Y Z fpT ssig_T dead_pre_map ctor eval sctr proto_sctr_
   let
     val fp_ssig_T = Tsubst Y fpT ssig_T;
 
-    val dead_pre_map' = Term.subst_atomic_types [(Y, fp_ssig_T), (Z, fpT)] dead_pre_map;
+    val dead_pre_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, fp_ssig_T) (Z, fpT)) dead_pre_map;
     val sctr' = substT Y fpT sctr;
 
     val goal = mk_Trueprop_eq (HOLogic.mk_comp (eval, sctr'),
@@ -1585,9 +1585,9 @@ fun derive_corecUU_pointfree_unique ctxt Y Z preT fpT ssig_T dead_pre_map ctor d
     val ssig_pre_ssig_T = Tsubst Y ssig_preT ssig_T;
     val fp_ssig_T = Tsubst Y fpT ssig_T;
 
-    val dead_pre_map' = Term.subst_atomic_types [(Y, fp_ssig_T), (Z, fpT)] dead_pre_map;
-    val dead_pre_map'' = Term.subst_atomic_types [(Y, ssig_T), (Z, fp_ssig_T)] dead_pre_map;
-    val dead_ssig_map' = Term.subst_atomic_types [(Y, ssig_preT), (Z, fpT)] dead_ssig_map;
+    val dead_pre_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, fp_ssig_T) (Z, fpT)) dead_pre_map;
+    val dead_pre_map'' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_T) (Z, fp_ssig_T)) dead_pre_map;
+    val dead_ssig_map' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_preT) (Z, fpT)) dead_ssig_map;
     val dead_ssig_map'' = substT Z fpT dead_ssig_map;
     val f' = substT Z ssig_pre_ssig_T f;
     val g' = substT Z fpT g;
@@ -2925,8 +2925,8 @@ fun subsume_corec_info_expr ctxt expr1 expr2 =
 fun instantiate_corec_info thy res_T (info as {fpT, ...}) =
   let
     val As_rho = tvar_subst thy [fpT] [res_T];
-    val substAT = Term.typ_subst_TVars As_rho;
-    val substA = Term.subst_TVars As_rho;
+    val substAT = Misc_Legacy.typ_subst_TVars As_rho;
+    val substA = Misc_Legacy.subst_TVars As_rho;
     val phi = Morphism.typ_morphism "BNF" substAT $> Morphism.term_morphism "BNF" substA;
   in
     morph_corec_info phi info
@@ -3114,7 +3114,7 @@ fun prepare_friend_corec friend_name friend_T lthy =
           " in the argument types when it does not occur as an immediate argument of the result \
           \type constructor"));
 
-    val substDT = Term.typ_subst_atomic (Ds ~~ res_Ds);
+    val substDT = Term_Subst.subst_atomicT (Types.make (Ds ~~ res_Ds));
 
     val old_sig_T0 = Type (old_sig_T_name, As);
 

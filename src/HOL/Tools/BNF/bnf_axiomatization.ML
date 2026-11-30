@@ -46,7 +46,7 @@ fun prepare_decl prepare_plugins prepare_constraint prepare_typ
     val _ = "Trying to declare a BNF with no live variables" |> null lives ? error;
     val (lives', _) = BNF_Util.mk_TFrees (length lives)
       (fold Variable.declare_typ (map TFree vars) lthy);
-    val T' = Term.typ_subst_atomic (lives ~~ lives') T;
+    val T' = Term_Subst.subst_atomicT (Types.make (lives ~~ lives')) T;
     val mapT = map2 (curry op -->) lives lives' ---> T --> T';
     val setTs = map (fn U => T --> HOLogic.mk_setT U) lives;
     val bdT = BNF_Util.mk_relT (bd_type_T, bd_type_T);

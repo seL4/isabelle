@@ -357,7 +357,7 @@ fun add_ind_realizer rsets intrs induct raw_induct elims vs thy =
           no_elim = false, no_ind = false, skip_mono = false}
         rlzpreds rlzparams (map (fn (rintr, intr) =>
           ((Binding.name (Long_Name.base_name (short_name_of intr)), []),
-           subst_atomic rlzpreds' (Logic.unvarify_global rintr)))
+           Term_Subst.subst_atomic (Terms.make rlzpreds') (Logic.unvarify_global rintr)))
              (rintrs ~~ maps snd rss)) []) ||>
       Sign.root_path;
     val thy3 = fold (Global_Theory.hide_fact false o short_name_of) (#intrs ind_info) thy3';

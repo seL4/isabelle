@@ -571,7 +571,7 @@ end;
 
 (* extract specification text *)
 
-val norm_term = Envir.beta_norm oo Term.subst_atomic;
+val norm_term = Envir.beta_norm oo Term_Subst.subst_atomic o Terms.make;
 
 fun bind_def ctxt eq (env, eqs) =
   let

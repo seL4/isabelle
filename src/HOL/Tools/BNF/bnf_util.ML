@@ -233,7 +233,7 @@ fun Id_const T = Const (\<^const_name>\<open>Id\<close>, mk_relT (T, T));
 (** Operators **)
 
 fun enforce_type ctxt get_T T t =
-  Term.subst_TVars (tvar_subst (Proof_Context.theory_of ctxt) [get_T (fastype_of t)] [T]) t;
+  Misc_Legacy.subst_TVars (tvar_subst (Proof_Context.theory_of ctxt) [get_T (fastype_of t)] [T]) t;
 
 fun mk_converse R =
   let

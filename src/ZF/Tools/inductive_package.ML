@@ -160,7 +160,7 @@ let
          (case parts of
              [_] => []                        (*no mutual recursion*)
            | _ => rec_tms ~~          (*define the sets as Parts*)
-                  map (subst_atomic [(Free (X', \<^Type>\<open>i\<close>), big_rec_tm)]) parts));
+                  map (Term_Subst.instantiate_frees (TFrees.empty, Frees.make1 ((X', \<^Type>\<open>i\<close>), big_rec_tm))) parts));
 
   (*tracing: print the fixedpoint definition*)
   val dummy = if !Ind_Syntax.trace then

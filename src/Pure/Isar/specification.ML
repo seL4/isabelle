@@ -216,7 +216,8 @@ fun gen_axioms prep_stmt prep_att raw_decls raw_fixes raw_prems raw_concls thy =
     (*consts*)
     val (consts, consts_thy) = thy
       |> fold_map (fn ((b, _, mx), (_, t)) => Theory.specify_const ((b, Term.type_of t), mx)) decls;
-    val subst = Term.subst_atomic (map (#2 o #2) decls ~~ consts);
+    val inst = Terms.build (fold2 (fn (_, (_, x)) => fn c => Terms.add (x, c)) decls consts);
+    val subst = Term_Subst.subst_atomic inst;
 
     (*axioms*)
     val (axioms, axioms_thy) =

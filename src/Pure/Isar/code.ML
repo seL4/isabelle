@@ -114,10 +114,13 @@ fun args_number thy = length o binder_types o const_typ thy;
 
 fun devarify ty =
   let
-    val tys = build (fold_atyps (fn TVar vi_sort => AList.update (op =) vi_sort) ty);
+    val tys =
+      TVars.build_rev_list
+        (ty |> fold_atyps (fn TVar vi_sort => TVars.add_set vi_sort | _ => I));
     val vs = Name.invent_global_types (length tys);
-    val mapping = map2 (fn v => fn (vi, sort) => (vi, TFree (v, sort))) vs tys;
-  in Term.typ_subst_TVars mapping ty end;
+    val instT =
+      TVars.build (fold2 (fn v => fn (vi, sort) => TVars.add ((vi, sort), TFree (v, sort))) vs tys);
+  in Term_Subst.instantiateT instT ty end;
 
 fun typscheme thy (c, ty) =
   (map dest_TFree (Sign.const_typargs thy (c, ty)), Term.strip_sortsT ty);
@@ -1011,7 +1014,7 @@ fun cert_of_eqns ctxt c [] = Equations (dummy_thm ctxt c, [])
         val _ = map (fn thm => if c = const_eqn thy thm then ()
           else error ("Wrong head of code equation,\nexpected constant "
             ^ string_of_const thy c ^ "\n" ^ Thm.string_of_thm_global thy thm)) thms;
-        val tvars_of = build_rev o Term.add_tvarsT;
+        val tvars_of = TVars.build_list o TVars.add_tvarsT;
         val vss = map (tvars_of o snd o head_eqn) thms;
         val inter_sorts =
           build o fold (curry (Sorts.inter_sort (Sign.classes_of thy)) o snd);

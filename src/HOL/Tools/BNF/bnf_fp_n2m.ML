@@ -114,7 +114,7 @@ fun construct_mutualized_fp fp mutual_cliques fpTs indexed_fp_ress bs resBs (res
     val allBs = Bs @ Xs;
     val phiTs = map2 mk_pred2T As Bs;
     val thetaBs = As ~~ Bs;
-    val fpTs' = map (Term.typ_subst_atomic thetaBs) fpTs;
+    val fpTs' = map (Term_Subst.subst_atomicT (Types.make thetaBs)) fpTs;
     val fold_thetaAs = Xs ~~ fpTs;
     val fold_thetaBs = Xs ~~ fpTs';
     val pre_phiTs = map2 mk_pred2T fpTs fpTs';
@@ -124,11 +124,11 @@ fun construct_mutualized_fp fp mutual_cliques fpTs indexed_fp_ress bs resBs (res
         val ctors = map2 (force_typ names_lthy o (fn T => dummyT --> T)) fpTs (of_fp_res #ctors);
         val dtors = map2 (force_typ names_lthy o (fn T => T --> dummyT)) fpTs (of_fp_res #dtors);
       in
-        ((ctors, dtors), `(map (Term.subst_atomic_types thetaBs)) (case_fp fp ctors dtors))
+        ((ctors, dtors), `(map (Term_Subst.subst_atomic_types (Types.make thetaBs))) (case_fp fp ctors dtors))
       end;
 
     val absATs = map (domain_type o fastype_of) ctors;
-    val absBTs = map (Term.typ_subst_atomic thetaBs) absATs;
+    val absBTs = map (Term_Subst.subst_atomicT (Types.make thetaBs)) absATs;
     val xTs = map (domain_type o fastype_of) xtors;
     val yTs = map (domain_type o fastype_of) xtor's;
 
@@ -188,8 +188,8 @@ fun construct_mutualized_fp fp mutual_cliques fpTs indexed_fp_ress bs resBs (res
 
     fun cast castA castB pre_rel =
       let
-        val castAB = mk_vimage2p (Term.subst_atomic_types fold_thetaAs castA)
-          (Term.subst_atomic_types fold_thetaBs castB);
+        val castAB = mk_vimage2p (Term_Subst.subst_atomic_types (Types.make fold_thetaAs) castA)
+          (Term_Subst.subst_atomic_types (Types.make fold_thetaBs) castB);
       in
         fold_rev (fold_rev Term.absdummy) [phiTs, pre_phiTs]
           (castAB $ Term.list_comb (pre_rel, map Bound (live - 1 downto 0)))
@@ -283,7 +283,7 @@ fun construct_mutualized_fp fp mutual_cliques fpTs indexed_fp_ress bs resBs (res
 
         val approx_un_fold = raw_un_fold
           |> force_typ names_lthy (replicate (nth ns i) dummyT ---> TU);
-        val subst = Term.typ_subst_atomic fold_thetaAs;
+        val subst = Term_Subst.subst_atomicT (Types.make fold_thetaAs);
 
         fun mk_fp_absT_repT fp_repT fp_absT = mk_absT thy fp_repT fp_absT ooo mk_repT;
         val mk_fp_absT_repTs = @{map 5} mk_fp_absT_repT fp_repTs fp_absTs absTs repTs;
@@ -348,7 +348,7 @@ fun construct_mutualized_fp fp mutual_cliques fpTs indexed_fp_ress bs resBs (res
                 let
                   val smapT = replicate live dummyT ---> mk_co_algT sF' F;
                   fun hidden_to_unit t =
-                    Term.subst_TVars (map (rpair HOLogic.unitT) (Term.add_tvar_names t [])) t;
+                    Misc_Legacy.subst_TVars (map (rpair HOLogic.unitT) (Term.add_tvar_names t [])) t;
                   val smap = map_of_bnf (nth bnfs i)
                     |> force_typ names_lthy smapT
                     |> hidden_to_unit;
@@ -546,13 +546,13 @@ fun construct_mutualized_fp fp mutual_cliques fpTs indexed_fp_ress bs resBs (res
 
     val xtor_un_fold_transfer_thms =
       mk_xtor_co_iter_transfer_thms fp pre_rels XYphis XYphis rels ABphis
-        xtor_un_folds' (map (subst_atomic_types (ABs @ XYs)) xtor_un_folds') tac lthy;
+        xtor_un_folds' (map (Term_Subst.subst_atomic_types (Types.make (ABs @ XYs))) xtor_un_folds') tac lthy;
 
     val timer = time (timer "Nested-to-mutual (co)iteration");
 
     val xtor_maps = of_fp_res #xtor_maps;
     val xtor_rels = of_fp_res #xtor_rels;
-    fun mk_Ts Cs = map (typ_subst_atomic (As ~~ Cs)) fpTs;
+    fun mk_Ts Cs = map (Term_Subst.subst_atomicT (Types.make (As ~~ Cs))) fpTs;
     val phi = Local_Theory.target_morphism lthy;
     val export = map (Morphism.term phi);
     val ((xtor_co_recs, (xtor_co_rec_thms, xtor_co_rec_unique_thm, xtor_co_rec_o_map_thms,

@@ -106,7 +106,7 @@ fun generate_datatype_size (fp_sugars as ({T = Type (_, As), BT = Type (_, Bs), 
       val T_names = map dest_Type_name Ts;
       val nn = length Ts;
 
-      val B_ify = Term.typ_subst_atomic (As ~~ Bs);
+      val B_ify = Term_Subst.subst_atomicT (Types.make (As ~~ Bs));
 
       val recs = map (#co_rec o the o #fp_co_induct_sugar) fp_sugars;
       val rec_thmss = map (#co_rec_thms o the o #fp_co_induct_sugar) fp_sugars;
@@ -114,7 +114,7 @@ fun generate_datatype_size (fp_sugars as ({T = Type (_, As), BT = Type (_, Bs), 
       val rec_arg_Ts = binder_fun_types rec_T1;
       val Cs = map body_type rec_Ts;
       val Cs_rho = map (rpair HOLogic.natT) Cs;
-      val substCnatT = Term.subst_atomic_types Cs_rho;
+      val substCnatT = Term_Subst.subst_atomic_types (Types.make Cs_rho);
 
       val f_Ts = map mk_to_natT As;
       val f_TsB = map mk_to_natT Bs;

@@ -264,18 +264,17 @@ fun add_const_certify (name, T) thy = thy |> add_const (name, certify_type thy T
 
 (* classes *)
 
-local val {typ, typargs} = make_type_scheme Pure_Term.classT in
+val classT = make_type_scheme (FUN (Pure_Term.itselfT Pure_Term.aT, PROP));
 
 fun add_class name = map_thy (fn (types, classes, consts) =>
   let
     val const = Pure_Term.class_const name;
     val i = serial ();
     val class_decl = {const = const, serial = i};
+    val {typ, typargs} = classT;
     val const_decl = {typ = typ, typargs = typargs, class = SOME name, serial = i};
     val classes' = classes |> add_decl classK (name, class_decl);
     val consts' = consts |> add_decl constK (const, const_decl);
   in (types, classes', consts') end);
-
-end;
 
 end;

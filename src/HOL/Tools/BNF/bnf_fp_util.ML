@@ -732,7 +732,7 @@ fun derive_xtor_co_recs fp bs mk_Ts (Dss, resDs) pre_bnfs xtors0 un_folds0
     val ABs = As ~~ Bs;
     val XYs = Xs ~~ Ys;
 
-    val Us = map (typ_subst_atomic ABs) Ts;
+    val Us = map (Term_Subst.subst_atomicT (Types.make ABs)) Ts;
 
     val TFTs = @{map 2} (fn Ds => mk_T_of_bnf Ds (As @ Ts)) Dss pre_bnfs;
 
@@ -762,7 +762,7 @@ fun derive_xtor_co_recs fp bs mk_Ts (Dss, resDs) pre_bnfs xtors0 un_folds0
       xtors co_rec_ss co_rec_maps absT_info_opts;
 
     val theta = Xs ~~ co_rec_Xs;
-    val co_rec_un_folds = map (subst_atomic_types theta) un_folds;
+    val co_rec_un_folds = map (Term_Subst.subst_atomic_types (Types.make theta)) un_folds;
 
     val co_rec_spec0s = map (fn un_fold => list_comb (un_fold, co_rec_strs)) co_rec_un_folds;
 
@@ -792,7 +792,7 @@ fun derive_xtor_co_recs fp bs mk_Ts (Dss, resDs) pre_bnfs xtors0 un_folds0
       mk_unabs_def n (HOLogic.mk_obj_eq (Morphism.thm phi def))) co_rec_def_frees;
 
     val xtor_un_fold_xtor_thms =
-      mk_xtor_un_fold_xtor_thms lthy fp (map (Term.subst_atomic_types (Xs ~~ Ts)) un_folds)
+      mk_xtor_un_fold_xtor_thms lthy fp (map (Term_Subst.subst_atomic_types (Types.make (Xs ~~ Ts))) un_folds)
         xtors xtor_un_fold_unique map_id0s absT_info_opts;
 
     val co_rec_id_thms =
@@ -901,7 +901,7 @@ fun derive_xtor_co_recs fp bs mk_Ts (Dss, resDs) pre_bnfs xtors0 un_folds0
             map2 (fn rel => mk_rel_co_product (Term.list_comb (rel, ABphis))) rels XYphis;
         in
           mk_xtor_co_iter_transfer_thms fp pre_rels rec_phis XYphis rels ABphis
-            co_recs (map (subst_atomic_types (ABs @ XYs)) co_recs) tac lthy
+            co_recs (map (Term_Subst.subst_atomic_types (Types.make (ABs @ XYs))) co_recs) tac lthy
         end
       else
         replicate n TrueI (* FIXME *);

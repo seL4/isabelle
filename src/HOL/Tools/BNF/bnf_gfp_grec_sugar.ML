@@ -676,8 +676,8 @@ fun derive_coinduct ctxt (fpT as Type (fpT_name, fpT_args)) dtor_coinduct =
 
     val X' = TVar ((X_s, maxidx_of_typ fpT + 1), \<^sort>\<open>type\<close>);
     val As_rho = tvar_subst thy T0_args fpT_args;
-    val substXAT = Term.typ_subst_TVars As_rho o Tsubst X X';
-    val substXA = Term.subst_TVars As_rho o substT X X';
+    val substXAT = Misc_Legacy.typ_subst_TVars As_rho o Tsubst X X';
+    val substXA = Misc_Legacy.subst_TVars As_rho o substT X X';
     val phi = Morphism.typ_morphism "BNF" substXAT $> Morphism.term_morphism "BNF" substXA;
 
     fun mk_applied_cong arg =
@@ -1097,7 +1097,7 @@ fun extract_rho_from_equation
           fp_sugar_of lthy T_name;
         val T = body_type (fastype_of casex);
       in
-        Term.subst_atomic_types ((T :: Ts) ~~ (U :: Us)) casex
+        Term_Subst.subst_atomic_types (Types.make ((T :: Ts) ~~ (U :: Us))) casex
       end;
 
     fun deduce_according_type default_T [] = default_T
@@ -1221,7 +1221,7 @@ fun extract_rho_from_equation
                 let
                   val arg' = arg |> typ_before explore params;
                   val Type (_, Us) = fastype_of1 (bound_Us, arg');
-                  val disc' = disc |> Term.subst_TVars (map (fst o dest_TVar) Ts ~~ Us);
+                  val disc' = disc |> Misc_Legacy.subst_TVars (map (fst o dest_TVar) Ts ~~ Us);
                 in
                   disc' $ arg'
                 end
@@ -1245,7 +1245,7 @@ fun extract_rho_from_equation
                 let
                   val args' = args |> map (typ_before explore params);
                   val Type (_, Us) = fastype_of1 (bound_Us, hd args');
-                  val sel' = sel |> Term.subst_TVars (map (fst o dest_TVar) Ts ~~ Us);
+                  val sel' = sel |> Misc_Legacy.subst_TVars (map (fst o dest_TVar) Ts ~~ Us);
                 in
                   build_function_after_encapsulation sel sel' params args args'
                 end
@@ -1320,7 +1320,7 @@ fun extract_rho_from_equation
       in TVar ((a, 0), []) end
 
     fun instantiate_type inferred_types =
-      Term.typ_subst_TVars (map (apfst (fst o dest_TVar)) inferred_types);
+      Misc_Legacy.typ_subst_TVars (map (apfst (fst o dest_TVar)) inferred_types);
 
     fun chose_unknown_TVar (T as TVar _) = SOME T
       | chose_unknown_TVar (Type (_, Ts)) =
@@ -1608,8 +1608,8 @@ fun mk_rho_parametricity_goal ctxt Y Z preT ssig_T dead_pre_rel dead_k_rel dead_
     val ZpreT = Tsubst Y Z YpreT;
     val ssigZ_T = Tsubst Y Z ssig_T;
 
-    val dead_pre_rel' = Term.subst_atomic_types [(Y, ssig_T), (Z, ssigZ_T)] dead_pre_rel;
-    val dead_k_rel' = Term.subst_atomic_types [(Y, YpreT), (Z, ZpreT)] dead_k_rel;
+    val dead_pre_rel' = Term_Subst.subst_atomic_types (Types.make2 (Y, ssig_T) (Z, ssigZ_T)) dead_pre_rel;
+    val dead_k_rel' = Term_Subst.subst_atomic_types (Types.make2 (Y, YpreT) (Z, ZpreT)) dead_k_rel;
 
     val (R, _) = ctxt
       |> yield_singleton (mk_Frees "R") (mk_pred2T Y Z);
@@ -1997,7 +1997,7 @@ fun prepare_corec_ursive_cmd {verbose, long} opts (raw_fixes, raw_eq) lthy =
           prepare_friend_corec fun_name fun_T lthy'';
         val friend_parse_info = friend_parse_info_of lthy''' arg_Ts res_T buffer;
 
-        val parsed_eq' = parsed_eq ||> subst_atomic [(fun_free, fun_t)];
+        val parsed_eq' = parsed_eq ||> Term_Subst.subst_atomic (Terms.make1 (fun_free, fun_t));
       in
         lthy'''
         |> extract_rho_return_transfer_goals b version dead_pre_bnf dead_k_bnf Y Z preT k_T ssig_T

@@ -111,7 +111,7 @@ val is_funtype = fn (Type ("fun", [_, _])) => true | _ => false;
 fun mk_identity T = Abs (Name.uu, T, Bound 0);
 val is_identity = fn (Abs (_, _, Bound 0)) => true | _ => false;
 
-fun instantiate t Ts = Term.subst_TVars
+fun instantiate t Ts = Misc_Legacy.subst_TVars
   ((Term.add_tvar_namesT (fastype_of t) []) ~~ rev Ts) t;
 
 exception COERCION_GEN_ERROR of unit -> string * Buffer.T;
@@ -697,8 +697,8 @@ fun gen_coercion ctxt err tye TU =
                     val insts =
                       inst_collect tye (err ++> "Could not insert complex coercion")
                         (domain_type (fastype_of co)) coT;
-                    val co' = Term.subst_TVars insts co;
-                    val co_after = gen (Type (b, (map (typ_subst_TVars insts) Us')), T2);
+                    val co' = Misc_Legacy.subst_TVars insts co;
+                    val co_after = gen (Type (b, (map (Misc_Legacy.typ_subst_TVars insts) Us')), T2);
                   in
                     Abs (Name.uu, T1, Library.foldr (op $)
                       (filter (not o is_identity) [co_after, co', co_before], Bound 0))
@@ -762,7 +762,7 @@ fun function_of ctxt err tye T =
           val insts =
             inst_collect tye (err ++> "Could not insert complex coercion")
               (domain_type (fastype_of co)) coT;
-          val co' = Term.subst_TVars insts co;
+          val co' = Misc_Legacy.subst_TVars insts co;
         in
           Abs (Name.uu, Type (C, Ts), Library.foldr (op $)
             (filter (not o is_identity) [co', co_before], Bound 0))

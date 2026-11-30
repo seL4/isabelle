@@ -508,7 +508,7 @@ fun unify_first_prem_with_concl ctxt i th =
 
     fun add_terms tp inst =
       if exists (pair_untyped_aconv tp) inst then inst
-      else tp :: map (apsnd (subst_atomic [tp])) inst
+      else tp :: map (apsnd (Term_Subst.subst_atomic (Terms.make1 tp))) inst
 
     fun is_flex t =
       (case strip_comb t of

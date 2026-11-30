@@ -294,7 +294,7 @@ final class Thy_Conditions private(
       List.from(
         for (case (a, Exn.Res(b)) <- rep.iterator if b.nonEmpty)
           yield "condition " + a.toString + " is " + b)
-    if (bads.isEmpty) "" else bads.mkString("(", ",", ")")
+    if (bads.isEmpty) "" else bads.mkString("(", ", ", ")")
   }
 
   def domain(

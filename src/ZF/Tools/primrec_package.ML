@@ -88,7 +88,7 @@ fun process_eqn thy (eq, rec_fn_opt) =
 
 (*Instantiates a recursor equation with constructor arguments*)
 fun inst_recursor ((_ $ constr, rhs), cargs') =
-    subst_atomic (#2 (strip_comb constr) ~~ map Free cargs') rhs;
+    Term_Subst.subst_atomic (Terms.make (#2 (strip_comb constr) ~~ map Free cargs')) rhs;
 
 
 (*Convert a list of recursion equations into a recursor call*)

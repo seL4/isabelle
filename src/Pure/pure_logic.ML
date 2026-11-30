@@ -439,11 +439,11 @@ fun proof_const (a, A) : proof_const =
   in ((a, A), (instT, inst)) end;
 
 fun proof_const_typargs (((_, A), (instT, _)): proof_const) =
-  Pure_TVars.build (A |> Pure_TVars.add_tvars) |> Pure_TVars.list_set
+  Pure_TVars.build_list (A |> Pure_TVars.add_tvars)
   |> map (fn v => (v, the_default (TV v) (Pure_TVars.lookup instT v)));
 
 fun proof_const_args (((_, A), (_, inst)): proof_const) =
-  Pure_Vars.build (A |> Pure_Vars.add_vars) |> Pure_Vars.list_set
+  Pure_Vars.build_list (A |> Pure_Vars.add_vars)
   |> map (fn v => (v, the_default (FV v) (Pure_Vars.lookup inst v)));
 
 fun make_const_proof (f, g) ((a, insts): proof_const) =

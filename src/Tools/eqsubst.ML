@@ -7,8 +7,8 @@ Perform a substitution using an equation.
 signature EQSUBST =
 sig
   type match =
-    ((indexname * (sort * typ)) list (* type instantiations *)
-      * (indexname * (typ * term)) list) (* term instantiations *)
+    (((indexname * sort) * typ) list (* type instantiations *)
+      * ((indexname * typ) * term) list) (* term instantiations *)
     * (string * typ) list (* fake named type abs env *)
     * (string * typ) list (* type abs env *)
     * term (* outer term *)
@@ -60,8 +60,8 @@ fun unfix_frees frees =
 
 
 type match =
-  ((indexname * (sort * typ)) list (* type instantiations *)
-   * (indexname * (typ * term)) list) (* term instantiations *)
+  (((indexname * sort) * typ) list (* type instantiations *)
+   * ((indexname * typ) * term) list) (* term instantiations *)
   * (string * typ) list (* fake named type abs env *)
   * (string * typ) list (* type abs env *)
   * term; (* outer term *)
@@ -157,8 +157,8 @@ fun clean_unify ctxt ix (a as (pat, tgt)) =
           (* FIXME is it right to throw away the flexes?
              or should I be using them somehow? *)
           fun mk_insts env =
-            (Vartab.dest (Envir.type_env env),
-             Vartab.dest (Envir.term_env env));
+            (build (Envir.type_env env |> Vartab.fold_rev (fn (v, (S, T)) => cons ((v, S), T))),
+             build (Envir.term_env env |> Vartab.fold_rev (fn (v, (T, t)) => cons ((v, T), t))))
           val initenv =
             Envir.Envir {maxidx = ix2, tenv = Vartab.empty, tyenv = typinsttab};
           val useq = Unify.smash_unifiers (Context.Proof ctxt) [a] initenv

@@ -247,7 +247,7 @@ fun mk_goal ctxt t =
     fun tvar_to_tfree ((name, _), sort) = (name, sort);
     val tvars = Term.add_tvars t [];
     val new_frees = map TFree (Term.variant_bounds t (map tvar_to_tfree tvars));
-    val u = subst_atomic_types ((map TVar tvars) ~~ new_frees) t;
+    val u = Term_Subst.subst_atomic_types (Types.make ((map TVar tvars) ~~ new_frees)) t;
     val T = fastype_of t;
     val U = fastype_of u;
     val R = [T,U] ---> \<^typ>\<open>bool\<close>
@@ -287,7 +287,7 @@ fun mk_cond_goal ctxt thm =
     val goal_subst = ixs ~~ As;
     val thm_subst = ixs ~~ (map2 mk_abs_helper Ts' As);
     val thm' = thm |> Drule.infer_instantiate ctxt (map (apsnd (Thm.cterm_of ctxt)) thm_subst);
-  in (goal |> Term.subst_Vars goal_subst, thm') end;
+  in (goal |> Misc_Legacy.subst_Vars goal_subst, thm') end;
 
 fun mk_param_goal_from_eq_def ctxt thm =
   let
@@ -409,7 +409,7 @@ fun gen_abstract_equalities ctxt (dest : term -> term * (term -> term)) thm =
     val names = map (K "") eqTs |> Name.variant_list used
     val frees = map Free (names ~~ eqTs)
     val prems = map (HOLogic.mk_Trueprop o mk_is_equality) frees
-    val prop1 = mk_prop' (Term.subst_atomic (eq_consts ~~ frees) t)
+    val prop1 = mk_prop' (Term_Subst.subst_atomic (Terms.make (eq_consts ~~ frees)) t)
     val prop2 = fold Logic.all frees (Logic.list_implies (prems, prop1))
     val cprop = Thm.cterm_of ctxt prop2
     val equal_thm = Simplifier.rewrite_wrt ctxt false [is_equality_lemma] cprop

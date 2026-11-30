@@ -1,6 +1,6 @@
 (*  Title:      Pure/ROOT.ML
     Author:     Makarius
-    UUID:       d4540011-c6dc-4033-901a-0c70f4ce099f
+    UUID:       a3d08510-3638-4861-aad5-dbddd4df76c6
 
 Main entry point for the Isabelle/Pure bootstrap process.
 

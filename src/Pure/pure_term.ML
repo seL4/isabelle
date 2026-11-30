@@ -35,7 +35,6 @@ sig
   val strip_FUNs: T -> T list * T
   val aT: T
   val itselfT: T -> T
-  val classT: T
   val dummyT: T
   val class_const: class -> string
   val unnamed_tvar: int -> TV
@@ -104,7 +103,6 @@ fun strip_FUNs (FUN (T, U)) = strip_FUNs U |>> cons T
 val aT = TV (("'a", ~1), []);
 
 fun itselfT T = CON1 ("itself", T);
-val classT = FUN (itselfT aT, PROP);
 
 val dummyT = CON0 "dummy";
 

@@ -296,7 +296,7 @@ fun mk_infos_of_mutually_recursive_new_datatypes prefs check_names fpT_names0 lt
 
     fun mk_ctr_of ({fp_ctr_sugar = {ctr_sugar = {ctrs, ...}, ...}, ...} : fp_sugar) (Type (_, Ts)) =
       map (mk_ctr Ts) ctrs;
-    val substAT = Term.typ_subst_atomic (var_As ~~ As);
+    val substAT = Term_Subst.subst_atomicT (Types.make (var_As ~~ As));
 
     val Xs' = map #X fp_sugars';
     val ctrXs_Tsss' = map (map (map substAT) o #ctrXs_Tss o #fp_ctr_sugar) fp_sugars';

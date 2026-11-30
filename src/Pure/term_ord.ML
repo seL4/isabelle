@@ -362,3 +362,6 @@ open Term_Items;
 val add_atyps = (fold_types o fold_atyps) add_set;
 
 end;
+
+
+structure Terms = Pure_Items(type key = term val ord = Term_Ord.fast_term_ord);

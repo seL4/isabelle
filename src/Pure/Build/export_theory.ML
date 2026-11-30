@@ -88,7 +88,7 @@ fun locale_content thy loc =
           SOME goal => Thm.prems_of goal
         | NONE => raise Fail ("Cannot unfold locale " ^ quote loc))
       end;
-    val typargs = build_rev (fold Term.add_tfrees (map (Free o #1) args @ axioms));
+    val typargs = TFrees.build_list (fold TFrees.add_tfrees (map (Free o #1) args @ axioms));
   in {typargs = typargs, args = args, axioms = axioms} end;
 
 fun get_locales thy =
@@ -174,8 +174,8 @@ val _ = (Theory.setup o Thy_Presentation.add_hook) (fn context => fn thy =>
        {props = pos_properties pos,
         name = name,
         rough_classification = rough_classification,
-        typargs = build_rev (fold Term.add_tfrees spec),
-        args = build_rev (fold Term.add_frees spec),
+        typargs = TFrees.build_list (fold TFrees.add_tfrees spec),
+        args = Frees.build_list (fold Frees.add_frees spec),
         terms = map (fn t => (t, Term.type_of t)) (take (length terms) spec),
         rules = drop (length terms) spec}
       end;

@@ -99,7 +99,7 @@ fun read_terms ss Ts ctxt =
       |> Variable.polymorphic ctxt';
     val Ts' = map Term.fastype_of ts';
     val tyenv = Vartab.build (fold (Sign.typ_match (Proof_Context.theory_of ctxt)) (Ts ~~ Ts'));
-    val tyenv' = Vartab.fold (fn (xi, (S, T)) => cons ((xi, S), T)) tyenv [];
+    val tyenv' = TVars.build (Vartab.fold (fn (xi, (S, T)) => TVars.add ((xi, S), T)) tyenv);
   in ((ts', tyenv'), ctxt') end;
 
 in
@@ -137,7 +137,7 @@ fun read_insts thm raw_insts raw_fixes ctxt =
     val ((ts, inferred), ctxt2) = read_terms ss Ts ctxt1;
 
     (*implicit type instantiations*)
-    val instT2 = Term_Subst.instantiateT (TVars.make inferred);
+    val instT2 = Term_Subst.instantiateT inferred;
     val vars2 = Vartab.fold (fn (v, T) => cons (v, instT2 T)) vars1 [];
     val inst2 =
       Term_Subst.instantiate (TVars.empty,
@@ -173,8 +173,8 @@ fun of_rule ctxt (args, concl_args) fixes thm =
       | zip_vars ((x, _) :: xs) (SOME t :: rest) = ((x, Position.none), t) :: zip_vars xs rest
       | zip_vars [] _ = error "More instantiations than variables in theorem";
     val insts =
-      zip_vars (Vars.build (Vars.add_vars (Thm.full_prop_of thm)) |> Vars.list_set) args @
-      zip_vars (Vars.build (Vars.add_vars (Thm.concl_of thm)) |> Vars.list_set) concl_args;
+      zip_vars (Vars.build_list (Vars.add_vars (Thm.full_prop_of thm))) args @
+      zip_vars (Vars.build_list (Vars.add_vars (Thm.concl_of thm))) concl_args;
   in where_rule ctxt insts fixes thm end;
 
 fun read_instantiate ctxt insts xs =

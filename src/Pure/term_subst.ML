@@ -29,6 +29,12 @@ sig
   val zero_var_indexes_inst: Name.context -> term list -> typ TVars.table * term Vars.table
   val zero_var_indexes: term -> term
   val zero_var_indexes_list: term list -> term list
+  val subst_atomicT_same: typ Types.table -> typ Same.operation
+  val subst_atomic_types_same: typ Types.table -> term Same.operation
+  val subst_atomic_same: term Terms.table -> term Same.operation
+  val subst_atomicT: typ Types.table -> typ -> typ
+  val subst_atomic_types: typ Types.table -> term -> term
+  val subst_atomic: term Terms.table -> term -> term
 end;
 
 structure Term_Subst: TERM_SUBST =
@@ -252,5 +258,30 @@ fun zero_var_indexes_inst used ts =
 
 fun zero_var_indexes_list ts = map (instantiate (zero_var_indexes_inst Name.context ts)) ts;
 val zero_var_indexes = singleton zero_var_indexes_list;
+
+
+(* substitute atomic types/terms *)
+
+fun subst_atomicT_same instT ty =
+  if Types.is_empty instT then raise Same.SAME
+  else ty |> Term.map_atyps_same (fn a =>
+    (case Types.lookup instT a of
+      SOME T => T
+    | NONE => raise Same.SAME));
+
+fun subst_atomic_types_same instT tm =
+  if Types.is_empty instT then raise Same.SAME
+  else tm |> Term.map_types_same (subst_atomicT_same instT);
+
+fun subst_atomic_same inst tm =
+  if Terms.is_empty inst then raise Same.SAME
+  else tm |> Term.map_aterms_same (fn a =>
+    (case Terms.lookup inst a of
+      SOME t => t
+    | NONE => raise Same.SAME));
+
+fun subst_atomicT instT ty = Same.commit (subst_atomicT_same instT) ty;
+fun subst_atomic_types instT tm = Same.commit (subst_atomic_types_same instT) tm;
+fun subst_atomic inst tm = Same.commit (subst_atomic_same inst) tm;
 
 end;

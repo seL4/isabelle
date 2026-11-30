@@ -220,14 +220,14 @@ fun mk_transfer_thms' bnf_F bnf_G name consts Tss crel_def pcrel_def defs lthy =
       |> Sign.typ_match thy ((abs, #abs Tss));
     val args = map (Envir.subst_type tyenv_match) args_raw;
     val (pcrel_a, pcrel_b) = Envir.subst_term (tyenv_match, Vartab.empty) pcrel_tm
-      |> `(subst_atomic_types (#alphas Tss @ #betas Tss ~~ #gammas Tss @ #deltas Tss));
+      |> `(Term_Subst.subst_atomic_types (Types.make (#alphas Tss @ #betas Tss ~~ #gammas Tss @ #deltas Tss)));
 
     (* match "crel :: ?a F \<Rightarrow> {a G} \<Rightarrow> bool" with "a G" *)
     val tyenv_match = Vartab.empty |> Sign.typ_match thy
       (crel_tm |> fastype_of |> binder_types |> tl |> hd, #abs Tss);
     val crel_b = Envir.subst_term (tyenv_match, Vartab.empty) crel_tm
-      |> subst_atomic_types (#alphas Tss ~~ #betas Tss);
-    val crel_d = subst_atomic_types (#betas Tss ~~ #deltas Tss) crel_b;
+      |> Term_Subst.subst_atomic_types (Types.make (#alphas Tss ~~ #betas Tss));
+    val crel_d = Term_Subst.subst_atomic_types (Types.make (#betas Tss ~~ #deltas Tss)) crel_b;
 
     (* instantiate pcrel with Qs and Rs*)
     val dead_args = map binder_types args
@@ -244,7 +244,7 @@ fun mk_transfer_thms' bnf_F bnf_G name consts Tss crel_def pcrel_def defs lthy =
     (* get the order of the dead variables right *)
     val Ds0 = Library.union (op =) (maps the_list dead_args) (#Ds0 Tss);
     val permute_Ds = (mk_T_of_bnf Ds0 (#betas Tss) bnf_G, nth (binder_types (type_of pcrel_Qs)) 1)
-      |> apply2 (fn Type (_, Ts) => Ts | _ => []) |> op~~ |> typ_subst_atomic;
+      |> apply2 (fn Type (_, Ts) => Ts | _ => []) |> op~~ |> Types.make |> Term_Subst.subst_atomicT;
     val Ds0 = map permute_Ds Ds0;
 
     (* terms for sets of the set_transfer thms *)
@@ -419,8 +419,8 @@ fun typedef_bnf thm wits specs map_b rel_b pred_b opts lthy =
       error ("Expected " ^ string_of_int (length tvs) ^ " type argument(s) to " ^ quote AbsT_name);
 
     (* instantiate the new type variables newtvs to oldtvs *)
-    val subst = subst_TVars (tvs ~~ alpha0s);
-    val typ_subst = typ_subst_TVars (tvs ~~ alpha0s);
+    val subst = Misc_Legacy.subst_TVars (tvs ~~ alpha0s);
+    val typ_subst = Misc_Legacy.typ_subst_TVars (tvs ~~ alpha0s);
 
     val Rep_G = subst Rep_G;
     val Abs_G = subst Abs_G;
@@ -462,11 +462,11 @@ fun typedef_bnf thm wits specs map_b rel_b pred_b opts lthy =
 
     val (typ_fs, typ_aF) = fastype_of map_F |> strip_typeN live ||> domain_type;
     val typ_pairs = map HOLogic.mk_prodT (alphas ~~ alphas');
-    val typ_subst_pair = typ_subst_atomic (alphas ~~ typ_pairs);
+    val typ_subst_pair = Term_Subst.subst_atomicT (Types.make (alphas ~~ typ_pairs));
     val typ_pair = typ_subst_pair RepT;
-    val subst_b = subst_atomic_types (alphas ~~ betas);
-    val subst_a' = subst_atomic_types (alphas ~~ alphas');
-    val subst_pair = subst_atomic_types (alphas ~~ typ_pairs);
+    val subst_b = Term_Subst.subst_atomic_types (Types.make (alphas ~~ betas));
+    val subst_a' = Term_Subst.subst_atomic_types (Types.make (alphas ~~ alphas'));
+    val subst_pair = Term_Subst.subst_atomic_types (Types.make (alphas ~~ typ_pairs));
     val aF_set = F;
     val aF_set' = subst_a' F;
     val pairF_set = subst_pair F;
@@ -690,7 +690,7 @@ fun typedef_bnf thm wits specs map_b rel_b pred_b opts lthy =
           in
             lthy |> BNF_Def.register_bnf plugins AbsT_name bnf_G |>
               mk_transfer_thms quiet bnf_F bnf_G AbsT_name transfer_consts Typedef
-              {abs=typ_subst_atomic (alphas ~~ alphas') AbsT, rep=RepT, Ds0=map TFree Ds0,
+              {abs=Term_Subst.subst_atomicT (Types.make (alphas ~~ alphas')) AbsT, rep=RepT, Ds0=map TFree Ds0,
                deads = deads, alphas=alphas, betas=alphas', gammas=betas, deltas=betas'} defs
           end
       | after_qed _ _ = raise Match;
@@ -842,7 +842,7 @@ fun quotient_bnf (equiv_thm, quot_thm) wits specs map_b rel_b pred_b opts lthy =
 
     (* instantiate TVars *)
     val alpha0s = map (TFree o snd) specs;
-    val typ_subst = typ_subst_TVars (tvs ~~ alpha0s);
+    val typ_subst = Misc_Legacy.typ_subst_TVars (tvs ~~ alpha0s);
     val (repT, absT) = apply2 typ_subst (repT, absT);
 
     (* get the bnf for RepT *)
@@ -863,7 +863,7 @@ fun quotient_bnf (equiv_thm, quot_thm) wits specs map_b rel_b pred_b opts lthy =
       |> map (the_default Binding.empty o fst o nth specs);
 
     (* create and instantiate all the needed type variables *)
-    val subst = subst_TVars (tvs ~~ alpha0s);
+    val subst = Misc_Legacy.subst_TVars (tvs ~~ alpha0s);
     val (abs_G, rep_G) = apply2 subst (abs_G, rep_G);
 
     val sorts = map Type.sort_of_atyp alphas;
@@ -872,9 +872,9 @@ fun quotient_bnf (equiv_thm, quot_thm) wits specs map_b rel_b pred_b opts lthy =
       ||>> mk_TFrees' sorts
       ||>> mk_TFrees' sorts;
 
-    fun subst_Ts tm Ts = subst_atomic_types (alphas ~~ Ts) tm;
-    val subst_b = subst_atomic_types (alphas ~~ betas);
-    val subst_Maybe = subst_atomic_types o map (swap o `mk_MaybeT);
+    fun subst_Ts tm Ts = Term_Subst.subst_atomic_types (Types.make (alphas ~~ Ts)) tm;
+    val subst_b = Term_Subst.subst_atomic_types (Types.make (alphas ~~ betas));
+    val subst_Maybe = Term_Subst.subst_atomic_types o Types.make o map (swap o `mk_MaybeT);
     val equiv_rel_a = subst equiv_rel;
     val map_F = mk_map_of_bnf deads alphas betas bnf_F;
     val rel_F_ab = mk_rel_of_bnf deads alphas betas bnf_F;
@@ -886,10 +886,10 @@ fun quotient_bnf (equiv_thm, quot_thm) wits specs map_b rel_b pred_b opts lthy =
       (replicate (nwits_of_bnf bnf_F) deads) (replicate (nwits_of_bnf bnf_F) alphas) bnf_F;
 
     val (typ_fs, (typ_aF, typ_bF)) = strip_typeN live (fastype_of map_F) ||> dest_funT;
-    val typ_MaybeF = typ_subst_atomic (alphas ~~ map mk_MaybeT alphas) typ_aF;
+    val typ_MaybeF = Term_Subst.subst_atomicT (Types.make (alphas ~~ map mk_MaybeT alphas)) typ_aF;
     val typ_a_sets = map HOLogic.mk_setT alphas;
     val typ_pairs = map HOLogic.mk_prodT (alphas ~~ betas);
-    val typ_fs' = map (typ_subst_atomic (map (swap o `mk_MaybeT) betas)) typ_fs;
+    val typ_fs' = map (Term_Subst.subst_atomicT (Types.make (map (swap o `mk_MaybeT) betas))) typ_fs;
 
     (* create all the needed variables *)
     val ((((((((((((((((((((((var_Ps, var_Qs), var_Rs), var_x), var_x'), var_y), var_y'), var_mx),
@@ -901,7 +901,7 @@ fun quotient_bnf (equiv_thm, quot_thm) wits specs map_b rel_b pred_b opts lthy =
         ||>> mk_Free "x" typ_aF
         ||>> mk_Free "x'" typ_aF
         ||>> mk_Free "y" typ_bF
-        ||>> mk_Free "y'" (typ_subst_atomic (alphas ~~ gammas) typ_aF)
+        ||>> mk_Free "y'" (Term_Subst.subst_atomicT (Types.make (alphas ~~ gammas)) typ_aF)
         ||>> mk_Free "mx" typ_MaybeF
         ||>> mk_Frees "As" typ_a_sets
         ||>> mk_Frees "As'" typ_a_sets
@@ -916,7 +916,7 @@ fun quotient_bnf (equiv_thm, quot_thm) wits specs map_b rel_b pred_b opts lthy =
         ||>> mk_Frees "fs'" typ_fs'
         ||>> mk_Frees "gs" typ_fs
         ||>> mk_Frees "gs'" typ_fs'
-        ||>> mk_Free "z" (typ_subst_atomic (alphas ~~ typ_pairs) typ_aF)
+        ||>> mk_Free "z" (Term_Subst.subst_atomicT (Types.make (alphas ~~ typ_pairs)) typ_aF)
         ||>> mk_Frees "ts" typ_pairs
         |> fst;
 
@@ -930,8 +930,8 @@ fun quotient_bnf (equiv_thm, quot_thm) wits specs map_b rel_b pred_b opts lthy =
           |> Local_Theory.define_internal (((Binding.concealed b, NoSyn), (Binding.empty_atts, tm)))
           ||> `Local_Theory.end_nested;
         val phi = Proof_Context.export_morphism lthy_old lthy;
-        val tm = Term.subst_atomic_types
-          (map (`(Morphism.typ phi)) (alphas @ betas @ gammas @ map TFree Ds0))
+        val tm = Term_Subst.subst_atomic_types
+          (Types.make (map (`(Morphism.typ phi)) (alphas @ betas @ gammas @ map TFree Ds0)))
           (Morphism.term phi tm);
         val def = mk_unabs_def n (HOLogic.mk_obj_eq (Morphism.thm phi def));
       in ({def=def, tm=tm}, lthy) end;
@@ -1009,7 +1009,7 @@ fun quotient_bnf (equiv_thm, quot_thm) wits specs map_b rel_b pred_b opts lthy =
     val map_F_Just = let
         val option_tys = map mk_MaybeT alphas;
         val somes = map Just_const alphas;
-      in list_comb (subst_atomic_types (betas ~~ option_tys) map_F, somes) end;
+      in list_comb (Term_Subst.subst_atomic_types (Types.make (betas ~~ option_tys)) map_F, somes) end;
 
     fun mk_set_F'_tm typ_a set_F =
       let
@@ -1053,7 +1053,7 @@ fun quotient_bnf (equiv_thm, quot_thm) wits specs map_b rel_b pred_b opts lthy =
           val map_G = fold_rev lambda var_fs (HOLogic.mk_comp (HOLogic.mk_comp
             (subst_Ts abs_G betas, list_comb (map_F, var_fs)), rep_G));
           val map_raw = fold_rev lambda var_fs (list_comb (map_F, var_fs))
-            |> subst_atomic_types (betas ~~ gammas);
+            |> Term_Subst.subst_atomic_types (Types.make (betas ~~ gammas));
 
           (* Define set_G and the three auxiliary definitions (set_F', F_in, F_in') *)
           fun mk_set_G var_A set_F lthy = let
@@ -1087,7 +1087,7 @@ fun quotient_bnf (equiv_thm, quot_thm) wits specs map_b rel_b pred_b opts lthy =
                BNF_Def.vimage2p (map_F Just) (map_F Just) ((\<cong>) OO rel_F (rel_Maybe A) OO (\<cong>)) *)
           val rel_Maybes = @{map 3} (fn v => fn aT => fn bT => rel_Maybe_const aT bT $ v);
           val rel_F'_tm = let val equiv_equiv_rel_option = subst_Ts equiv_rel_a' o map mk_MaybeT in
-            mk_vimage2p map_F_Just (subst_atomic_types (alphas ~~ betas) map_F_Just) $
+            mk_vimage2p map_F_Just (Term_Subst.subst_atomic_types (Types.make (alphas ~~ betas)) map_F_Just) $
               mk_OO [equiv_equiv_rel_option alphas, list_comb (rel_F_option, rel_Maybes var_Ps alphas betas)]
               (equiv_equiv_rel_option betas) end;
 
@@ -1097,7 +1097,7 @@ fun quotient_bnf (equiv_thm, quot_thm) wits specs map_b rel_b pred_b opts lthy =
           (* rel_G A = vimage2p rep_G rep_G (rel_F' A) *)
           val rel_G = fold_rev lambda var_Ps (mk_vimage2p rep_G (subst_Ts rep_G betas) $ rel_F'_tm);
           val rel_raw = fold_rev lambda var_Ps rel_F'_tm
-            |> subst_atomic_types (betas ~~ gammas);
+            |> Term_Subst.subst_atomic_types (Types.make (betas ~~ gammas));
 
           (* auxiliary lemmas *)
           val bd_card_order = bd_card_order_of_bnf bnf_F;
@@ -1655,7 +1655,7 @@ fun quotient_bnf (equiv_thm, quot_thm) wits specs map_b rel_b pred_b opts lthy =
             val lhs = list_comb (#tm rel_F', var_Ps) $ var_x $ var_y;
             fun mk_subset_A var_a var_b var_P {set_F', ...} = let
                 val collect_A = mk_case_prod (var_a, var_b) (var_P $ var_a $ var_b);
-              in mk_leq (subst_atomic_types (alphas ~~ typ_pairs) (#tm set_F') $ var_z) collect_A end;
+              in mk_leq (Term_Subst.subst_atomic_types (Types.make (alphas ~~ typ_pairs)) (#tm set_F') $ var_z) collect_A end;
             val subset_As = @{map 4} mk_subset_A var_as var_bs var_Ps set_F'_aux_defs;
             fun mk_map mfs f z =
               Term.list_comb (mfs, map (fst o Term.strip_comb o f) var_ts) $ z;
@@ -1939,7 +1939,7 @@ fun quotient_bnf (equiv_thm, quot_thm) wits specs map_b rel_b pred_b opts lthy =
             infer_instantiate' ctxt (replicate n NONE @ (rel_Maybes vs aTs bTs
               |> map (SOME o Thm.cterm_of ctxt))) REL_pos_distrI;
 
-          val Tss = {abs = typ_subst_atomic (alphas ~~ betas) absT, rep = repT, Ds0 = map TFree Ds0,
+          val Tss = {abs = Term_Subst.subst_atomicT (Types.make (alphas ~~ betas)) absT, rep = repT, Ds0 = map TFree Ds0,
             deads = deads, alphas = alphas, betas = betas, gammas = gammas, deltas = deltas};
 
           val thms =

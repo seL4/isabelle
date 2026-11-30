@@ -802,7 +802,7 @@ fun morph_absT_info phi
 fun mk_absT thy repT absT repU =
   let
     val rho = Vartab.fold (cons o apsnd snd) (Sign.typ_match thy (repT, repU) Vartab.empty) [];
-  in Term.typ_subst_TVars rho absT end
+  in Misc_Legacy.typ_subst_TVars rho absT end
   handle Type.TYPE_MATCH => raise Term.TYPE ("mk_absT", [repT, absT, repU], []);
 
 fun mk_repT absT repT absU =
@@ -810,7 +810,7 @@ fun mk_repT absT repT absU =
   else
     (case (absT, absU) of
       (Type (C, Ts), Type (C', Us)) =>
-        if C = C' then Term.typ_subst_atomic (Ts ~~ Us) repT
+        if C = C' then Term_Subst.subst_atomicT (Types.make (Ts ~~ Us)) repT
         else raise Term.TYPE ("mk_repT", [absT, repT, absU], [])
     | _ => raise Term.TYPE ("mk_repT", [absT, repT, absU], []));
 
@@ -818,7 +818,7 @@ fun mk_abs_or_rep _ absU (Const (\<^const_name>\<open>id_bnf\<close>, _)) =
     Const (\<^const_name>\<open>id_bnf\<close>, absU --> absU)
   | mk_abs_or_rep getT (Type (_, Us)) abs =
     let val Ts = dest_Type_args (getT (fastype_of abs))
-    in Term.subst_atomic_types (Ts ~~ Us) abs end;
+    in Term_Subst.subst_atomic_types (Types.make (Ts ~~ Us)) abs end;
 
 val mk_abs = mk_abs_or_rep range_type;
 val mk_rep = mk_abs_or_rep domain_type;
@@ -871,7 +871,7 @@ fun seal_bnf qualify (unfold_set : unfold_set) b force_out_of_line Ds all_Ds bnf
         (fn ctxt => EVERY' [rtac ctxt exI, rtac ctxt @{thm UNIV_I}] 1) lthy;
 
     val repTB = mk_T_of_bnf Ds Bs bnf;
-    val TB = Term.typ_subst_atomic (As ~~ Bs) TA;
+    val TB = Term_Subst.subst_atomicT (Types.make (As ~~ Bs)) TA;
     val RepA = Const (Rep_name, TA --> repTA);
     val RepB = Const (Rep_name, TB --> repTB);
     val AbsA = Const (Abs_name, repTA --> TA);
@@ -1025,7 +1025,7 @@ fun bnf_of_typ _ _ _ _ _ Ds0 (T as TFree T') accum =
             val lives = lives_of_bnf bnf;
             val tvars' = Term.add_tvarsT T' [];
             val Ds_As =
-              apply2 (map (Term.typ_subst_TVars (map fst tvars' ~~ map TFree tfrees)))
+              apply2 (map (Misc_Legacy.typ_subst_TVars (map fst tvars' ~~ map TFree tfrees)))
                 (deads, lives);
           in ((bnf, Ds_As), accum) end
         else

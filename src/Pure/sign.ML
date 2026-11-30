@@ -434,7 +434,7 @@ fun notation_global add mode args thy =
 
 local
 
-fun gen_add_consts {pure_kernel} prep_typ ctxt raw_args thy =
+fun gen_add_consts prep_typ ctxt raw_args thy =
   let
     val prepT = Type.no_tvars o Term.no_dummyT o certify_typ thy o prep_typ ctxt;
     fun prep (b, raw_T, mx) =
@@ -449,24 +449,20 @@ fun gen_add_consts {pure_kernel} prep_typ ctxt raw_args thy =
     thy
     |> map_consts (fold (Consts.declare (inherit_naming thy ctxt) o #1) args)
     |> syntax ctxt true Syntax.mode_default (map #2 args)
-    |> pure_kernel ?
-        fold (fn (_, _, (c, T)) => Pure_Kernel.add_const_certify (c, Term.pure_type_of T)) args
+    |> fold (fn (_, _, (c, T)) => Pure_Kernel.add_const_certify (c, Term.pure_type_of T)) args
     |> pair (map (Const o #3) args)
   end;
 
 in
 
-fun add_consts_only args thy =
-  #2 (gen_add_consts {pure_kernel = false} (K I) (Proof_Context.init_global thy) args thy);
-
 fun add_consts args thy =
-  #2 (gen_add_consts {pure_kernel = true} (K I) (Proof_Context.init_global thy) args thy);
+  #2 (gen_add_consts (K I) (Proof_Context.init_global thy) args thy);
 
 fun add_consts_cmd args thy =
-  #2 (gen_add_consts {pure_kernel = true} Syntax.read_typ (Proof_Context.init_global thy) args thy);
+  #2 (gen_add_consts Syntax.read_typ (Proof_Context.init_global thy) args thy);
 
 fun declare_const ctxt ((b, T), mx) =
-  yield_singleton (gen_add_consts {pure_kernel = true} (K I) ctxt) (b, T, mx);
+  yield_singleton (gen_add_consts (K I) ctxt) (b, T, mx);
 
 fun declare_const_global arg thy = declare_const (Proof_Context.init_global thy) arg thy;
 
@@ -501,13 +497,18 @@ fun add_const_constraint (c, opt_T) thy =
 
 (* primitive classes and arities *)
 
+val classT = Logic.varifyT_global (Term.itselfT (Term.aT []) --> propT);
+
 fun primitive_class (b, cs) thy =
   thy
   |> map_sign (fn (syn, tsig, consts) =>
-      let val tsig' = Type.add_class (Context.Theory thy) (b, cs) tsig;
-      in (syn, tsig', consts) end)
-  |> add_consts_only [(Binding.map_name Pure_Term.class_const b, Term.a_itselfT --> propT, NoSyn)]
-  |> Pure_Kernel.add_class (full_name thy b);
+      let
+        val context = Context.Theory thy;
+        val tsig' = Type.add_class context (b, cs) tsig;
+        val b_class = Binding.map_name Pure_Term.class_const b;
+        val consts' = Consts.declare context (b_class, classT) consts;
+      in (syn, tsig', consts') end)
+   |> Pure_Kernel.add_class (full_name thy b);
 
 fun primitive_classrel arg thy =
   thy |> map_tsig (Type.add_classrel (Context.Theory thy) arg);

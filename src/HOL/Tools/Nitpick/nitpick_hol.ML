@@ -801,7 +801,7 @@ fun equiv_relation_for_quot_type thy (Type (s, Ts)) =
         | _ => raise NOT_SUPPORTED "Ill-formed quotient type equivalence \
                                    \relation theorem"
       val Ts' = dest_Type_args qtyp
-    in (subst_atomic_types (Ts' ~~ Ts) equiv_rel, partial) end
+    in (Term_Subst.subst_atomic_types (Types.make (Ts' ~~ Ts)) equiv_rel, partial) end
   | equiv_relation_for_quot_type _ T =
     raise TYPE (\<^unchecked_name>\<open>Nitpick_HOL.equiv_relation_for_quot_type\<close>, [T], [])
 
@@ -1338,7 +1338,7 @@ fun all_defs_of thy subst =
           |> Ord_List.make fast_string_ord
   in
     Thm.all_axioms_of thy
-    |> map (apsnd (subst_atomic subst o Thm.prop_of))
+    |> map (apsnd (Term_Subst.subst_atomic (Terms.make subst) o Thm.prop_of))
     |> sort (fast_string_ord o apply2 fst)
     |> Ord_List.inter (fast_string_ord o apsnd fst) def_names
     |> map snd
@@ -1355,7 +1355,7 @@ fun all_nondefs_of ctxt subst =
        |> filter (Spec_Rules.is_unknown o #rough_classification)
        |> maps #rules
        |> filter_out (is_built_in_theory o Thm.theory_id)
-       |> map (subst_atomic subst o Thm.prop_of)
+       |> map (Term_Subst.subst_atomic (Terms.make subst) o Thm.prop_of)
 
 fun arity_of_built_in_const (s, T) =
   if s = \<^const_name>\<open>If\<close> then
@@ -1912,7 +1912,7 @@ fun pair_for_prop t =
   | t' => raise TERM (\<^unchecked_name>\<open>Nitpick_HOL.pair_for_prop\<close>, [t, t'])
 
 fun def_table_for ts subst =
-  ts |> map (pair_for_prop o subst_atomic subst)
+  ts |> map (pair_for_prop o Term_Subst.subst_atomic (Terms.make subst))
        |> AList.group (op =) |> Symtab.make
 
 fun const_def_tables ctxt subst ts =
@@ -1935,7 +1935,7 @@ fun const_psimp_table ctxt =
     (rev (Named_Theorems.get ctxt \<^named_theorems>\<open>nitpick_psimp\<close>)))
 
 fun const_choice_spec_table ctxt subst =
-  map (subst_atomic subst o Thm.prop_of)
+  map (Term_Subst.subst_atomic (Terms.make subst) o Thm.prop_of)
     (rev (Named_Theorems.get ctxt \<^named_theorems>\<open>nitpick_choice_spec\<close>))
   |> const_nondef_table
 
@@ -2345,7 +2345,7 @@ fun raw_inductive_pred_axiom ({thy, def_tables, ...} : hol_context) x =
 fun inductive_pred_axiom hol_ctxt (x as (s, T)) =
   if String.isPrefix ubfp_prefix s orelse String.isPrefix lbfp_prefix s then
     let val x' = (strip_first_name_sep s |> snd, T) in
-      raw_inductive_pred_axiom hol_ctxt x' |> subst_atomic [(Const x', Const x)]
+      raw_inductive_pred_axiom hol_ctxt x' |> Term_Subst.subst_atomic (Terms.make1 (Const x', Const x))
     end
   else
     raw_inductive_pred_axiom hol_ctxt x

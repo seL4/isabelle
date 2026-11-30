@@ -80,7 +80,7 @@ fun metis_call type_enc lam_trans =
 
 (* Variables of a theorem ordered the same way as in of-instantiations
  * (cf. Rule_Insts.of_rule) *)
-fun of_vars_of_thm th = Vars.build (Vars.add_vars (Thm.full_prop_of th)) |> Vars.list_set
+fun of_vars_of_thm th = Vars.build_list (Vars.add_vars (Thm.full_prop_of th))
 
 (* "_" terms are used for variables without instantiation *)
 val is_dummy_cterm = Term.is_dummy_pattern o Thm.term_of

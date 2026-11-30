@@ -175,8 +175,10 @@ fun mk_result prec (SOME (l, u)) =
 fun realify t =
   let
     val t = Logic.varify_global t
-    val m = map (fn (name, _) => (name, \<^Type>\<open>real\<close>)) (Term.add_tvars t [])
-    val t = Term.subst_TVars m t
+    val m =
+      TVars.build (t |> (Term.fold_types o Term.fold_atyps)
+        (fn TVar v => TVars.add (v, \<^Type>\<open>real\<close>) | _ => I));
+    val t = Term_Subst.instantiate (m, Vars.empty) t
   in t end
 
 fun apply_tactic ctxt term tactic =

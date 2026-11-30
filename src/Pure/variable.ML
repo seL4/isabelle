@@ -332,10 +332,10 @@ fun revert_bounds ctxt t =
       let
         val names = Syntax_Trans.declare_term_names ctxt t (names_of ctxt);
         val xs = rev (Name.variants names (rev (map (Name.clean o #2) bounds)));
-        fun substs (((b, T), _), x') =
-          let fun subst U = (Free (b, U), Syntax_Trans.mark_bound_abs (x', U))
-          in [subst T, subst (Type_Annotation.ignore_type T)] end;
-      in Term.subst_atomic (maps substs (bounds ~~ xs)) t end);
+        fun substs ((b, T), _) x' =
+          let fun subst U = ((b, U), Syntax_Trans.mark_bound_abs (x', U))
+          in Frees.add (subst T) #> Frees.add (subst (Type_Annotation.ignore_type T)) end;
+      in Term_Subst.instantiate_frees (TFrees.empty, Frees.build (fold2 substs bounds xs)) t end);
 
 
 
@@ -597,7 +597,7 @@ fun invent_types Ss ctxt =
 
 fun importT_inst ts ctxt =
   let
-    val tvars = TVars.build (fold TVars.add_tvars ts) |> TVars.list_set;
+    val tvars = TVars.build_list (fold TVars.add_tvars ts);
     val (tfrees, ctxt') = invent_types (map #2 tvars) ctxt;
     val instT = TVars.build (fold2 (fn a => fn b => TVars.add (a, TFree b)) tvars tfrees);
   in (instT, ctxt') end;
@@ -607,7 +607,7 @@ fun import_inst is_open ts ctxt =
     val ren = Name.clean #> (if is_open then I else Name.internal);
     val (instT, ctxt') = importT_inst ts ctxt;
     val vars =
-      Vars.build (fold Vars.add_vars ts) |> Vars.list_set
+      Vars.build_list (fold Vars.add_vars ts)
       |> map (apsnd (Term_Subst.instantiateT instT));
     val (ys, ctxt'') = variant_fixes (map (ren o #1 o #1) vars) ctxt';
     val inst = Vars.build (fold2 (fn (x, T) => fn y => Vars.add ((x, T), Free (y, T))) vars ys);

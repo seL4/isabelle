@@ -5,6 +5,10 @@ Misc legacy stuff -- to be phased out eventually.
 
 signature MISC_LEGACY =
 sig
+  val typ_subst_TVars: (indexname * typ) list -> typ -> typ
+  val subst_TVars: (indexname * typ) list -> term -> term
+  val subst_Vars: (indexname * term) list -> term -> term
+  val subst_vars: (indexname * typ) list * (indexname * term) list -> term -> term
   val add_term_names: term * string list -> string list
   val add_term_tvars: term * (indexname * sort) list -> (indexname * sort) list
   val add_term_tfrees: term * (string * sort) list -> (string * sort) list
@@ -23,6 +27,41 @@ end;
 
 structure Misc_Legacy: MISC_LEGACY =
 struct
+
+fun typ_subst_TVars [] ty = ty
+  | typ_subst_TVars inst ty =
+      let
+        fun subst (Type (a, Ts)) = Type (a, map subst Ts)
+          | subst (T as TVar (xi, _)) = the_default T (AList.lookup (op =) inst xi)
+          | subst T = T;
+      in subst ty end;
+
+fun subst_TVars [] tm = tm
+  | subst_TVars inst tm = map_types (typ_subst_TVars inst) tm;
+
+fun subst_Vars [] tm = tm
+  | subst_Vars inst tm =
+      let
+        fun subst (t as Var (xi, _)) = the_default t (AList.lookup (op =) inst xi)
+          | subst (Abs (a, T, t)) = Abs (a, T, subst t)
+          | subst (t $ u) = subst t $ subst u
+          | subst t = t;
+      in subst tm end;
+
+fun subst_vars ([], []) tm = tm
+  | subst_vars ([], inst) tm = subst_Vars inst tm
+  | subst_vars (instT, inst) tm =
+      let
+        fun subst (Const (a, T)) = Const (a, typ_subst_TVars instT T)
+          | subst (Free (a, T)) = Free (a, typ_subst_TVars instT T)
+          | subst (Var (xi, T)) =
+              (case AList.lookup (op =) inst xi of
+                NONE => Var (xi, typ_subst_TVars instT T)
+              | SOME t => t)
+          | subst (t as Bound _) = t
+          | subst (Abs (a, T, t)) = Abs (a, typ_subst_TVars instT T, subst t)
+          | subst (t $ u) = subst t $ subst u;
+      in subst tm end;
 
 (*iterate a function over all types in a term*)
 fun it_term_types f =
@@ -148,7 +187,7 @@ fun metahyps_split_prem prem =
       val hyps_vars = fold Term.add_vars (Logic.strip_assums_hyp prem) []
       val insts = map mk_inst hyps_vars
       (*replace the hyps_vars by Frees*)
-      val prem' = subst_atomic insts prem
+      val prem' = Term_Subst.subst_atomic (Terms.make insts) prem
       val (params,hyps,concl) = strip_context prem'
   in (insts,params,hyps,concl)  end;
 

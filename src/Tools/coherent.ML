@@ -98,7 +98,7 @@ fun inst_extra_vars ctxt dom cs =
               | SOME ts => ts))
   in
     Seq.map (fn inst =>
-      (inst, map (apsnd (map (subst_Vars (map (apfst fst) inst)))) cs))
+      (inst, map (apsnd (map (Term_Subst.instantiate (TVars.empty, Vars.make inst)))) cs))
         (insts vs [])
   end;
 
