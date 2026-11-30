@@ -332,10 +332,10 @@ fun revert_bounds ctxt t =
       let
         val names = Syntax_Trans.declare_term_names ctxt t (names_of ctxt);
         val xs = rev (Name.variants names (rev (map (Name.clean o #2) bounds)));
-        fun substs (((b, T), _), x') =
-          let fun subst U = (Free (b, U), Syntax_Trans.mark_bound_abs (x', U))
-          in [subst T, subst (Type_Annotation.ignore_type T)] end;
-      in Term.subst_atomic (maps substs (bounds ~~ xs)) t end);
+        fun substs ((b, T), _) x' =
+          let fun subst U = ((b, U), Syntax_Trans.mark_bound_abs (x', U))
+          in Frees.add (subst T) #> Frees.add (subst (Type_Annotation.ignore_type T)) end;
+      in Term_Subst.instantiate_frees (TFrees.empty, Frees.build (fold2 substs bounds xs)) t end);
 
 
 
