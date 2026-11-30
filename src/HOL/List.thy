@@ -3848,6 +3848,10 @@ proof (induct xs)
     by simp (metis Suc_n_not_le_n impossible_Cons length_remdups_leq)
 qed auto
 
+lemma remdups_map_if_inj_on:
+  "inj_on f (set xs) \<Longrightarrow> remdups (map f xs) = map f (remdups xs)"
+  by (induction xs) auto
+
 lemma remdups_filter: "remdups(filter P xs) = filter P (remdups xs)"
 by (induct xs) auto
 
@@ -4101,6 +4105,14 @@ lemma distinct_singleton: "distinct [x]" by simp
 lemma distinct_length_2_or_more:
   "distinct (a # b # xs) \<longleftrightarrow> (a \<noteq> b \<and> distinct (a # xs) \<and> distinct (b # xs))"
 by force
+
+lemma remdups_adj_eq_remdups_if_sorted[simp]:
+  "sorted xs \<Longrightarrow> remdups_adj xs = remdups xs"
+by (induction xs rule: remdups_adj.induct) auto
+
+lemma remdups_adj_map_if_inj_on:
+  "inj_on f (set xs) \<Longrightarrow> remdups_adj (map f xs) = map f (remdups_adj xs)"
+by (induction xs rule: remdups_adj.induct) (auto simp: inj_on_eq_iff)
 
 lemma remdups_adj_altdef: "(remdups_adj xs = ys) \<longleftrightarrow>
   (\<exists>f::nat => nat. mono f \<and> f ` {0 ..< size xs} = {0 ..< size ys}
