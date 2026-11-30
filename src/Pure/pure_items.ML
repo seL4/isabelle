@@ -28,6 +28,7 @@ sig
   val lookup: 'a table -> key -> 'a option
   val defined: 'a table -> key -> bool
   val update: key * 'a -> 'a table -> 'a table
+  val update_new: key * 'a -> 'a table -> 'a table
   val remove: key -> 'a table -> 'a table
   val insert: ('a * 'a -> bool) -> key * 'a -> 'a table -> 'a table    (*exception DUP*)
   val add: key * 'a -> 'a table -> 'a table
@@ -82,6 +83,7 @@ fun lookup (Table tab) = Table.lookup tab;
 fun defined (Table tab) = Table.defined tab;
 
 fun update e (Table tab) = Table (Table.update e tab);
+fun update_new e (Table tab) = Table (Table.update_new e tab);
 fun remove x (Table tab) = Table (Table.delete_safe x tab);
 fun insert eq e (Table tab) = Table (Table.insert eq e tab);
 
