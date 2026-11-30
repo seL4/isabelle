@@ -159,17 +159,18 @@ fun tname_of (Type (s, _)) = s
 
 fun get_var_type t =
   let
-    val vs = Term.add_vars t [];
-    val fs = Term.add_frees t [];
+    val vs =
+      Vartab.build (t |> fold_aterms
+        (fn Var v => Vartab.default v | Free (x, T) => Vartab.default ((x, ~1), T) | _ => I))
   in
     fn Var (ixn, _) =>
-        (case AList.lookup (op =) vs ixn of
+        (case Vartab.lookup vs ixn of
           NONE => error "get_var_type: no such variable in term"
         | SOME T => Var (ixn, T))
-     | Free (s, _) =>
-        (case AList.lookup (op =) fs s of
+     | Free (x, _) =>
+        (case Vartab.lookup vs (x, ~1) of
           NONE => error "get_var_type: no such variable in term"
-        | SOME T => Free (s, T))
+        | SOME T => Free (x, T))
     | _ => error "get_var_type: not a variable"
   end;
 
