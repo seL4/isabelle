@@ -1152,11 +1152,11 @@ fun unconstrainT_proof algebra sorts_proof (ucontext: Logic.unconstrain_context)
 
 (** axioms and theorems **)
 
-val add_type_variables = (fold_types o fold_atyps) (insert (op =));
-fun type_variables_of t = rev (add_type_variables t []);
+fun type_variables_of t =
+  Types.build_list (t |> (fold_types o fold_atyps) Types.add_set);
 
-val add_variables = fold_aterms (fn a => (is_Var a orelse is_Free a) ? insert (op =) a);
-fun variables_of t = rev (add_variables t []);
+fun variables_of t =
+  Terms.build_list (t |> fold_aterms (fn a => (is_Var a orelse is_Free a) ? Terms.add_set a));
 
 fun test_args _ [] = true
   | test_args is (Bound i :: ts) =
@@ -1630,9 +1630,8 @@ local
 
 fun app_types shift prop Ts prf =
   let
-    val inst = type_variables_of prop ~~ Ts;
-    fun subst_same A =
-      (case AList.lookup (op =) inst A of SOME T => T | NONE => raise Same.SAME);
+    val inst = Types.make (type_variables_of prop ~~ Ts);
+    val subst_same = Term_Subst.subst_atomicT_same inst;
     val subst_type_same =
       Term.map_atyps_same
         (fn TVar ((a, i), S) => subst_same (TVar ((a, i - shift), S)) | A => subst_same A);
@@ -1755,10 +1754,11 @@ fun make_constraints_cprf thy env cprf =
               (case opTs of
                 NONE => fold_map (mk_tvar o Type.sort_of_atyp) prop_types env
               | SOME Ts => (Ts, env));
-            val prop' = subst_atomic_types (prop_types ~~ Ts)
-              (forall_intr_variables_term prop) handle ListPair.UnequalLengths =>
+            val instT =
+              Types.build (fold Types.add (prop_types ~~ Ts)) handle ListPair.UnequalLengths =>
                 error ("Wrong number of type arguments for " ^
-                  quote (Thm_Name.print_pos (guess_name prf)))
+                  quote (Thm_Name.print_pos (guess_name prf)));
+            val prop' = Term_Subst.subst_atomic_types instT (forall_intr_variables_term prop);
           in (prop', change_types (SOME Ts) prf, [], env', vTs) end;
 
     fun head_norm (prop, prf, cnstrts, env, vTs) =
@@ -1920,7 +1920,8 @@ fun reconstruct_proof thy prop cprf =
   in thawf (norm_proof env' prf) end handle MIN_PROOF () => MinProof;
 
 fun prop_of_atom prop Ts =
-  subst_atomic_types (type_variables_of prop ~~ Ts) (forall_intr_variables_term prop);
+  Term_Subst.subst_atomic_types (Types.make (type_variables_of prop ~~ Ts))
+    (forall_intr_variables_term prop);
 
 val head_norm = Envir.head_norm Envir.init;
 
