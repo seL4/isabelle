@@ -157,6 +157,19 @@ INCOMPATIBILITY, better use operations from structure Term_Subst with
 TVars/Vars: these are more scalable, and properly take the variable
 identity into account (indexname with its sort/typ).
 
+* The following inefficient operations have been removed from structure
+Term, and replacements are provided in structure Term_Subst as follows:
+
+  val typ_subst_atomic: (typ * typ) list -> typ -> typ =
+    Term_Subst.subst_atomicT o Types.make
+  val subst_atomic_types: (typ * typ) list -> term -> term =
+    Term_Subst.subst_atomic_types o Types.make
+  val subst_atomic: (term * term) list -> term -> term =
+    Term_Subst.subst_atomic o Terms.make
+
+Instead of Types/Terms.make there are further operations like
+Types/Terms.make1, Types/Terms.make2, and incremental Types/Term.build.
+Minor INCOMPATIBILITY.
 
 
 *** System ***

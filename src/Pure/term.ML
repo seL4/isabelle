@@ -106,9 +106,6 @@ sig
   val lambda: term -> term -> term
   val absfree: string * typ -> term -> term
   val absdummy: typ -> term -> term
-  val subst_atomic: (term * term) list -> term -> term
-  val typ_subst_atomic: (typ * typ) list -> typ -> typ
-  val subst_atomic_types: (typ * typ) list -> term -> term
   val is_first_order: string list -> term -> bool
   val maxidx_of_typ: typ -> int
   val maxidx_of_typs: typ list -> int
@@ -861,27 +858,6 @@ fun lambda v t = lambda_name ("", v) t;
 
 fun absfree (a, T) body = Abs (a, T, abstract_over (Free (a, T), body));
 fun absdummy T body = Abs (Name.uu_, T, body);
-
-(*Replace the ATOMIC term ti by ui;    inst = [(t1,u1), ..., (tn,un)].
-  A simultaneous substitution:  [ (a,b), (b,a) ] swaps a and b.  *)
-fun subst_atomic [] tm = tm
-  | subst_atomic inst tm =
-      let
-        fun subst (Abs (a, T, body)) = Abs (a, T, subst body)
-          | subst (t $ u) = subst t $ subst u
-          | subst t = the_default t (AList.lookup (op aconv) inst t);
-      in subst tm end;
-
-(*Replace the ATOMIC type Ti by Ui;    inst = [(T1,U1), ..., (Tn,Un)].*)
-fun typ_subst_atomic [] ty = ty
-  | typ_subst_atomic inst ty =
-      let
-        fun subst (Type (a, Ts)) = Type (a, map subst Ts)
-          | subst T = the_default T (AList.lookup (op = : typ * typ -> bool) inst T);
-      in subst ty end;
-
-fun subst_atomic_types [] tm = tm
-  | subst_atomic_types inst tm = map_types (typ_subst_atomic inst) tm;
 
 fun close_schematic_term t =
   let
