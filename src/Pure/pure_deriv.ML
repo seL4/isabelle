@@ -929,9 +929,9 @@ val typargs_proof = Pure_Logic.fold_proof {hyps = true} typargs_type typargs_ter
 val add_standard_vars_term = Pure_Term.fold_aterms
   (fn FV ((x, ~1), T) =>
       (fn env =>
-        (case AList.lookup (op =) env x of
-          NONE => (x, T) :: env
-        | SOME T' =>
+        (case Names.lookup env x of
+          NONE => Names.update_new (x, (T, Names.size env + 1)) env
+        | SOME (T', _) =>
             if T = T' then env
             else
               raise TYPE ("standard_vars_env: type conflict for variable " ^ quote x,
@@ -960,7 +960,9 @@ fun standard_vars used (prop, opt_prf) =
       else SOME (prf |> Same.commit (Same.compose variant_abs_proof inst_proof));
     val proofs' = the_list opt_proof';
 
-    val args = build_rev (add_standard_vars_term prop' #> fold add_standard_vars proofs');
+    val args =
+      Names.build (add_standard_vars_term prop' #> fold add_standard_vars proofs')
+      |> Names.dest |> sort (int_ord o apply2 (#2 o #2)) |> map (fn (x, (T, _)) => (x, T));
     val typargs = TFrees.build_list (typargs_term prop' #> fold typargs_proof proofs');
   in {typargs = typargs, args = args, prop = prop', proof = opt_proof'} end;
 
