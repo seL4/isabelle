@@ -2086,7 +2086,9 @@ val unconstrainT =
       fun err msg = raise THM ("unconstrainT: " ^ msg, 0, [thm]);
       val _ = null hyps orelse err "bad hyps";
       val _ = null tpairs orelse err "bad flex-flex constraints";
-      val tfrees = build_rev (Term.add_tfree_names prop);
+      val tfrees =
+        Symset.build ((fold_types o fold_atyps) (fn TFree (a, _) => Symset.insert a | _ => I) prop)
+        |> Symset.dest |> sort_strings;
       val _ = null tfrees orelse err ("illegal free type variables " ^ commas_quote tfrees);
 
       val ps = map (apsnd (Future.map fulfill_body)) promises;
