@@ -1502,12 +1502,12 @@ val _ =
 val _ =
   Outer_Syntax.command \<^command_keyword>\<open>realizability\<close>
     "add equations characterizing realizability"
-    (Scan.repeat1 Parse.string >> (Toplevel.theory o Extraction.add_realizes_eqns));
+    (Scan.repeat1 Parse.string >> (Toplevel.theory o Extraction.add_realizes_eqns_cmd));
 
 val _ =
   Outer_Syntax.command \<^command_keyword>\<open>extract_type\<close>
     "add equations characterizing type of extracted program"
-    (Scan.repeat1 Parse.string >> (Toplevel.theory o Extraction.add_typeof_eqns));
+    (Scan.repeat1 Parse.term >> (Toplevel.theory o Extraction.add_typeof_eqns_cmd));
 
 val _ =
   Outer_Syntax.command \<^command_keyword>\<open>extract\<close> "extract terms from proofs"

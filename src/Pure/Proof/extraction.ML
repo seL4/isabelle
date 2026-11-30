@@ -7,10 +7,10 @@ Extraction of programs from proofs.
 signature EXTRACTION =
 sig
   val set_preprocessor : (theory -> Proofterm.proof -> Proofterm.proof) -> theory -> theory
-  val add_realizes_eqns_i : ((term * term) list * (term * term)) list -> theory -> theory
-  val add_realizes_eqns : string list -> theory -> theory
-  val add_typeof_eqns_i : ((term * term) list * (term * term)) list -> theory -> theory
-  val add_typeof_eqns : string list -> theory -> theory
+  val add_realizes_eqns : ((term * term) list * (term * term)) list -> theory -> theory
+  val add_realizes_eqns_cmd : string list -> theory -> theory
+  val add_typeof_eqns : ((term * term) list * (term * term)) list -> theory -> theory
+  val add_typeof_eqns_cmd : string list -> theory -> theory
   val add_realizers_i : (Thm_Name.T * (string list * term * Proofterm.proof)) list
     -> theory -> theory
   val add_realizers : (thm * (string list * string * string)) list
@@ -278,8 +278,8 @@ fun gen_add_realizes_eqns prep_eq eqns thy =
        defs = defs, expand = expand, prep = prep} thy
   end
 
-val add_realizes_eqns_i = gen_add_realizes_eqns (K I);
-val add_realizes_eqns = gen_add_realizes_eqns read_condeq;
+val add_realizes_eqns = gen_add_realizes_eqns (K I);
+val add_realizes_eqns_cmd = gen_add_realizes_eqns read_condeq;
 
 (** equations characterizing type of extracted program **)
 
@@ -295,8 +295,8 @@ fun gen_add_typeof_eqns prep_eq eqns thy =
        types = types, defs = defs, expand = expand, prep = prep} thy
   end
 
-val add_typeof_eqns_i = gen_add_typeof_eqns (K I);
-val add_typeof_eqns = gen_add_typeof_eqns read_condeq;
+val add_typeof_eqns = gen_add_typeof_eqns (K I);
+val add_typeof_eqns_cmd = gen_add_typeof_eqns read_condeq;
 
 fun thaw (T as TFree (a, S)) =
       if String.member_str a ":" then TVar (unpack_ixn a, S) else T
@@ -462,7 +462,7 @@ fun add_types tys thy =
 val _ = Theory.setup
   (add_types [("prop", ([], NONE))] #>
 
-   add_typeof_eqns
+   add_typeof_eqns_cmd
      ["(typeof (PROP P)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>  \
     \  (typeof (PROP Q)) \<equiv> (Type (TYPE('Q))) \<Longrightarrow>  \
     \    (typeof (PROP P \<Longrightarrow> PROP Q)) \<equiv> (Type (TYPE('Q)))",
@@ -483,7 +483,7 @@ val _ = Theory.setup
       "(\<lambda>x. typeof (f (x))) \<equiv> (\<lambda>x. Type (TYPE('f))) \<Longrightarrow>  \
     \    (typeof (f)) \<equiv> (Type (TYPE('f)))"] #>
 
-   add_realizes_eqns
+   add_realizes_eqns_cmd
      ["(typeof (PROP P)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>  \
     \    (realizes (r) (PROP P \<Longrightarrow> PROP Q)) \<equiv>  \
     \    (PROP realizes (Null) (PROP P) \<Longrightarrow> PROP realizes (r) (PROP Q))",
