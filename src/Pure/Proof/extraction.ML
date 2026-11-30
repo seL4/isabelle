@@ -91,12 +91,7 @@ fun condrew thy rules procs =
       Pattern.rewrite_term thy [] (condrew' :: procs) tm
     and condrew' tm =
       let
-        val cache = Unsynchronized.ref ([] : (term * term) list);
-        fun lookup f x = (case AList.lookup (op =) (!cache) x of
-            NONE =>
-              let val y = f x
-              in (cache := (x, y) :: !cache; y) end
-          | SOME y => y);
+        val rew_cache = Syntax_Termtab.apply_unsynchronized_cache rew;
       in
         get_first (fn (_, (prems, (tm1, tm2))) =>
         let
@@ -107,7 +102,7 @@ fun condrew thy rules procs =
           val env' = Envir.Envir
             {maxidx = fold (fn (t, u) => Term.maxidx_term t #> Term.maxidx_term u) prems' ~1,
              tenv = tenv, tyenv = Tenv};
-          val env'' = fold (Pattern.unify (Context.Theory thy) o apply2 (lookup rew)) prems' env';
+          val env'' = fold (Pattern.unify (Context.Theory thy) o apply2 rew_cache) prems' env';
         in SOME (Envir.norm_term env'' (inc (ren tm2)))
         end handle Pattern.MATCH => NONE | Pattern.Unif => NONE)
           (sort (int_ord o apply2 fst)
