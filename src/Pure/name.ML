@@ -91,9 +91,7 @@ fun reject_skolem (x, ps) =
   if is_skolem x then error ("Bad name: " ^ quote x ^ Position.here_list ps) else ();
 
 fun clean_index (x, i) =
-  (case try dest_internal x of
-    NONE => (x, i)
-  | SOME x' => clean_index (x', i + 1));
+  if is_internal x then clean_index (dest_internal x, i + 1) else (x, i);
 
 fun clean x = #1 (clean_index (x, 0));
 
