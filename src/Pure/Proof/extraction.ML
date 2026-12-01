@@ -53,16 +53,16 @@ val nullt = Const ("Null", nullT);
 fun mk_typ T =
   Const ("Type", Term.itselfT T --> Type ("Type", [])) $ Logic.mk_type T;
 
-fun typeof_proc defaultS vs (Const ("typeof", _) $ u) =
+fun typeof_proc vs (Const ("typeof", _) $ u) =
       SOME (mk_typ
         (case strip_comb u of
           (Var ((a, i), _), _) =>
-            if member (op =) vs a then TFree ("'" ^ a ^ ":" ^ string_of_int i, defaultS)
+            if member (op =) vs a then TFree ("'" ^ a ^ ":" ^ string_of_int i, [])
             else nullT
         | (Free (a, _), _) =>
-            if member (op =) vs a then TFree ("'" ^ a, defaultS) else nullT
+            if member (op =) vs a then TFree ("'" ^ a, []) else nullT
         | _ => nullT))
-  | typeof_proc _ _ _ = NONE;
+  | typeof_proc _ _ = NONE;
 
 fun rlz_proc (Const ("realizes", Type (_, [Type ("Null", []), _])) $ _ $ t) = SOME t
   | rlz_proc (Const ("realizes", Type (_, [T, _])) $ r $ t) =
@@ -321,7 +321,7 @@ fun etype_of ctxt' vs Ts t =
   in
     (case
       strip_abs_body
-        (freeze_thaw (condrew ctxt' (#net typeof_eqns) [typeof_proc [] vs])
+        (freeze_thaw (condrew ctxt' (#net typeof_eqns) [typeof_proc vs])
           (fold (Term.abs o pair "x") Ts
             (Const ("typeof", fastype_of1 (Ts, t) --> Type ("Type", [])) $ t))) of
       Const ("Type", _) $ u => (Logic.dest_type u handle TERM _ => err ())
@@ -368,7 +368,7 @@ fun prep_realizer thy =
         (if T = nullT then nullT else map fastype_of vars' ---> T);
       val t = map_types thw (read_term ctxt' T' s1);
       val r' = freeze_thaw (condrew ctxt' eqns
-        (procs @ [typeof_proc [] vs, rlz_proc]))
+        (procs @ [typeof_proc vs, rlz_proc]))
           (Const ("realizes", T --> propT --> propT) $
             (if T = nullT then t else list_comb (t, vars')) $ prop);
       val r = Logic.list_implies (shyps,
@@ -392,7 +392,7 @@ fun realizes_of thy vs t prop =
     val prop' = Pattern.rewrite_term thy'
       (map (Logic.dest_equals o Thm.prop_of) defs) [] prop;
   in freeze_thaw (condrew ctxt' eqns
-    (procs @ [typeof_proc [] vs, rlz_proc]))
+    (procs @ [typeof_proc vs, rlz_proc]))
       (Const ("realizes", fastype_of t --> propT --> propT) $ t $ prop')
   end;
 
@@ -527,7 +527,6 @@ fun extract thm_vss thy =
       ExtractionData.get thy;
     val procs = maps (rev o fst o snd) types;
     val rtypes = map fst types;
-    val typroc = typeof_proc [];
     fun expand_name ({thm_name = (thm_name, _), ...}: Proofterm.thm_header) =
       if Thm_Name.is_empty thm_name orelse member (op =) expand thm_name
       then SOME Thm_Name.none else NONE;
@@ -565,7 +564,7 @@ fun extract thm_vss thy =
 
     fun app_rlz_rews Ts vs t =
       strip_abs (length Ts)
-        (freeze_thaw (condrew ctxt' rrews (procs @ [typroc vs, rlz_proc]))
+        (freeze_thaw (condrew ctxt' rrews (procs @ [typeof_proc vs, rlz_proc]))
           (fold (Term.abs o pair "x") Ts t));
 
     fun realizes_null vs prop = app_rlz_rews [] vs
