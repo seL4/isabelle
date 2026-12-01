@@ -88,28 +88,26 @@ fun merge_rules ({next, rs = rs1, net} : rules) ({rs = rs2, ...} : rules) =
 fun condrew ctxt rules procs =
   let
     val thy = Proof_Context.theory_of ctxt
-    fun rew tm =
-      Pattern.rewrite_term thy [] (condrew' :: procs) tm
-    and condrew' tm =
+    fun rew tm = Pattern.rewrite_term thy [] (condrew_proc :: procs) tm
+    and condrew_proc tm =
       let
         val rew_cache = Syntax_Termtab.apply_unsynchronized_cache rew;
       in
-        get_first (fn (_, (prems, (tm1, tm2))) =>
-        let
-          fun ren t = perhaps (Term.rename_abs tm1 tm) t;
-          val inc = Logic.incr_indexes ([], maxidx_of_term tm + 1);
-          val env as (Tenv, tenv) = Pattern.match thy (inc tm1, tm) (Vartab.empty, Vartab.empty);
-          val prems' = map (apply2 (Envir.subst_term env o inc o ren)) prems;
-          val env' = Envir.Envir
-            {maxidx = fold (fn (t, u) => Term.maxidx_term t #> Term.maxidx_term u) prems' ~1,
-             tenv = tenv, tyenv = Tenv};
-          val env'' = fold (Pattern.unify (Context.Proof ctxt) o apply2 rew_cache) prems' env';
-        in SOME (Envir.norm_term env'' (inc (ren tm2)))
-        end handle Pattern.MATCH => NONE | Pattern.Unif => NONE)
-          (sort (int_ord o apply2 fst)
-            (Net.match_term rules (Envir.eta_contract tm)))
+        Net.match_term rules (Envir.eta_contract tm)
+        |> sort (int_ord o apply2 fst)
+        |> get_first (fn (_, (prems, (tm1, tm2))) =>
+          let
+            fun ren t = perhaps (Term.rename_abs tm1 tm) t;
+            val inc = Logic.incr_indexes ([], maxidx_of_term tm + 1);
+            val env as (Tenv, tenv) = Pattern.match thy (inc tm1, tm) (Vartab.empty, Vartab.empty);
+            val prems' = map (apply2 (Envir.subst_term env o inc o ren)) prems;
+            val env' = Envir.Envir
+              {maxidx = fold (fn (t, u) => Term.maxidx_term t #> Term.maxidx_term u) prems' ~1,
+               tenv = tenv, tyenv = Tenv};
+            val env'' = fold (Pattern.unify (Context.Proof ctxt) o apply2 rew_cache) prems' env';
+          in SOME (Envir.norm_term env'' (inc (ren tm2)))
+          end handle Pattern.MATCH => NONE | Pattern.Unif => NONE)
       end;
-
   in rew end;
 
 val change_types = Proofterm.change_types o SOME;
