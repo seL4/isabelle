@@ -36,7 +36,6 @@ sig
   val invent_names_global: string -> 'a list -> (string * 'a) list
   val invent_types: context -> 'a list -> (string * 'a) list
   val invent_types_global: 'a list -> (string * 'a) list
-  val invent_list: string list -> string -> int -> string list
   val variant: string -> context -> string * context
   val variant_bound: string -> context -> string * context
   val variant_names: context -> (string * 'a) list -> (string * 'a) list
@@ -145,8 +144,6 @@ fun invent_names_global x xs = invent_names context x xs;
 
 fun invent_types ctxt xs = invent_names ctxt aT xs;
 fun invent_types_global xs = invent_types context xs;
-
-val invent_list = invent o make_context;
 
 
 (* variants *)
