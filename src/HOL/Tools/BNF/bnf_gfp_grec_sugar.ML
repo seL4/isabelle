@@ -1316,7 +1316,9 @@ fun extract_rho_from_equation
         else (c, d) :: (add_association a b r);
 
     fun new_TVar known_TVars =
-      let val [a] = Name.invent_list (map (fst o fst o dest_TVar) known_TVars) Name.aT 1
+      let
+        val names = Name.build_context (known_TVars |> fold (fn TVar ((a, _), _) => Name.declare a))
+        val [a] = Name.invent names Name.aT 1
       in TVar ((a, 0), []) end
 
     fun instantiate_type inferred_types =
