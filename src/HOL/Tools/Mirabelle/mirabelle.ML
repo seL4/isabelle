@@ -207,6 +207,16 @@ fun check_theories strs =
 
 (* presentation hook *)
 
+local
+
+fun app_index (f : int * 'a -> unit) : 'a list -> unit =
+  let
+    fun app_aux (_: int) [] = ()
+      | app_aux i (x :: xs) = (f (i, x); app_aux (i + 1) xs)
+  in app_aux 0 end;
+
+in
+
 fun run_actions actions qualifier loaded_theories =
   let
     val mirabelle_dry_run = Options.default_bool \<^system_option>\<open>mirabelle_dry_run\<close>;
@@ -217,6 +227,8 @@ fun run_actions actions qualifier loaded_theories =
     val mirabelle_theories = Options.default_string \<^system_option>\<open>mirabelle_theories\<close>;
     val mirabelle_output_dir = Options.default_string \<^system_option>\<open>mirabelle_output_dir\<close>;
     val mirabelle_parallel_group_size = Options.default_int \<^system_option>\<open>mirabelle_parallel_group_size\<close>;
+    val mirabelle_parallel_group_full_gc =
+      Options.default_bool \<^system_option>\<open>mirabelle_parallel_group_full_gc\<close>;
     val check_theory = check_theories (space_explode "," mirabelle_theories);
     val mirabelle_subgoals = Options.default_string \<^system_option>\<open>mirabelle_subgoals\<close>;
     val considered_subgoals = space_explode "," mirabelle_subgoals;
@@ -228,7 +240,9 @@ fun run_actions actions qualifier loaded_theories =
 
     fun parallel_app (f : 'a -> unit) (xs : 'a list) : unit =
       chop_groups mirabelle_parallel_group_size xs
-      |> List.app (ignore o Par_List.map f)
+      |> app_index (fn (i, group) =>
+        (if i > 0 andalso mirabelle_parallel_group_full_gc then ML_Heap.full_gc () else ();
+         ignore (Par_List.map f group)))
 
     fun command_source span =
       let
@@ -330,6 +344,8 @@ fun run_actions actions qualifier loaded_theories =
     (* finalize actions *)
     List.app (uncurry finalize_action) contexts
   end
+
+end;
 
 val _ =
   Build.add_hook (fn qualifier => fn loaded_theories =>

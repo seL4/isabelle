@@ -74,6 +74,9 @@ option mirabelle_output_dir : string = "mirabelle"
 option mirabelle_parallel_group_size : int = 0
   -- "number of actions to perform in parallel (0: unbounded)"
 
+option mirabelle_parallel_group_full_gc : bool = false
+  -- "perform a full garbage collection (ML_Heap.full_gc) between parallel groups of actions"
+
 option mirabelle_actions : string = ""
   -- "Mirabelle actions (outer syntax, separated by semicolons)"
 
