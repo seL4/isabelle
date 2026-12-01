@@ -128,8 +128,7 @@ fun read_insts thm raw_insts raw_fixes ctxt =
     val instT1 =
       Term_Subst.instantiateT (TVars.make (map (read_type ctxt1 tvars) type_insts));
     val vars1 =
-      Vartab.build (vars |> Vars.fold (fn ((v, T), _) =>
-        Vartab.insert (K true) (v, instT1 T)));
+      Vartab.build (vars |> Vars.fold (fn ((v, T), _) => Vartab.default (v, instT1 T)));
 
     (*term instantiations*)
     val (xs, ss) = split_list term_insts;
