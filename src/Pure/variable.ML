@@ -77,7 +77,6 @@ sig
   val importT_terms: term list -> Proof.context -> term list * Proof.context
   val import_terms: bool -> term list -> Proof.context -> term list * Proof.context
   val importT: thm list -> Proof.context -> (ctyp TVars.table * thm list) * Proof.context
-  val import_prf: bool -> Proofterm.proof -> Proof.context -> Proofterm.proof * Proof.context
   val import: bool -> thm list -> Proof.context ->
     ((ctyp TVars.table * cterm Vars.table) * thm list) * Proof.context
   val import_vars: Proof.context -> thm -> thm
@@ -636,12 +635,6 @@ fun importT ths ctxt =
     val instT' = TVars.map (K (Thm.ctyp_of ctxt')) instT;
     val ths' = map (Thm.instantiate (instT', Vars.empty)) ths;
   in ((instT', ths'), ctxt') end;
-
-fun import_prf is_open prf ctxt =
-  let
-    val ts = rev (Proofterm.fold_proof_terms_types cons (cons o Logic.mk_type) prf []);
-    val (insts, ctxt') = import_inst is_open ts ctxt;
-  in (Proofterm.instantiate insts prf, ctxt') end;
 
 fun import is_open ths ctxt =
   let
