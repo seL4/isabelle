@@ -52,7 +52,8 @@ fun mk_typ T =
   Const ("Type", Term.itselfT T --> Type ("Type", [])) $ Logic.mk_type T;
 
 fun typeof_proc defaultS vs (Const ("typeof", _) $ u) =
-      SOME (mk_typ (case strip_comb u of
+      SOME (mk_typ
+        (case strip_comb u of
           (Var ((a, i), _), _) =>
             if member (op =) vs a then TFree ("'" ^ a ^ ":" ^ string_of_int i, defaultS)
             else nullT
@@ -68,9 +69,6 @@ fun rlz_proc (Const ("realizes", Type (_, [Type ("Null", []), _])) $ _ $ t) = SO
        | (Free (s, U), ts) => SOME (list_comb (Free (s, T --> U), r :: ts))
        | _ => NONE)
   | rlz_proc _ = NONE;
-
-val unpack_ixn = apfst implode o apsnd (fst o read_int o tl) o
-  chop_prefix (fn s => s <> ":") o String.explode_str;
 
 type rules =
   {next: int, rs: ((term * term) list * (term * term)) list,
@@ -294,8 +292,12 @@ fun gen_add_typeof_eqns prep_eq eqns thy =
 val add_typeof_eqns = gen_add_typeof_eqns (K I);
 val add_typeof_eqns_cmd = gen_add_typeof_eqns read_condeq;
 
-fun thaw (T as TFree (a, S)) =
-      if String.member_str a ":" then TVar (unpack_ixn a, S) else T
+local
+
+val unpack_ixn = apfst implode o apsnd (fst o read_int o tl) o
+  chop_prefix (fn s => s <> ":") o String.explode_str;
+
+fun thaw (T as TFree (a, S)) = if String.member_str a ":" then TVar (unpack_ixn a, S) else T
   | thaw (Type (a, Ts)) = Type (a, map thaw Ts)
   | thaw T = T;
 
@@ -303,8 +305,12 @@ fun freeze (TVar ((a, i), S)) = TFree (a ^ ":" ^ string_of_int i, S)
   | freeze (Type (a, Ts)) = Type (a, map freeze Ts)
   | freeze T = T;
 
-fun freeze_thaw f x =
-  map_types thaw (f (map_types freeze x));
+in
+
+fun freeze_thaw f t =
+  map_types thaw (f (map_types freeze t));
+
+end;
 
 fun etype_of thy vs Ts t =
   let
@@ -512,8 +518,8 @@ val dummyt = Const ("dummy", dummyT);
 fun extract thm_vss thy =
   let
     val thy' = add_syntax thy;
-    val global_ctxt = Syntax.init_pretty_global thy';
-    val print_thm_name = Global_Theory.print_thm_name global_ctxt;
+    val ctxt' = Syntax.init_pretty_global thy';
+    val print_thm_name = Global_Theory.print_thm_name ctxt';
 
     val {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} =
       ExtractionData.get thy;
@@ -679,7 +685,7 @@ fun extract thm_vss thy =
                 SOME (_, prf') => (Proofterm.proof_combP (prf_subst_TVars tye' prf', sprfs), defs')
               | NONE => error ("corr: no realizer for instance of theorem " ^
                   quote (print_thm_name thm_name) ^ ":\n" ^
-                    Syntax.string_of_term global_ctxt
+                    Syntax.string_of_term ctxt'
                       (Envir.beta_norm (Proofterm.prop_of (Proofterm.proof_combt (prf0, ts)))))))
           end
 
@@ -694,7 +700,7 @@ fun extract thm_vss thy =
               SOME (_, prf) => (Proofterm.proof_combP (prf_subst_TVars tye' prf, mk_sprfs cs tye),
                 defs)
             | NONE => error ("corr: no realizer for instance of axiom " ^
-                quote s ^ ":\n" ^ Syntax.string_of_term global_ctxt (Envir.beta_norm
+                quote s ^ ":\n" ^ Syntax.string_of_term ctxt' (Envir.beta_norm
                   (Proofterm.prop_of (Proofterm.proof_combt (prf0, ts)))))
           end
 
@@ -799,7 +805,7 @@ fun extract thm_vss thy =
                 SOME (t, _) => (subst_TVars tye' t, defs)
               | NONE => error ("extr: no realizer for instance of theorem " ^
                   quote (print_thm_name thm_name) ^ ":\n" ^
-                    Syntax.string_of_term global_ctxt (Envir.beta_norm
+                    Syntax.string_of_term ctxt' (Envir.beta_norm
                     (Proofterm.prop_of (Proofterm.proof_combt (prf0, ts))))))
           end
 
@@ -811,7 +817,7 @@ fun extract thm_vss thy =
             case find vs' (Thm_Name.Table.lookup_list realizers (s, 0)) of
               SOME (t, _) => (subst_TVars tye' t, defs)
             | NONE => error ("extr: no realizer for instance of axiom " ^
-                quote s ^ ":\n" ^ Syntax.string_of_term global_ctxt (Envir.beta_norm
+                quote s ^ ":\n" ^ Syntax.string_of_term ctxt' (Envir.beta_norm
                   (Proofterm.prop_of (Proofterm.proof_combt (prf0, ts)))))
           end
 
