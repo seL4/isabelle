@@ -45,6 +45,8 @@ val add_syntax =
      (Binding.make ("Null", \<^here>), typ "Null", NoSyn),
      (Binding.make ("realizes", \<^here>), typ "'a \<Rightarrow> 'b \<Rightarrow> 'b", NoSyn)];
 
+val add_syntax_context = Syntax.init_pretty_global o add_syntax;
+
 val nullT = Type ("Null", []);
 val nullt = Const ("Null", nullT);
 
@@ -83,8 +85,9 @@ fun add_rule (r as (_, (lhs, _))) ({next, rs, net} : rules) =
 fun merge_rules ({next, rs = rs1, net} : rules) ({rs = rs2, ...} : rules) =
   fold_rev add_rule (subtract (op =) rs1 rs2) {next = next, rs = rs1, net = net};
 
-fun condrew thy rules procs =
+fun condrew ctxt rules procs =
   let
+    val thy = Proof_Context.theory_of ctxt
     fun rew tm =
       Pattern.rewrite_term thy [] (condrew' :: procs) tm
     and condrew' tm =
@@ -100,7 +103,7 @@ fun condrew thy rules procs =
           val env' = Envir.Envir
             {maxidx = fold (fn (t, u) => Term.maxidx_term t #> Term.maxidx_term u) prems' ~1,
              tenv = tenv, tyenv = Tenv};
-          val env'' = fold (Pattern.unify (Context.Theory thy) o apply2 rew_cache) prems' env';
+          val env'' = fold (Pattern.unify (Context.Proof ctxt) o apply2 rew_cache) prems' env';
         in SOME (Envir.norm_term env'' (inc (ren tm2)))
         end handle Pattern.MATCH => NONE | Pattern.Unif => NONE)
           (sort (int_ord o apply2 fst)
@@ -239,7 +242,7 @@ structure ExtractionData = Theory_Data
 );
 
 fun read_condeq thy =
-  let val ctxt' = Proof_Context.init_global (add_syntax thy)
+  let val ctxt' = add_syntax_context thy
   in fn inp =>
     let val t = Logic.varify_global (read_term ctxt' propT (Syntax.implode_input inp))
     in
@@ -312,15 +315,15 @@ fun freeze_thaw f t =
 
 end;
 
-fun etype_of thy vs Ts t =
+fun etype_of ctxt' vs Ts t =
   let
-    val {typeof_eqns, ...} = ExtractionData.get thy;
+    val {typeof_eqns, ...} = ExtractionData.get (Proof_Context.theory_of ctxt');
     fun err () = error ("Unable to determine type of extracted program for\n" ^
-      Syntax.string_of_term_global thy t)
+      Syntax.string_of_term ctxt' t)
   in
     (case
       strip_abs_body
-        (freeze_thaw (condrew thy (#net typeof_eqns) [typeof_proc [] vs])
+        (freeze_thaw (condrew ctxt' (#net typeof_eqns) [typeof_proc [] vs])
           (fold (Term.abs o pair "x") Ts
             (Const ("typeof", fastype_of1 (Ts, t) --> Type ("Type", [])) $ t))) of
       Const ("Type", _) $ u => (Logic.dest_type u handle TERM _ => err ())
@@ -346,8 +349,8 @@ fun prep_realizer thy =
     val procs = maps (fst o snd) types;
     val rtypes = map fst types;
     val eqns = Net.merge (K false) (#net realizes_eqns, #net typeof_eqns);
-    val thy' = add_syntax thy;
-    val ctxt' = Proof_Context.init_global thy';
+    val ctxt' = add_syntax_context thy;
+    val thy' = Proof_Context.theory_of ctxt';
     val rd = Proof_Syntax.read_proof thy' true false;
   in fn (thm, (vs, s1, s2)) =>
     let
@@ -362,11 +365,11 @@ fun prep_realizer thy =
         if member (op =) vs x then Logic.mk_of_sort
           (TVar (("'" ^ x, i), []), Sign.defaultS thy')
         else []) vars;
-      val T = etype_of thy' vs [] prop;
+      val T = etype_of ctxt' vs [] prop;
       val (T', thw) = Type.legacy_freeze_thaw_type
         (if T = nullT then nullT else map fastype_of vars' ---> T);
       val t = map_types thw (read_term ctxt' T' s1);
-      val r' = freeze_thaw (condrew thy' eqns
+      val r' = freeze_thaw (condrew ctxt' eqns
         (procs @ [typeof_proc [] vs, rlz_proc]))
           (Const ("realizes", T --> propT --> propT) $
             (if T = nullT then t else list_comb (t, vars')) $ prop);
@@ -382,14 +385,15 @@ val add_realizers = gen_add_realizers prep_realizer;
 
 fun realizes_of thy vs t prop =
   let
-    val thy' = add_syntax thy;
+    val ctxt' = add_syntax_context thy;
+    val thy' = Proof_Context.theory_of ctxt';
     val {realizes_eqns, typeof_eqns, defs, types, ...} =
       ExtractionData.get thy';
     val procs = maps (rev o fst o snd) types;
     val eqns = Net.merge (K false) (#net realizes_eqns, #net typeof_eqns);
     val prop' = Pattern.rewrite_term thy'
       (map (Logic.dest_equals o Thm.prop_of) defs) [] prop;
-  in freeze_thaw (condrew thy' eqns
+  in freeze_thaw (condrew ctxt' eqns
     (procs @ [typeof_proc [] vs, rlz_proc]))
       (Const ("realizes", fastype_of t --> propT --> propT) $ t $ prop')
   end;
@@ -542,7 +546,7 @@ fun extract thm_vss thy =
 
         fun add_args (Var ((a, i), _), t) (vs', tye) =
           if member (op =) rvs a then
-            let val T = etype_of thy' vs Ts t
+            let val T = etype_of ctxt' vs Ts t
             in if T = nullT then (vs', tye)
                else (a :: vs', (("'" ^ a, i), T) :: tye)
             end
@@ -563,7 +567,7 @@ fun extract thm_vss thy =
 
     fun app_rlz_rews Ts vs t =
       strip_abs (length Ts)
-        (freeze_thaw (condrew thy' rrews (procs @ [typroc vs, rlz_proc]))
+        (freeze_thaw (condrew ctxt' rrews (procs @ [typroc vs, rlz_proc]))
           (fold (Term.abs o pair "x") Ts t));
 
     fun realizes_null vs prop = app_rlz_rews [] vs
@@ -579,7 +583,7 @@ fun extract thm_vss thy =
 
       | corr d vs ts Ts hs cs t (AbsP (s, SOME prop, prf)) (AbsP (_, _, prf')) defs =
           let
-            val T = etype_of thy' vs Ts prop;
+            val T = etype_of ctxt' vs Ts prop;
             val u = if T = nullT then
                 (case t of SOME u => SOME (incr_boundvars 1 u) | NONE => NONE)
               else (case t of SOME (Abs (_, _, u)) => SOME u | _ => NONE);
@@ -606,7 +610,7 @@ fun extract thm_vss thy =
                prf prf' defs;
             val u = if not (member (op =) rtypes (tname_of T)) then t else
               let
-                val eT = etype_of thy' vs Ts t;
+                val eT = etype_of ctxt' vs Ts t;
                 val (r, Us') = if eT = nullT then (nullt, Us) else
                   (Bound (length Us), eT :: Us);
                 val u = list_comb (incr_boundvars (length Us') t,
@@ -620,7 +624,7 @@ fun extract thm_vss thy =
       | corr d vs ts Ts hs cs t (prf1 %% prf2) (prf1' %% prf2') defs =
           let
             val prop = Proofterm.prop_of' hs prf2';
-            val T = etype_of thy' vs Ts prop;
+            val T = etype_of ctxt' vs Ts prop;
             val (f, u, defs1) = if T = nullT then (t, NONE, defs) else
               (case t of
                  SOME (f $ u) => (SOME f, SOME u, defs)
@@ -644,7 +648,7 @@ fun extract thm_vss thy =
             val shyps = mk_shyps tye;
             val sprfs = mk_sprfs cs tye;
             val tye' = (map fst (Term.add_tvars prop [] |> rev) ~~ Ts') @ tye;
-            val T = etype_of thy' vs' [] prop;
+            val T = etype_of ctxt' vs' [] prop;
             val defs' = if T = nullT then defs
               else snd (extr d vs ts Ts hs prf0 defs)
           in
@@ -694,7 +698,7 @@ fun extract thm_vss thy =
             val (vs', tye) = find_inst prop Ts ts vs;
             val tye' = (map fst (Term.add_tvars prop [] |> rev) ~~ Ts') @ tye
           in
-            if etype_of thy' vs' [] prop = nullT andalso
+            if etype_of ctxt' vs' [] prop = nullT andalso
               realizes_null vs' prop aconv prop then (prf0, defs)
             else case find vs' (Thm_Name.Table.lookup_list realizers (s, 0)) of
               SOME (_, prf) => (Proofterm.proof_combP (prf_subst_TVars tye' prf, mk_sprfs cs tye),
@@ -715,7 +719,7 @@ fun extract thm_vss thy =
 
       | extr d vs ts Ts hs (AbsP (s, SOME t, prf)) defs =
           let
-            val T = etype_of thy' vs Ts t;
+            val T = etype_of ctxt' vs Ts t;
             val (t, defs') =
               extr d vs [] (T :: Ts) (t :: hs) (Proofterm.incr_boundvars 0 1 prf) defs
           in
@@ -732,7 +736,7 @@ fun extract thm_vss thy =
           let
             val (f, defs') = extr d vs [] Ts hs prf1 defs;
             val prop = Proofterm.prop_of' hs prf2;
-            val T = etype_of thy' vs Ts prop
+            val T = etype_of ctxt' vs Ts prop
           in
             if T = nullT then (f, defs') else
               let val (t, defs'') = extr d vs [] Ts hs prf2 defs'
@@ -830,7 +834,7 @@ fun extract thm_vss thy =
         val prf = Thm.proof_of thm;
         val name = Thm.derivation_name thm;
         val _ = if Thm_Name.is_empty name then error "extraction: unnamed theorem" else ();
-        val _ = etype_of thy' vs [] prop <> nullT orelse error ("theorem " ^
+        val _ = etype_of ctxt' vs [] prop <> nullT orelse error ("theorem " ^
           quote (print_thm_name name) ^ " has no computational content")
       in Proofterm.reconstruct_proof thy' prop prf end;
 
@@ -885,6 +889,6 @@ fun extract thm_vss thy =
     |> Sign.restore_naming thy
   end;
 
-val etype_of = etype_of o add_syntax;
+val etype_of = etype_of o add_syntax_context;
 
 end;
