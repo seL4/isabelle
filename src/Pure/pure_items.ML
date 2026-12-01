@@ -20,6 +20,7 @@ sig
   val map: (key -> 'a -> 'b) -> 'a table -> 'b table
   val fold: (key * 'b -> 'a -> 'a) -> 'b table -> 'a -> 'a
   val fold_rev: (key * 'b -> 'a -> 'a) -> 'b table -> 'a -> 'a
+  val rebuild: (key * 'a -> key * 'b) -> 'a table -> 'b table
   val dest: 'a table -> (key * 'a) list
   val keys: 'a table -> key list
   val exists: (key * 'a -> bool) -> 'a table -> bool
@@ -123,5 +124,6 @@ fun eq_set (A: set, B: set) = pointer_eq (A, B) orelse size A = size B andalso s
 fun map f (Table tab) = Table (Table.map f tab);
 fun fold f (Table tab) = Table.fold f tab;
 fun fold_rev f (Table tab) = Table.fold_rev f tab;
+fun rebuild f = build o fold_rev (add o f);
 
 end;
