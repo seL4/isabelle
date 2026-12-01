@@ -365,7 +365,7 @@ fun fold_body_thms f =
   let
     fun app n (PBody {thms, ...}) = thms |> fold (fn (i, thm_node) =>
       fn (x, seen) =>
-        if Inttab.defined seen i then (x, seen)
+        if Intset.member seen i then (x, seen)
         else
           let
             val name = Proofterm.thm_node_name thm_node;
@@ -373,9 +373,9 @@ fun fold_body_thms f =
             val body = Future.join (Proofterm.thm_node_body thm_node);
             val (x', seen') =
               app (n + (if Thm_Name.is_empty name then 0 else 1)) body
-                (x, Inttab.update (i, ()) seen);
+                (x, Intset.insert i seen);
         in (x' |> n = 0 ? f (name, prop, body), seen') end);
-  in fn bodies => fn x => #1 (fold (app 0) bodies (x, Inttab.empty)) end;
+  in fn bodies => fn x => #1 (fold (app 0) bodies (x, Intset.empty)) end;
 
 in
 

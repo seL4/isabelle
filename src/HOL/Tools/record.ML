@@ -1241,7 +1241,7 @@ fun upd_proc ctxt ct =
     fun mk_updterm ((upd as Const (u, T), s, f, i) :: upds) above term =
           let
             val (lhs_upds, rhs, vars, dups, simp, noops) =
-              mk_updterm upds (Symtab.update (u, ()) above) term;
+              mk_updterm upds (Symset.insert u above) term;
             val (fvar, skelf) =
               K_skeleton (Long_Name.base_name s) (domain_type T) (Bound (length vars)) f;
             val (isnoop, skelf') = is_upd_noop s f term;
@@ -1253,7 +1253,7 @@ fun upd_proc ctxt ct =
                 Symtab.update (u, []) dups, true,
                 if Symtab.defined noops u then noops
                 else Symtab.update (u, get_noop_simps upd skelf') noops)
-            else if Symtab.defined above u then
+            else if Symset.member above u then
               ((upd $ skelf, i)::lhs_upds, rhs, fvar :: vars,
                 Symtab.map_default (u, []) (add_upd skelf) dups,
                 true, noops)
@@ -1269,7 +1269,7 @@ fun upd_proc ctxt ct =
           ([], Bound 0, [("r", baseT)], Symtab.empty, false, Symtab.empty)
       | mk_updterm us _ _ = raise TERM ("mk_updterm match", map (fn (x, _, _, _) => x) us);
 
-    val (lhs_upds, rhs, vars, _, simp, noops) = mk_updterm upds Symtab.empty base;
+    val (lhs_upds, rhs, vars, _, simp, noops) = mk_updterm upds Symset.empty base;
     val orig_order_lhs_upds = lhs_upds |> sort (rev_order o int_ord o apply2 snd)
     val lhs = Bound 0 |> fold (fn (upd, _) => fn s => upd $ s) orig_order_lhs_upds
     (* Note that the simplifier works bottom up. So all nested updates are already

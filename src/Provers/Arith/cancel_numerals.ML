@@ -52,16 +52,16 @@ struct
 
 (*For t = #n*u then put u in the table*)
 fun update_by_coeff t =
-  Termtab.update (#2 (Data.dest_coeff t), ());
+  Termset.insert (#2 (Data.dest_coeff t));
 
 (*a left-to-right scan of terms1, seeking a term of the form #n*u, where
   #m*u is in terms2 for some m*)
 fun find_common (terms1,terms2) =
-  let val tab2 = fold update_by_coeff terms2 Termtab.empty
+  let val set2 = Termset.build (fold update_by_coeff terms2)
       fun seek [] = raise TERM("find_common", [])
         | seek (t::terms) =
               let val (_,u) = Data.dest_coeff t
-              in if Termtab.defined tab2 u then u else seek terms end
+              in if Termset.member set2 u then u else seek terms end
   in  seek terms1 end;
 
 (*the simplification procedure*)
