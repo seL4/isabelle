@@ -100,8 +100,8 @@ fun make_comp_prop ctxt variances (tyco, mapper) =
     val Ts21 = maps mk_argT ((Ts2 ~~ Ts1) ~~ variances);
     val Ts32 = maps mk_argT ((Ts3 ~~ Ts2) ~~ variances);
     val ((names21, names32), nctxt) = Variable.names_of ctxt
-      |> Name.invent' "f" (length Ts21)
-      ||>> Name.invent' "f" (length Ts32);
+      |> Name.invent_declare "f" (length Ts21)
+      ||>> Name.invent_declare "f" (length Ts32);
     val T1 = Type (tyco, Ts1);
     val T2 = Type (tyco, Ts2);
     val T3 = Type (tyco, Ts3);
