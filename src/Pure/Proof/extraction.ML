@@ -238,6 +238,12 @@ structure Data = Theory_Data
      prep = if is_some prep1 then prep1 else prep2};
 );
 
+val get_typeof_eqns = #net o #typeof_eqns o Data.get;
+
+fun get_realizes_typeof_eqns thy =
+  let val {realizes_eqns, typeof_eqns, ...} = Data.get thy
+  in Net.merge (K false) (#net realizes_eqns, #net typeof_eqns) end;
+
 fun read_condeq thy =
   let val ctxt' = add_syntax_context thy in
     fn inp =>
@@ -309,13 +315,14 @@ end;
 
 fun etype_of ctxt' vs Ts t =
   let
-    val {typeof_eqns, ...} = Data.get (Proof_Context.theory_of ctxt');
+    val thy' = Proof_Context.theory_of ctxt';
+    val eqns = get_typeof_eqns thy';
     fun err () = error ("Unable to determine type of extracted program for\n" ^
       Syntax.string_of_term ctxt' t)
   in
     (case
       strip_abs_body
-        (freeze_thaw (condrew ctxt' (#net typeof_eqns) [typeof_proc vs])
+        (freeze_thaw (condrew ctxt' eqns [typeof_proc vs])
           (fold (Term.abs o pair "x") Ts
             (Const ("typeof", fastype_of1 (Ts, t) --> Type ("Type", [])) $ t))) of
       Const ("Type", _) $ u => (Logic.dest_type u handle TERM _ => err ())
@@ -336,10 +343,10 @@ fun gen_add_realizers prep_rlz rs thy = thy |> Data.map
 
 fun prep_realizer thy =
   let
-    val {realizes_eqns, typeof_eqns, defs, types, ...} = Data.get thy;
+    val {defs, types, ...} = Data.get thy;
     val procs = maps (fst o snd) types;
     val rtypes = map fst types;
-    val eqns = Net.merge (K false) (#net realizes_eqns, #net typeof_eqns);
+    val eqns = get_realizes_typeof_eqns thy;
     val ctxt' = add_syntax_context thy;
     val thy' = Proof_Context.theory_of ctxt';
     val rd = Proof_Syntax.read_proof thy' true false;
@@ -379,9 +386,9 @@ fun realizes_of thy vs t prop =
   let
     val ctxt' = add_syntax_context thy;
     val thy' = Proof_Context.theory_of ctxt';
-    val {realizes_eqns, typeof_eqns, defs, types, ...} = Data.get thy';
+    val {defs, types, ...} = Data.get thy';
     val procs = maps (rev o fst o snd) types;
-    val eqns = Net.merge (K false) (#net realizes_eqns, #net typeof_eqns);
+    val eqns = get_realizes_typeof_eqns thy;
     val prop' = Pattern.rewrite_term thy' (map (Logic.dest_equals o Thm.prop_of) defs) [] prop;
   in
     freeze_thaw (condrew ctxt' eqns (procs @ [typeof_proc vs, rlz_proc]))
@@ -513,7 +520,7 @@ fun extract thm_vss thy =
     val ctxt' = Syntax.init_pretty_global thy';
     val print_thm_name = Global_Theory.print_thm_name ctxt';
 
-    val {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} = Data.get thy;
+    val {types, realizers, defs, expand, prep, ...} = Data.get thy;
     val procs = maps (rev o fst o snd) types;
     val rtypes = map fst types;
     fun expand_name ({thm_name = (thm_name, _), ...}: Proofterm.thm_header) =
@@ -523,7 +530,7 @@ fun extract thm_vss thy =
       the_default (K I) prep thy' o
       Proof_Rewrite_Rules.elim_defs thy' false (map (Thm.transfer thy) defs) o
       Proofterm.expand_proof thy' expand_name;
-    val rrews = Net.merge (K false) (#net realizes_eqns, #net typeof_eqns);
+    val eqns = get_realizes_typeof_eqns thy;
 
     fun find_inst prop Ts ts vs =
       let
@@ -552,7 +559,7 @@ fun extract thm_vss thy =
 
     fun app_rlz_rews Ts vs t =
       strip_abs (length Ts)
-        (freeze_thaw (condrew ctxt' rrews (procs @ [typeof_proc vs, rlz_proc]))
+        (freeze_thaw (condrew ctxt' eqns (procs @ [typeof_proc vs, rlz_proc]))
           (fold (Term.abs o pair "x") Ts t));
 
     fun realizes_null vs prop = app_rlz_rews [] vs
