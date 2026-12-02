@@ -30,6 +30,34 @@ struct
 
 (**** tools ****)
 
+fun pack_ixn (a, i) = a ^ ":" ^ Value.print_int i;
+
+fun unpack_ixn s : indexname option =
+  (case space_explode ":" s of
+    [a, b] =>
+      (case try Value.parse_int b of
+        SOME i => SOME (a, i)
+      | NONE => NONE)
+  | _ => NONE);
+
+local
+
+fun thaw (T as TFree (a, S)) = (case unpack_ixn a of SOME ixn => TVar (ixn, S) | NONE => T)
+  | thaw (Type (a, Ts)) = Type (a, map thaw Ts)
+  | thaw T = T;
+
+fun freeze (TVar (ixn, S)) = TFree (pack_ixn ixn, S)
+  | freeze (Type (a, Ts)) = Type (a, map freeze Ts)
+  | freeze T = T;
+
+in
+
+fun freeze_thaw f t =
+  map_types thaw (f (map_types freeze t));
+
+end;
+
+
 val typ = Simple_Syntax.read_typ;
 
 val add_syntax =
@@ -55,7 +83,7 @@ fun typeof_proc vs (Const ("typeof", _) $ u) =
       SOME (mk_typ
         (case strip_comb u of
           (Var ((a, i), _), _) =>
-            if member (op =) vs a then TFree ("'" ^ a ^ ":" ^ string_of_int i, [])
+            if member (op =) vs a then TFree ("'" ^ pack_ixn (a, i), [])
             else nullT
         | (Free (a, _), _) =>
             if member (op =) vs a then TFree ("'" ^ a, []) else nullT
@@ -286,26 +314,6 @@ fun gen_add_typeof_eqns prep_eq eqns thy = thy |> Data.map
 val add_typeof_eqns = gen_add_typeof_eqns (K I);
 val add_typeof_eqns_cmd = gen_add_typeof_eqns read_condeq;
 
-
-local
-
-val unpack_ixn = apfst implode o apsnd (fst o read_int o tl) o
-  chop_prefix (fn s => s <> ":") o String.explode_str;
-
-fun thaw (T as TFree (a, S)) = if String.member_str a ":" then TVar (unpack_ixn a, S) else T
-  | thaw (Type (a, Ts)) = Type (a, map thaw Ts)
-  | thaw T = T;
-
-fun freeze (TVar ((a, i), S)) = TFree (a ^ ":" ^ string_of_int i, S)
-  | freeze (Type (a, Ts)) = Type (a, map freeze Ts)
-  | freeze T = T;
-
-in
-
-fun freeze_thaw f t =
-  map_types thaw (f (map_types freeze t));
-
-end;
 
 fun etype_of ctxt' vs Ts t =
   let
