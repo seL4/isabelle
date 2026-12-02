@@ -157,7 +157,7 @@ fun make_ind ({descr, rec_names, rec_rewrites, induct, ...} : Old_Datatype_Aux.i
           (map Logic.unvarify_global ivs1 @ filter_out is_unit
               (map (head_of o strip_abs_body) rec_fns)) r);
 
-  in Extraction.add_realizers_i [(ind_name, (vs, r', prf))] thy' end;
+  in Extraction.add_realizers [(ind_name, (vs, r', prf))] thy' end;
 
 fun make_casedists ({index, descr, case_name, case_rewrites, exhaust, ...} : Old_Datatype_Aux.info) thy =
   let
@@ -223,7 +223,7 @@ fun make_casedists ({index, descr, case_name, case_rewrites, exhaust, ...} : Old
         (fold_rev (Term.abs o dest_Free) rs
           (list_comb (r, map Bound ((length rs - 1 downto 0) @ [length rs]))))));
   in
-    Extraction.add_realizers_i
+    Extraction.add_realizers
       [(exh_name, (["P"], r', prf)),
        (exh_name, ([], Extraction.nullt, prf'))] thy'
   end;

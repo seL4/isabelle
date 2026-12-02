@@ -410,7 +410,7 @@ fun add_ind_realizer rsets intrs induct raw_induct elims vs thy =
                ["correctness"])), thms), [])] thy';
         val realizers = inducts ~~ thms' ~~ rlzs ~~ rs;
       in
-        Extraction.add_realizers_i
+        Extraction.add_realizers
           (map (fn (((ind, corr), rlz), r) =>
               mk_realizer thy'' (vs' @ Ps) (Thm.derivation_name ind, ind, corr, rlz, r))
             realizers @ (case realizers of
@@ -467,14 +467,14 @@ fun add_ind_realizer rsets intrs induct raw_induct elims vs thy =
         val (thm', thy') = Global_Theory.store_thm (Binding.qualified_name (space_implode "_"
           (short_name_of elim :: vs @ Ps @ ["correctness"])), thm) thy
       in
-        Extraction.add_realizers_i
+        Extraction.add_realizers
           [mk_realizer thy' (vs @ Ps) (thm_name_of elim, elim, thm', rlz, r)] thy'
       end;
 
     (** add realizers to theory **)
 
     val thy4 = fold add_ind_realizer (subsets Ps) thy3;
-    val thy5 = Extraction.add_realizers_i
+    val thy5 = Extraction.add_realizers
       (map (mk_realizer thy4 vs) (map (fn (((rule, rrule), rlz), c) =>
          (thm_name_of rule, rule, rrule, rlz,
             list_comb (c, map Var (subtract (op =) params' (rev (Term.add_vars (Thm.prop_of rule) []))))))

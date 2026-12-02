@@ -1496,7 +1496,7 @@ val _ =
   Outer_Syntax.command \<^command_keyword>\<open>realizers\<close>
     "specify realizers for primitive axioms / theorems, together with correctness proof"
     (Scan.repeat1 (Parse.name -- parse_vars --| Parse.$$$ ":" -- Parse.string -- Parse.string) >>
-     (fn xs => Toplevel.theory (fn thy => Extraction.add_realizers
+     (fn xs => Toplevel.theory (fn thy => Extraction.add_realizers_cmd
        (map (fn (((a, vs), s1), s2) => (Global_Theory.get_thm thy a, (vs, s1, s2))) xs) thy)));
 
 val _ =

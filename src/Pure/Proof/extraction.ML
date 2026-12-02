@@ -11,9 +11,9 @@ sig
   val add_realizes_eqns_cmd : Input.source list -> theory -> theory
   val add_typeof_eqns : ((term * term) list * (term * term)) list -> theory -> theory
   val add_typeof_eqns_cmd : Input.source list -> theory -> theory
-  val add_realizers_i : (Thm_Name.T * (string list * term * Proofterm.proof)) list
+  val add_realizers : (Thm_Name.T * (string list * term * Proofterm.proof)) list
     -> theory -> theory
-  val add_realizers : (thm * (string list * string * string)) list
+  val add_realizers_cmd : (thm * (string list * string * string)) list
     -> theory -> theory
   val add_expand_thm : bool -> thm -> theory -> theory
   val add_types : (xstring * ((term -> term option) list *
@@ -372,9 +372,8 @@ fun prep_realizer thy =
     in (thm_name, (vs, (t, prf))) end
   end;
 
-val add_realizers_i = gen_add_realizers
-  (fn _ => fn (name, (vs, t, prf)) => (name, (vs, (t, prf))));
-val add_realizers = gen_add_realizers prep_realizer;
+val add_realizers = gen_add_realizers (fn _ => fn (name, (vs, t, prf)) => (name, (vs, (t, prf))));
+val add_realizers_cmd = gen_add_realizers prep_realizer;
 
 fun realizes_of thy vs t prop =
   let
