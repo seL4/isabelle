@@ -111,7 +111,7 @@ historical but convenient.}
 %
 The supported ATPs include agsyHOL \cite{agsyHOL}, Alt-Ergo \cite{alt-ergo}, E
 \cite{schulz-2019}, iProver \cite{korovin-2009}, LEO-II \cite{leo2}, Leo-III
-\cite{leo3}, Satallax \cite{satallax}, SPASS \cite{weidenbach-et-al-2009},
+\cite{leo3}, SPASS \cite{weidenbach-et-al-2009},
 Vampire \cite{riazanov-voronkov-2002}, Waldmeister \cite{waldmeister}, and
 Zipperposition \cite{cruanes-2014}. The ATPs are run either locally or remotely
 via the System\-On\-TPTP web service \cite{sutcliffe-2000}. The supported SMT
@@ -162,9 +162,9 @@ concerning Sledgehammer or this manual should be directed to the author at
 Sledgehammer is part of Isabelle, so you do not need to install it. However, it
 relies on third-party ATPs and SMT solvers.
 
-Among the ATPs, agsyHOL, Alt-Ergo, E, LEO-II, Leo-III, Satallax, SPASS, Vampire,
-and Zipperposition can be run locally; in addition, agsyHOL, Alt-Ergo, E,
-iProver, LEO-II, Leo-III, Satallax, Vampire, Waldmeister, and Zipperposition are
+Among the ATPs, agsyHOL, Alt-Ergo, E, LEO-II, Leo-III, SPASS, Vampire, and
+Zipperposition can be run locally; in addition, agsyHOL, Alt-Ergo, E, iProver,
+LEO-II, Leo-III, Vampire, Waldmeister, and Zipperposition are
 available remotely via System\-On\-TPTP \cite{sutcliffe-2000}. The SMT solvers
 CVC4, cvc5, veriT, and Z3 can be run locally.
 
@@ -194,17 +194,16 @@ file with the absolute path to the system. For example, if the
 in it.
 
 \item[\labelitemi] If you prefer to build agsyHOL, Alt-Ergo, E, LEO-II,
-Leo-III, Satallax, or Zipperposition manually, set the environment variable
+Leo-III, or Zipperposition manually, set the environment variable
 \texttt{AGSYHOL\_HOME}, \texttt{E\_HOME}, \texttt{LEO2\_HOME},
-\texttt{LEO3\_HOME}, \texttt{SATALLAX\_HOME}, or \texttt{ZIPPERPOSITION\_HOME}
+\texttt{LEO3\_HOME}, or \texttt{ZIPPERPOSITION\_HOME}
 to the directory that contains the \texttt{agsyHOL},
 \texttt{eprover} (or \texttt{eprover-ho}),
-\texttt{leo}, \texttt{leo3}, \texttt{satallax}, or \texttt{zipperposition}
+\texttt{leo}, \texttt{leo3}, or \texttt{zipperposition}
 executable; for Alt-Ergo, set the environment variable \texttt{WHY3\_HOME} to the
 directory that contains the \texttt{why3} executable. Ideally, you
 should also set \texttt{E\_VERSION}, \texttt{LEO2\_VERSION},
-\texttt{LEO3\_VERSION}, \texttt{SATALLAX\_VERSION}, or
-\texttt{ZIPPERPOSITION\_VERSION} to the prover's version number (e.g., ``3.6'').
+\texttt{LEO3\_VERSION}, or \texttt{ZIPPERPOSITION\_VERSION} to the prover's version number (e.g., ``3.6'').
 
 Similarly, if you want to install CVC4, cvc5, veriT, or Z3, set the environment
 variable \texttt{CVC4\_\allowbreak SOLVER}, \texttt{CVC5\_\allowbreak SOLVER},
@@ -735,12 +734,6 @@ et al.\ \cite{leo3},
 with support for the TPTP typed higher-order syntax (TH0). To use Leo-III, set
 the environment variable \texttt{LEO3\_HOME} to the directory that contains the
 \texttt{leo3} executable.
-
-\item[\labelitemi] \textbf{\textit{satallax}:} Satallax is an automatic
-higher-order prover developed by Chad Brown et al.\ \cite{satallax}, with
-support for the TPTP typed higher-order syntax (TH0). To use Satallax, set the
-environment variable \texttt{SATALLAX\_HOME} to the directory that contains the
-\texttt{satallax} executable.
 
 \item[\labelitemi] \textbf{\textit{spass}:} SPASS is a first-order superposition
 prover developed by Christoph Weidenbach et al.\ \cite{weidenbach-et-al-2009}.

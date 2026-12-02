@@ -37,7 +37,7 @@ val prefix = Library.prefix
 val fact_name_of = prefix fact_prefix o ascii_of
 
 fun atp_of_format (THF (Polymorphic, _, _)) = leo3N
-  | atp_of_format (THF (Monomorphic, _, _)) = satallaxN
+  | atp_of_format (THF (Monomorphic, _, _)) = zipperpositionN
   | atp_of_format (DFG Monomorphic) = spassN
   | atp_of_format (TFF (Polymorphic, _)) = alt_ergoN
   | atp_of_format (TFF (Monomorphic, _)) = vampireN

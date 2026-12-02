@@ -48,7 +48,6 @@ sig
   val iproverN : string
   val leo2N : string
   val leo3N : string
-  val satallaxN : string
   val spassN : string
   val vampireN : string
   val veritN : string
@@ -116,7 +115,6 @@ val eN = "e"
 val iproverN = "iprover"
 val leo2N = "leo2"
 val leo3N = "leo3"
-val satallaxN = "satallax"
 val spassN = "spass"
 val vampireN = "vampire"
 val veritN = "verit"

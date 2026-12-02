@@ -51,7 +51,6 @@ val trace = Attrib.setup_config_bool \<^binding>\<open>sledgehammer_isar_trace\<
 val e_definition_rule = "definition"
 val e_skolemize_rule = "skolemize"
 val leo2_extcnf_forall_neg_rule = "extcnf_forall_neg"
-val satallax_skolemize_rule = "tab_ex"
 val vampire_choice_axiom_rule = "choice_axiom"
 val vampire_skolemisation_rule = "skolemisation"
 val veriT_la_generic_rule = "la_generic"
@@ -62,12 +61,11 @@ val z3_th_lemma_rule_prefix = Z3_Proof.string_of_rule (Z3_Proof.Th_Lemma "")
 val zipperposition_cnf_rule = "cnf"
 
 val symbol_introduction_rules =
-  [e_definition_rule, e_skolemize_rule, leo2_extcnf_forall_neg_rule, satallax_skolemize_rule,
-   spass_skolemize_rule, vampire_choice_axiom_rule, vampire_skolemisation_rule, z3_skolemize_rule,
+  [e_definition_rule, e_skolemize_rule, leo2_extcnf_forall_neg_rule, spass_skolemize_rule,
+   vampire_choice_axiom_rule, vampire_skolemisation_rule, z3_skolemize_rule,
    zipperposition_cnf_rule, zipperposition_define_rule] @ veriT_skolemize_rules
 
 fun is_ext_rule rule = (rule = leo2_extcnf_equal_neg_rule)
-val is_maybe_ext_rule = is_ext_rule orf String.isPrefix satallax_tab_rule_prefix
 
 val is_symbol_introduction_rule = member (op =) symbol_introduction_rules
 fun is_arith_rule rule =
@@ -342,7 +340,7 @@ fun isar_proof_text ctxt debug num_chained isar_proofs smt_proofs isar_params
 
                   val deps = ([], [])
                     |> fold add_fact_of_dependency gamma
-                    |> is_maybe_ext_rule rule ? add_global_fact [short_thm_name ctxt ext]
+                    |> is_ext_rule rule ? add_global_fact [short_thm_name ctxt ext]
                     |> sort_facts
                   val meths =
                     (if introduces_symbols then skolem_methods

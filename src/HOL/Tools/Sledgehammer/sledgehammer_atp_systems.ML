@@ -294,7 +294,6 @@ val leo2 = (leo2N, fn () => leo2_config)
 
 (* Leo-III *)
 
-(* Include choice? Disabled now since it's disabled for Satallax as well. *)
 val leo3_config : atp_config =
   {exec = (["LEO3_HOME"], ["leo3"]),
    arguments = fn _ => fn full_proofs => fn _ => fn timeout => fn problem =>
@@ -313,30 +312,6 @@ val leo3_config : atp_config =
    good_max_new_mono_instances = default_max_new_mono_instances}
 
 val leo3 = (leo3N, fn () => leo3_config)
-
-
-(* Satallax *)
-
-(* Choice is disabled until there is proper reconstruction for it. *)
-val satallax_config : atp_config =
-  {exec = (["SATALLAX_HOME"], ["satallax.opt", "satallax"]),
-   arguments = fn _ => fn _ => fn _ => fn timeout => fn problem =>
-     [(case getenv "E_HOME" of
-        "" => ""
-      | home => "-E " ^ home ^ "/eprover ") ^
-      "-p tstp -t " ^ string_of_int (to_secs 1 timeout) ^ " " ^ File.bash_path problem],
-   proof_delims =
-     [("% SZS output start Proof", "% SZS output end Proof")],
-   known_failures = known_szs_status_failures,
-   prem_role = Hypothesis,
-   generate_isabelle_info = false,
-   good_slices =
-     (* FUDGE *)
-     K [((12, false, false, 256, meshN), (THF (Monomorphic, {with_ite = false, with_let = false}, THF_Without_Choice), "mono_native_higher", keep_lamsN, false, ""))],
-   good_max_mono_iters = default_max_mono_iters - 1 (* FUDGE *),
-   good_max_new_mono_instances = default_max_new_mono_instances}
-
-val satallax = (satallaxN, fn () => satallax_config)
 
 
 (* SPASS *)
@@ -674,7 +649,7 @@ fun refresh_systems_on_tptp () =
   Synchronized.change remote_systems (fn _ => get_remote_systems ())
 
 val local_atps =
-  [agsyhol, alt_ergo, e, iprover, leo2, leo3, satallax, spass, vampire, zipperposition]
+  [agsyhol, alt_ergo, e, iprover, leo2, leo3, spass, vampire, zipperposition]
 val remote_atps =
   [remote_agsyhol, remote_alt_ergo, remote_e, remote_iprover, remote_leo2, remote_leo3,
    remote_waldmeister, remote_zipperposition]

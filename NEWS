@@ -63,6 +63,9 @@ no class target syntax is applied.  Minor INCOMPATIBILITY.
   - Facts in parentheses are passed without class, as in the command
     "sledgehammer"; they are subject to the fact classifier.
 
+* Sledgehammer:
+  - Removed support for the Satallax ATP. INCOMPATIBILITY.
+
 * Mirabelle:
   - Added argument "log_classifications" to the action "sledgehammer" to
     write the fact classifications, timings, and outcomes of the tactic

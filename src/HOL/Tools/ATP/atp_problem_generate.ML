@@ -1222,9 +1222,9 @@ fun introduce_builtins_and_proxies_in_iterm type_enc =
     val has_let = has_type_enc_let type_enc
     val has_choice = has_type_enc_choice type_enc
     fun tweak_ho_quant ho_quant (T as Type (_, [p_T as Type (_, [x_T, _]), _])) [] =
-        (* Eta-expand "!!" and "??", to work around LEO-II, Leo-III, and Satallax parser
-           limitations. This works in conjunction with special code in "ATP_Problem" that uses the
-           syntactic sugar "!" and "?" whenever possible. *)
+        (* Eta-expand "!!" and "??", to work around LEO-II and Leo-III parser limitations. This
+           works in conjunction with special code in "ATP_Problem" that uses the syntactic sugar
+           "!" and "?" whenever possible. *)
         IAbs ((`I "P", p_T),
               IApp (IConst (`I ho_quant, T, []),
                     IAbs ((`I "X", x_T),
@@ -1235,8 +1235,8 @@ fun introduce_builtins_and_proxies_in_iterm type_enc =
       if argc = 2 then
         IConst (`I tptp_equal, T, [])
       else
-        (* Eta-expand partially applied THF equality, because the LEO-II and Satallax parsers
-           complain about not being able to infer the type of "=". *)
+        (* Eta-expand partially applied THF equality, because the LEO-II parser complains about
+           not being able to infer the type of "=". *)
         let val i_T = domain_type T in
           IAbs ((`I "Y", i_T),
                 IAbs ((`I "Z", i_T),

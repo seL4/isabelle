@@ -220,7 +220,7 @@ fun sledgehammer_tac demo lthy timeout assms i =
     ORELSE slice 1 2 ATP_Proof.vampireN
     ORELSE
       (if demo then
-         slice 2 0 ATP_Proof.satallaxN
+         slice 2 0 ATP_Proof.zipperpositionN
          ORELSE slice 2 0 ATP_Proof.leo2N
        else
          no_tac)
@@ -272,7 +272,7 @@ fun generic_isabelle_tptp_file demo thy timeout file_name =
     val full_conj = make_conj assms conjs
     val assms = op @ assms
     val (last_hope_atp, last_hope_completeness) =
-      if demo then (ATP_Proof.satallaxN, 0) else (ATP_Proof.vampireN, 2)
+      if demo then (ATP_Proof.zipperpositionN, 0) else (ATP_Proof.vampireN, 2)
   in
     (can_tac lthy (fn lthy => auto_etc_tac lthy (timeout div 2) assms 1) full_conj orelse
      can_tac lthy (fn lthy => sledgehammer_tac demo lthy (timeout div 2) assms 1) conj orelse

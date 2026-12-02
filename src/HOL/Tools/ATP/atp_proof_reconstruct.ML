@@ -29,7 +29,6 @@ sig
   val default_metis_lam_trans : string
 
   val leo2_extcnf_equal_neg_rule : string
-  val satallax_tab_rule_prefix : string
   val zipperposition_cnf_rule : string
 
   val forall_of : term -> term -> term
@@ -104,7 +103,6 @@ fun unalias_type_enc s =
 val default_metis_lam_trans = combsN
 
 val leo2_extcnf_equal_neg_rule = "extcnf_equal_neg"
-val satallax_tab_rule_prefix = "tab_"
 val zipperposition_cnf_rule = "cnf"
 val pseudo_zipperposition_conjunct = "conjunct"
 
@@ -552,8 +550,7 @@ fun is_axiom_used_in_proof pred =
 val is_conjecture_used_in_proof = is_axiom_used_in_proof (is_some o resolve_conjecture)
 
 fun add_fact ctxt facts ((num, ss), _, _, rule, deps) =
-  (if member (op =) [agsyhol_core_rule, leo2_extcnf_equal_neg_rule] rule orelse
-      String.isPrefix satallax_tab_rule_prefix rule then
+  (if member (op =) [agsyhol_core_rule, leo2_extcnf_equal_neg_rule] rule then
      insert (op =) (short_thm_name ctxt ext, (Global, General))
    else
      I)

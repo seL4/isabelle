@@ -498,7 +498,7 @@ fun tptp_string_of_term _ (ATerm ((s, []), [])) = s |> Symtab.defined tptp_built
         (case ts of
           [AAbs (((s', ty), tm), [])] =>
           (* Use syntactic sugar "!" and "?" instead of "!!" and "??" whenever possible, to work
-             around LEO-II, Leo-III, and Satallax parser limitation. *)
+             around LEO-II and Leo-III parser limitation. *)
           tptp_string_of_formula format
               (AQuant (if s = tptp_ho_forall then AForall else AExists,
                       [(s', SOME ty)], AAtom tm))
