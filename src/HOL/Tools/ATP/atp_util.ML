@@ -18,7 +18,6 @@ sig
   val explode_spaces_except_between_idents_and_append : string -> string list -> string list
   val first_field_substring : string -> substring -> (substring * substring) option
   val elide_string : int -> string -> string
-  val find_enclosed : string -> string -> string -> string list
   val nat_subscript : int -> string
   val unquote_tvar : string -> string
   val content_of_pretty : Pretty.T -> string
@@ -157,17 +156,6 @@ fun elide_string threshold s =
     String.extract (s, size s - (threshold + 1) div 2 + 6, NONE)
   else
     s
-
-fun find_enclosed left right s =
-  let
-    fun find ss =
-      (case first_field_substring left ss of
-        SOME (_, ss) =>
-        (case first_field_substring right ss of
-          SOME (enclosed, ss) => Substring.string enclosed :: find ss
-        | NONE => [])
-      | NONE => [])
-  in find (Substring.full s) end
 
 val subscript = implode o map (prefix "\<^sub>") o String.explode_str  (* FIXME Symbol.explode (?) *)
 fun nat_subscript n =

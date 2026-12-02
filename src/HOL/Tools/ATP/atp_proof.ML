@@ -41,7 +41,6 @@ sig
 
   type 'a atp_proof = (('a, 'a, ('a, 'a atp_type) atp_term, 'a) atp_formula, string) atp_step list
 
-  val agsyholN : string
   val alt_ergoN : string
   val cvc5N : string
   val eN : string
@@ -59,7 +58,6 @@ sig
   val dummy_tfxN : string
   val dummy_thfN : string
 
-  val agsyhol_core_rule : string
   val spass_input_rule : string
   val spass_pre_skolemize_rule : string
   val spass_skolemize_rule : string
@@ -90,10 +88,7 @@ sig
     (string, 'b, (string, string ATP_Problem.atp_type) ATP_Problem.atp_term,
       'c) ATP_Problem.atp_formula
     * string * (string * 'd list) list) list * string list
-  val core_inference : 'a -> 'b -> ('b * 'b list) * ATP_Problem.atp_formula_role *
-    ('c, 'd, (string, 'e) ATP_Problem.atp_term, 'f) ATP_Problem.atp_formula * 'a * 'g list
   val vampire_step_name_ord : (string * 'a) ord
-  val core_of_agsyhol_proof :  string -> string list option
   val string_of_atp_step : ('a -> string) -> ('b -> string) -> ('a, 'b) atp_step -> string
 
   val atp_proof_of_tstplike_proof : bool -> string -> string atp_problem -> string ->
@@ -108,7 +103,6 @@ struct
 open ATP_Util
 open ATP_Problem
 
-val agsyholN = "agsyhol"
 val alt_ergoN = "alt_ergo"
 val cvc5N = "cvc5"
 val eN = "e"
@@ -127,7 +121,6 @@ val dummy_fofN = "dummy_fof"
 val dummy_tfxN = "dummy_tfx"
 val dummy_thfN = "dummy_thf"
 
-val agsyhol_core_rule = "__agsyhol_core" (* arbitrary *)
 val spass_input_rule = "Inp"
 val spass_pre_skolemize_rule = "__Sko0" (* arbitrary *)
 val spass_skolemize_rule = "__Sko" (* arbitrary *)
@@ -739,20 +732,9 @@ fun parse_spass_line x =
    >> (fn ((((num, rule), deps), u), names) =>
           [((num, these names), Unknown, u, rule, map (rpair []) deps)])) x
 
-fun core_inference inf fact = ((fact, [fact]), Unknown, dummy_phi, inf, [])
-
 fun parse_line full local_name problem =
   if local_name = spassN then parse_spass_line
   else parse_tstp_line full problem
-
-fun core_of_agsyhol_proof s =
-  if String.isPrefix "The transformed problem consists of the following conjectures:\n" s then
-    (case split_lines s of
-      _ :: conj :: _ :: proof_term :: _ =>
-      SOME (unprefix " " conj :: find_enclosed "<<" ">>" proof_term)
-    | _ => NONE)
-  else
-    NONE
 
 fun clean_up_dependencies _ [] = []
   | clean_up_dependencies seen ((name, role, u, rule, deps) :: steps) =
@@ -816,12 +798,9 @@ end
 
 fun atp_proof_of_tstplike_proof _ _ _ "" = []
   | atp_proof_of_tstplike_proof full local_prover problem tstp =
-    (case core_of_agsyhol_proof tstp of
-      SOME facts => facts |> map (core_inference agsyhol_core_rule)
-    | NONE =>
-      tstp
-      |> parse_proof full local_prover problem
-      |> local_prover = vampireN ? perhaps (try (sort (vampire_step_name_ord o apply2 #1))))
+    tstp
+    |> parse_proof full local_prover problem
+    |> local_prover = vampireN ? perhaps (try (sort (vampire_step_name_ord o apply2 #1)))
 
 val e_symbol_prefixes = ["esk", "epred"]
 

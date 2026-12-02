@@ -550,7 +550,7 @@ fun is_axiom_used_in_proof pred =
 val is_conjecture_used_in_proof = is_axiom_used_in_proof (is_some o resolve_conjecture)
 
 fun add_fact ctxt facts ((num, ss), _, _, rule, deps) =
-  (if member (op =) [agsyhol_core_rule, leo2_extcnf_equal_neg_rule] rule then
+  (if rule = leo2_extcnf_equal_neg_rule then
      insert (op =) (short_thm_name ctxt ext, (Global, General))
    else
      I)

@@ -135,25 +135,6 @@ val sosN = "sos"
 val no_sosN = "no_sos"
 
 
-(* agsyHOL *)
-
-val agsyhol_config : atp_config =
-  {exec = (["AGSYHOL_HOME"], ["agsyHOL"]),
-   arguments = fn _ => fn _ => fn _ => fn timeout => fn problem =>
-     ["--proof --time-out " ^ string_of_int (to_secs 1 timeout) ^ " " ^ File.bash_path problem],
-   proof_delims = tstp_proof_delims,
-   known_failures = known_szs_status_failures,
-   prem_role = Hypothesis,
-   generate_isabelle_info = false,
-   good_slices =
-     (* FUDGE *)
-     K [((2, false, false, 60, meshN), (THF (Monomorphic, {with_ite = false, with_let = false}, THF_Without_Choice), "mono_native_higher", keep_lamsN, false, ""))],
-   good_max_mono_iters = default_max_mono_iters - 1 (* FUDGE *),
-   good_max_new_mono_instances = default_max_new_mono_instances}
-
-val agsyhol = (agsyholN, fn () => agsyhol_config)
-
-
 (* Alt-Ergo *)
 
 val alt_ergo_config : atp_config =
@@ -576,9 +557,6 @@ fun gen_remote_waldmeister name type_enc =
     Hypothesis false
     (K ((1000 (* infinity *), false, false, 50, meshN), (CNF_UEQ, type_enc, combsN, false, "")) (* FUDGE *))
 
-val remote_agsyhol =
-  remotify_atp agsyhol "agsyHOL" ["1.0", "1"]
-    (K ((1000 (* infinity *), false, false, 60, meshN), (THF (Monomorphic, {with_ite = false, with_let = false}, THF_Without_Choice), "mono_native_higher", keep_lamsN, false, "")) (* FUDGE *))
 val remote_alt_ergo =
   remotify_atp alt_ergo "Alt-Ergo" ["0.95.2"]
     (K ((1000 (* infinity *), false, false, 250, meshN), (TF1, "poly_native", keep_lamsN, false, "")) (* FUDGE *))
@@ -649,10 +627,10 @@ fun refresh_systems_on_tptp () =
   Synchronized.change remote_systems (fn _ => get_remote_systems ())
 
 val local_atps =
-  [agsyhol, alt_ergo, e, iprover, leo2, leo3, spass, vampire, zipperposition]
+  [alt_ergo, e, iprover, leo2, leo3, spass, vampire, zipperposition]
 val remote_atps =
-  [remote_agsyhol, remote_alt_ergo, remote_e, remote_iprover, remote_leo2, remote_leo3,
-   remote_waldmeister, remote_zipperposition]
+  [remote_alt_ergo, remote_e, remote_iprover, remote_leo2, remote_leo3, remote_waldmeister,
+   remote_zipperposition]
 val dummy_atps =
   [dummy_fof, dummy_tfx, dummy_thf, dummy_thf_reduced]
 val non_dummy_atps = local_atps @ remote_atps

@@ -109,7 +109,7 @@ current goal, mostly to find proofs but optionally also to refute the goal.%
 \footnote{The distinction between ATPs and SMT solvers is mostly
 historical but convenient.}
 %
-The supported ATPs include agsyHOL \cite{agsyHOL}, Alt-Ergo \cite{alt-ergo}, E
+The supported ATPs include Alt-Ergo \cite{alt-ergo}, E
 \cite{schulz-2019}, iProver \cite{korovin-2009}, LEO-II \cite{leo2}, Leo-III
 \cite{leo3}, SPASS \cite{weidenbach-et-al-2009},
 Vampire \cite{riazanov-voronkov-2002}, Waldmeister \cite{waldmeister}, and
@@ -162,8 +162,8 @@ concerning Sledgehammer or this manual should be directed to the author at
 Sledgehammer is part of Isabelle, so you do not need to install it. However, it
 relies on third-party ATPs and SMT solvers.
 
-Among the ATPs, agsyHOL, Alt-Ergo, E, LEO-II, Leo-III, SPASS, Vampire, and
-Zipperposition can be run locally; in addition, agsyHOL, Alt-Ergo, E, iProver,
+Among the ATPs, Alt-Ergo, E, LEO-II, Leo-III, SPASS, Vampire, and
+Zipperposition can be run locally; in addition, Alt-Ergo, E, iProver,
 LEO-II, Leo-III, Vampire, Waldmeister, and Zipperposition are
 available remotely via System\-On\-TPTP \cite{sutcliffe-2000}. The SMT solvers
 CVC4, cvc5, veriT, and Z3 can be run locally.
@@ -193,11 +193,11 @@ file with the absolute path to the system. For example, if the
 
 in it.
 
-\item[\labelitemi] If you prefer to build agsyHOL, Alt-Ergo, E, LEO-II,
+\item[\labelitemi] If you prefer to build Alt-Ergo, E, LEO-II,
 Leo-III, or Zipperposition manually, set the environment variable
-\texttt{AGSYHOL\_HOME}, \texttt{E\_HOME}, \texttt{LEO2\_HOME},
+\texttt{E\_HOME}, \texttt{LEO2\_HOME},
 \texttt{LEO3\_HOME}, or \texttt{ZIPPERPOSITION\_HOME}
-to the directory that contains the \texttt{agsyHOL},
+to the directory that contains the
 \texttt{eprover} (or \texttt{eprover-ho}),
 \texttt{leo}, \texttt{leo3}, or \texttt{zipperposition}
 executable; for Alt-Ergo, set the environment variable \texttt{WHY3\_HOME} to the
@@ -687,11 +687,6 @@ The following local ATPs and SMT solvers are supported:
 
 \begin{sloppy}
 \begin{enum}
-\item[\labelitemi] \textbf{\textit{agsyhol}:} agsyHOL is an automatic
-higher-order prover developed by Fredrik Lindblad \cite{agsyHOL}. To use
-agsyHOL, set the environment variable \texttt{AGSYHOL\_HOME} to the directory
-that contains the \texttt{agsyHOL} executable.
-
 \item[\labelitemi] \textbf{\textit{alt\_ergo}:} Alt-Ergo is a polymorphic
 ATP developed by Bobot et al.\ \cite{alt-ergo}.
 It supports the TPTP polymorphic typed first-order format (TF1) via Why3
@@ -774,9 +769,6 @@ contains the \texttt{zipperposition} executable and
 The following remote ATPs are supported:
 
 \begin{enum}
-\item[\labelitemi] \textbf{\textit{remote\_agsyhol}:} The remote version of
-agsyHOL runs on Geoff Sutcliffe's Miami servers \cite{sutcliffe-2000}.
-
 \item[\labelitemi] \textbf{\textit{remote\_alt\_ergo}:} The remote version of
 Alt-Ergo runs on Geoff Sutcliffe's Miami servers \cite{sutcliffe-2000}.
 
