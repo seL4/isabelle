@@ -151,9 +151,6 @@ fun relevant_vars types prop =
       Type (s, _) => if member (op =) types s then a :: vs else vs
     | _ => vs)));
 
-fun tname_of (Type (s, _)) = s
-  | tname_of _ = "";
-
 fun get_var_type t =
   let
     val vs =
@@ -358,7 +355,7 @@ fun prep_realizer thy =
       val vars = vars_of prop;
       val vars' =
         vars |> filter_out (fn v =>
-          member (op =) rtypes (tname_of (body_type (fastype_of v))));
+          member (op =) rtypes (Term.get_type_name (body_type (fastype_of v))));
       val shyps =
         vars |> maps (fn Var ((x, i), _) =>
           if member (op =) vs x then Logic.mk_of_sort
@@ -593,17 +590,17 @@ fun extract thm_vss thy =
           let
             val (Us, T) = strip_type (fastype_of1 (Ts, t));
             val (corr_prf, defs') = corr d vs (t :: ts) Ts hs cs
-              (if member (op =) rtypes (tname_of T) then t'
+              (if member (op =) rtypes (Term.get_type_name T) then t'
                else (case t' of SOME (u $ _) => SOME u | _ => NONE))
                prf prf' defs;
-            val u = if not (member (op =) rtypes (tname_of T)) then t else
+            val u = if not (member (op =) rtypes (Term.get_type_name T)) then t else
               let
                 val eT = etype_of ctxt' vs Ts t;
                 val (r, Us') = if eT = nullT then (nullt, Us) else
                   (Bound (length Us), eT :: Us);
                 val u = list_comb (incr_boundvars (length Us') t,
                   map Bound (length Us - 1 downto 0));
-                val u' = (case AList.lookup (op =) types (tname_of T) of
+                val u' = (case AList.lookup (op =) types (Term.get_type_name T) of
                     SOME ((_, SOME f)) => f r eT u T
                   | _ => Const ("realizes", eT --> T --> T) $ r $ u)
               in app_rlz_rews Ts vs (fold_rev (Term.abs o pair "x") Us' u') end
@@ -708,7 +705,7 @@ fun extract thm_vss thy =
           end
       | extr d vs ts Ts hs (prf % SOME t) defs =
           let val (u, defs') = extr d vs (t :: ts) Ts hs prf defs
-          in (if member (op =) rtypes (tname_of (body_type (fastype_of1 (Ts, t)))) then u
+          in (if member (op =) rtypes (Term.get_type_name (body_type (fastype_of1 (Ts, t)))) then u
             else u $ t, defs')
           end
       | extr d vs ts Ts hs (prf1 %% prf2) defs =
@@ -744,7 +741,7 @@ fun extract thm_vss thy =
 
                     val nt = Envir.beta_norm t;
                     val args = filter_out (fn v => member (op =) rtypes
-                      (tname_of (body_type (fastype_of v)))) (vfs_of prop);
+                      (Term.get_type_name (body_type (fastype_of v)))) (vfs_of prop);
                     val args' = filter (fn v => Logic.occs (v, nt)) args;
                     val t' = mkabs args' nt;
                     val T = fastype_of t';

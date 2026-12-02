@@ -121,6 +121,8 @@ end;
 signature TERM =
 sig
   include PERVASIVE_TERM
+  val get_type_name: typ -> string
+  val get_type_args: typ -> typ list
   val map_atyps_same: typ Same.operation -> typ Same.operation
   val map_aterms_same: term Same.operation -> term Same.operation
   val map_types_same: typ Same.operation -> term Same.operation
@@ -280,6 +282,12 @@ fun eq_Type_name (Type (a, _), Type (b, _)) = a = b
 
 
 (** Destructors **)
+
+fun get_type_name (Type (c, _)) = c
+  | get_type_name _ = ""
+
+fun get_type_args (Type (_, Ts)) = Ts
+  | get_type_args _ = [];
 
 fun dest_Type (Type x) = x
   | dest_Type T = raise TYPE ("dest_Type", [T], []);
