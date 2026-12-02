@@ -146,12 +146,10 @@ fun subst_TVars [] tm = tm
 val prf_subst_TVars = Proofterm.map_proof_types o typ_subst_TVars;
 
 fun relevant_vars types prop =
-  List.foldr
-    (fn (Var ((a, _), T), vs) =>
-        (case body_type T of
-          Type (s, _) => if member (op =) types s then a :: vs else vs
-        | _ => vs)
-      | (_, vs) => vs) [] (vars_of prop);
+  build (vars_of prop |> fold_rev (fn Var ((a, _), T) => fn vs =>
+    (case body_type T of
+      Type (s, _) => if member (op =) types s then a :: vs else vs
+    | _ => vs)));
 
 fun tname_of (Type (s, _)) = s
   | tname_of _ = "";
