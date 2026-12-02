@@ -147,9 +147,8 @@ val prf_subst_TVars = Proofterm.map_proof_types o typ_subst_TVars;
 
 fun relevant_vars types prop =
   build (vars_of prop |> fold_rev (fn Var ((a, _), T) => fn vs =>
-    (case body_type T of
-      Type (s, _) => if member (op =) types s then a :: vs else vs
-    | _ => vs)));
+    let val b = Term.get_type_name (body_type T)
+    in if member (op =) types b then a :: vs else vs end));
 
 fun get_var_type t =
   let
