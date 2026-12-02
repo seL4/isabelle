@@ -204,7 +204,7 @@ fun make_proof_body prf =
 
 (* theory data *)
 
-structure ExtractionData = Theory_Data
+structure Data = Theory_Data
 (
   type T =
     {realizes_eqns : rules,
@@ -250,48 +250,44 @@ fun read_condeq thy =
     end
   end;
 
+
 (** preprocessor **)
 
-fun set_preprocessor prep thy =
-  let val {realizes_eqns, typeof_eqns, types, realizers,
-    defs, expand, ...} = ExtractionData.get thy
-  in
-    ExtractionData.put
-      {realizes_eqns = realizes_eqns, typeof_eqns = typeof_eqns, types = types,
-       realizers = realizers, defs = defs, expand = expand, prep = SOME prep} thy
-  end;
+fun set_preprocessor prep = Data.map
+  (fn {realizes_eqns, typeof_eqns, types, realizers, defs, expand, ...} =>
+    {realizes_eqns = realizes_eqns, typeof_eqns = typeof_eqns, types = types,
+     realizers = realizers, defs = defs, expand = expand, prep = SOME prep});
+
 
 (** equations characterizing realizability **)
 
-fun gen_add_realizes_eqns prep_eq eqns thy =
-  let val {realizes_eqns, typeof_eqns, types, realizers,
-    defs, expand, prep} = ExtractionData.get thy;
-  in
-    ExtractionData.put
-      {realizes_eqns = fold_rev add_rule (map (prep_eq thy) eqns) realizes_eqns,
-       typeof_eqns = typeof_eqns, types = types, realizers = realizers,
-       defs = defs, expand = expand, prep = prep} thy
-  end
+fun gen_add_realizes_eqns prep_eq raw_eqns thy = thy |> Data.map
+  (fn {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} =>
+    let
+      val realizes_eqns' = fold_rev add_rule (map (prep_eq thy) raw_eqns) realizes_eqns;
+    in
+     {realizes_eqns = realizes_eqns', typeof_eqns = typeof_eqns, types = types,
+      realizers = realizers, defs = defs, expand = expand, prep = prep}
+    end);
 
 val add_realizes_eqns = gen_add_realizes_eqns (K I);
 val add_realizes_eqns_cmd = gen_add_realizes_eqns read_condeq;
 
+
 (** equations characterizing type of extracted program **)
 
-fun gen_add_typeof_eqns prep_eq eqns thy =
-  let
-    val {realizes_eqns, typeof_eqns, types, realizers,
-      defs, expand, prep} = ExtractionData.get thy;
-    val eqns' = map (prep_eq thy) eqns
-  in
-    ExtractionData.put
-      {realizes_eqns = realizes_eqns, realizers = realizers,
-       typeof_eqns = fold_rev add_rule eqns' typeof_eqns,
-       types = types, defs = defs, expand = expand, prep = prep} thy
-  end
+fun gen_add_typeof_eqns prep_eq eqns thy = thy |> Data.map
+  (fn {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} =>
+    let
+      val typeof_eqns' = fold_rev add_rule (map (prep_eq thy) eqns) typeof_eqns;
+    in
+     {realizes_eqns = realizes_eqns, realizers = realizers, typeof_eqns = typeof_eqns',
+      types = types, defs = defs, expand = expand, prep = prep}
+    end);
 
 val add_typeof_eqns = gen_add_typeof_eqns (K I);
 val add_typeof_eqns_cmd = gen_add_typeof_eqns read_condeq;
+
 
 local
 
@@ -315,7 +311,7 @@ end;
 
 fun etype_of ctxt' vs Ts t =
   let
-    val {typeof_eqns, ...} = ExtractionData.get (Proof_Context.theory_of ctxt');
+    val {typeof_eqns, ...} = Data.get (Proof_Context.theory_of ctxt');
     fun err () = error ("Unable to determine type of extracted program for\n" ^
       Syntax.string_of_term ctxt' t)
   in
@@ -328,22 +324,21 @@ fun etype_of ctxt' vs Ts t =
     | _ => err ())
   end;
 
+
 (** realizers for axioms / theorems, together with correctness proofs **)
 
-fun gen_add_realizers prep_rlz rs thy =
-  let val {realizes_eqns, typeof_eqns, types, realizers,
-    defs, expand, prep} = ExtractionData.get thy
-  in
-    ExtractionData.put
-      {realizes_eqns = realizes_eqns, typeof_eqns = typeof_eqns, types = types,
-       realizers = fold (Thm_Name.Table.cons_list o prep_rlz thy) rs realizers,
-       defs = defs, expand = expand, prep = prep} thy
-  end
+fun gen_add_realizers prep_rlz rs thy = thy |> Data.map
+  (fn {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} =>
+    let
+      val realizers' = fold (Thm_Name.Table.cons_list o prep_rlz thy) rs realizers;
+    in
+     {realizes_eqns = realizes_eqns, typeof_eqns = typeof_eqns, types = types,
+      realizers = realizers', defs = defs, expand = expand, prep = prep}
+    end);
 
 fun prep_realizer thy =
   let
-    val {realizes_eqns, typeof_eqns, defs, types, ...} =
-      ExtractionData.get thy;
+    val {realizes_eqns, typeof_eqns, defs, types, ...} = Data.get thy;
     val procs = maps (fst o snd) types;
     val rtypes = map fst types;
     val eqns = Net.merge (K false) (#net realizes_eqns, #net typeof_eqns);
@@ -385,8 +380,7 @@ fun realizes_of thy vs t prop =
   let
     val ctxt' = add_syntax_context thy;
     val thy' = Proof_Context.theory_of ctxt';
-    val {realizes_eqns, typeof_eqns, defs, types, ...} =
-      ExtractionData.get thy';
+    val {realizes_eqns, typeof_eqns, defs, types, ...} = Data.get thy';
     val procs = maps (rev o fst o snd) types;
     val eqns = Net.merge (K false) (#net realizes_eqns, #net typeof_eqns);
     val prop' = Pattern.rewrite_term thy'
@@ -426,13 +420,11 @@ fun abs_corr_shyps thy thm vs xs prf =
 
 fun add_expand_thm is_def thm thy =
   let
-    val {realizes_eqns, typeof_eqns, types, realizers,
-      defs, expand, prep} = ExtractionData.get thy;
-
+    val {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} = Data.get thy;
     val thm_name = Thm.derivation_name thm;
     val _ = if Thm_Name.is_empty thm_name then error "add_expand_thm: unnamed theorem" else ();
   in
-    thy |> ExtractionData.put
+    thy |> Data.put
       (if is_def then
         {realizes_eqns = realizes_eqns,
          typeof_eqns = typeof_eqns
@@ -452,13 +444,14 @@ fun extraction_expand is_def =
 
 (** types with computational content **)
 
-fun add_types tys thy =
-  ExtractionData.map
-    (fn {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} =>
-      {realizes_eqns = realizes_eqns, typeof_eqns = typeof_eqns,
-       types = fold (AList.update (op =) o apfst (Sign.intern_type thy)) tys types,
-       realizers = realizers, defs = defs, expand = expand, prep = prep})
-    thy;
+fun add_types tys thy = thy |> Data.map
+  (fn {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} =>
+    let
+      val types' = fold (AList.update (op =) o apfst (Sign.intern_type thy)) tys types;
+    in
+      {realizes_eqns = realizes_eqns, typeof_eqns = typeof_eqns, types = types',
+        realizers = realizers, defs = defs, expand = expand, prep = prep}
+    end);
 
 
 (** Pure setup **)
@@ -523,8 +516,7 @@ fun extract thm_vss thy =
     val ctxt' = Syntax.init_pretty_global thy';
     val print_thm_name = Global_Theory.print_thm_name ctxt';
 
-    val {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} =
-      ExtractionData.get thy;
+    val {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} = Data.get thy;
     val procs = maps (rev o fst o snd) types;
     val rtypes = map fst types;
     fun expand_name ({thm_name = (thm_name, _), ...}: Proofterm.thm_header) =
