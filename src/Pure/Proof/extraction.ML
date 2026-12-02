@@ -173,10 +173,15 @@ fun subst_TVars [] tm = tm
 
 val prf_subst_TVars = Proofterm.map_proof_types o typ_subst_TVars;
 
-fun relevant_vars types prop =
+
+type types =
+  (string * ((term -> term option) list * (term -> typ -> term -> typ -> term) option)) list;
+
+fun types_defined (types: types) = AList.defined (op =) types;
+
+fun relevant_vars (types: types) prop =
   build (vars_of prop |> fold_rev (fn Var ((a, _), T) => fn vs =>
-    let val b = Term.get_type_name (body_type T)
-    in if member (op =) types b then a :: vs else vs end));
+    if types_defined types (Term.get_type_name (body_type T)) then a :: vs else vs));
 
 fun get_var_type t =
   let
@@ -229,7 +234,7 @@ fun make_proof_body prf =
 type data =
  {realizes_eqns: rules,
   typeof_eqns: rules,
-  types: (string * ((term -> term option) list * (term -> typ -> term -> typ -> term) option)) list,
+  types: types,
   realizers: (string list * (term * proof)) list Thm_Name.Table.table,
   defs: thm list,
   expand: Thm_Name.T list,
@@ -524,7 +529,6 @@ fun extract thm_vss thy =
 
     val {types, realizers, defs, expand, prep, ...} = Data.get thy;
     val procs = maps (rev o fst o snd) types;
-    val rtypes = map fst types;
     fun expand_name ({thm_name = (thm_name, _), ...}: Proofterm.thm_header) =
       if Thm_Name.is_empty thm_name orelse member (op =) expand thm_name
       then SOME Thm_Name.none else NONE;
@@ -536,7 +540,7 @@ fun extract thm_vss thy =
 
     fun find_inst prop Ts ts vs =
       let
-        val rvs = relevant_vars rtypes prop;
+        val rvs = relevant_vars types prop;
         val vars = vars_of prop;
         val n = Int.min (length vars, length ts);
         fun add_args (Var ((a, i), _), t) (vs', tye) =
@@ -597,10 +601,10 @@ fun extract thm_vss thy =
           let
             val (Us, T) = strip_type (fastype_of1 (Ts, t));
             val (corr_prf, defs') = corr d vs (t :: ts) Ts hs cs
-              (if member (op =) rtypes (Term.get_type_name T) then t'
+              (if types_defined types (Term.get_type_name T) then t'
                else (case t' of SOME (u $ _) => SOME u | _ => NONE))
                prf prf' defs;
-            val u = if not (member (op =) rtypes (Term.get_type_name T)) then t else
+            val u = if not (types_defined types (Term.get_type_name T)) then t else
               let
                 val eT = etype_of ctxt' vs Ts t;
                 val (r, Us') = if eT = nullT then (nullt, Us) else
@@ -712,7 +716,7 @@ fun extract thm_vss thy =
           end
       | extr d vs ts Ts hs (prf % SOME t) defs =
           let val (u, defs') = extr d vs (t :: ts) Ts hs prf defs
-          in (if member (op =) rtypes (Term.get_type_name (body_type (fastype_of1 (Ts, t)))) then u
+          in (if types_defined types (Term.get_type_name (body_type (fastype_of1 (Ts, t)))) then u
             else u $ t, defs')
           end
       | extr d vs ts Ts hs (prf1 %% prf2) defs =
@@ -747,7 +751,7 @@ fun extract thm_vss thy =
                       (rev shyps) (SOME t) prf' prf' defs';
 
                     val nt = Envir.beta_norm t;
-                    val args = filter_out (fn v => member (op =) rtypes
+                    val args = filter_out (fn v => types_defined types
                       (Term.get_type_name (body_type (fastype_of v)))) (vfs_of prop);
                     val args' = filter (fn v => Logic.occs (v, nt)) args;
                     val t' = mkabs args' nt;
