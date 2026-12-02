@@ -103,7 +103,6 @@ fun suffix_of_mode Auto_Try = "_try"
   | suffix_of_mode Minimize = "_min"
 
 fun tptp_logic_of_atp_format CNF = "CNF"
-  | tptp_logic_of_atp_format CNF_UEQ = "CNF"
   | tptp_logic_of_atp_format FOF = "FOF"
   | tptp_logic_of_atp_format (TFF (Monomorphic, Without_FOOL)) = "TF0"
   | tptp_logic_of_atp_format (TFF (Polymorphic, Without_FOOL)) = "TF1"
@@ -384,7 +383,7 @@ fun run_atp mode
                       if atp_proof_prefers_lifting full_atp_proof then SOME liftingN else NONE
                     val full_atp_proof =
                       full_atp_proof
-                      |> termify_atp_proof ctxt name format type_enc pool lifted sym_tab
+                      |> termify_atp_proof ctxt format type_enc pool lifted sym_tab
                       |> local_name = spassN ? introduce_spass_skolems
                       |> local_name = zipperpositionN ? regroup_zipperposition_skolems
                       |> factify_atp_proof (map fst used_from) hyp_ts concl_t
@@ -410,7 +409,7 @@ fun run_atp mode
           val max_abduce_candidates =
             the_default default_abduce_max_candidates abduce_max_candidates
           val abduce_candidates = atp_abduce_candidates
-            |> map (termify_atp_abduce_candidate ctxt name format type_enc pool lifted sym_tab)
+            |> map (termify_atp_abduce_candidate ctxt format type_enc pool lifted sym_tab)
             |> top_abduce_candidates (max_abduce_candidates * max_abduce_candidates_factor)
             |> sort_propositions_by_provability ctxt
             |> take max_abduce_candidates

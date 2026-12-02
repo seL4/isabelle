@@ -39,7 +39,6 @@ sig
 
   datatype atp_format =
     CNF |
-    CNF_UEQ |
     FOF |
     TFF of polymorphism * fool |
     THF of polymorphism * syntax * thf_flavor |
@@ -149,7 +148,6 @@ sig
   val lines_of_atp_problem : atp_format -> (unit -> (string * int) list) -> string atp_problem ->
     string list
   val ensure_cnf_problem : (string * string) atp_problem -> (string * string) atp_problem
-  val filter_cnf_ueq_problem : (string * string) atp_problem -> (string * string) atp_problem
   val declared_in_atp_problem : 'a atp_problem -> ('a list * 'a list) * 'a list
   val nice_atp_problem : bool -> atp_format ->
     ('a * (string * string) atp_problem_line list) list ->
@@ -197,7 +195,6 @@ datatype thf_flavor = THF_Lambda_Free | THF_Without_Choice | THF_With_Choice
 
 datatype atp_format =
   CNF |
-  CNF_UEQ |
   FOF |
   TFF of polymorphism * fool |
   THF of polymorphism * syntax * thf_flavor |
@@ -583,7 +580,6 @@ and tptp_string_of_formula format (ATyQuant (q, xs, phi)) =
   | tptp_string_of_formula format (AAtom tm) = tptp_string_of_term format tm
 
 fun tptp_string_of_format CNF = tptp_cnf
-  | tptp_string_of_format CNF_UEQ = tptp_cnf
   | tptp_string_of_format FOF = tptp_fof
   | tptp_string_of_format (TFF _) = tptp_tff
   | tptp_string_of_format (THF _) = tptp_thf
@@ -806,14 +802,7 @@ fun lines_of_atp_problem format ord_info problem =
    | _ => tptp_lines format) problem
 
 
-(** CNF (Metis) and CNF UEQ (Waldmeister) **)
-
-fun is_line_negated (Formula (_, _, AConn (ANot, _), _, _)) = true
-  | is_line_negated _ = false
-
-fun is_line_cnf_ueq (Formula (_, _, AAtom (ATerm (((s, _), _), _)), _, _)) =
-    is_tptp_equal s
-  | is_line_cnf_ueq _ = false
+(** CNF (Metis) **)
 
 fun open_conjecture_term (ATerm (((s, s'), tys), tms)) =
     ATerm ((if is_tptp_variable s then (s |> Name.desymbolize (SOME false), s')
@@ -873,16 +862,6 @@ fun ensure_cnf_line line =
   line |> open_formula_line |> negate_conjecture_line |> clausify_formula_line
 
 fun ensure_cnf_problem problem = problem |> map (apsnd (maps ensure_cnf_line))
-
-fun filter_cnf_ueq_problem problem =
-  problem
-  |> map (apsnd (map open_formula_line #> filter is_line_cnf_ueq
-                 #> map negate_conjecture_line))
-  |> (fn problem =>
-         let
-           val lines = problem |> maps snd
-           val conjs = lines |> filter is_line_negated
-         in if length conjs = 1 andalso conjs <> lines then problem else [] end)
 
 
 (** Symbol declarations **)

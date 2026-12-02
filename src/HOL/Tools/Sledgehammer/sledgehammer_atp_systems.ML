@@ -548,15 +548,6 @@ fun remote_atp name system_name system_versions proof_delims known_failures prem
 fun remotify_atp (name, config) system_name system_versions good_slice =
   (remote_prefix ^ name, remotify_config system_name system_versions good_slice o config)
 
-fun gen_remote_waldmeister name type_enc =
-  remote_atp name "Waldmeister" ["710"] tstp_proof_delims
-    ([(OutOfResources, "Too many function symbols"),
-      (Inappropriate, "****  Unexpected end of file."),
-      (Crashed, "Unrecoverable Segmentation Fault")]
-     @ known_szs_status_failures)
-    Hypothesis false
-    (K ((1000 (* infinity *), false, false, 50, meshN), (CNF_UEQ, type_enc, combsN, false, "")) (* FUDGE *))
-
 val remote_alt_ergo =
   remotify_atp alt_ergo "Alt-Ergo" ["0.95.2"]
     (K ((1000 (* infinity *), false, false, 250, meshN), (TF1, "poly_native", keep_lamsN, false, "")) (* FUDGE *))
@@ -572,7 +563,6 @@ val remote_leo2 =
 val remote_leo3 =
   remotify_atp leo3 "Leo-III" ["1.1"]
     (K ((1000 (* infinity *), false, false, 150, meshN), (THF (Polymorphic, {with_ite = false, with_let = false}, THF_Without_Choice), "poly_native_higher", keep_lamsN, false, "")) (* FUDGE *))
-val remote_waldmeister = gen_remote_waldmeister waldmeisterN "raw_mono_tags??"
 val remote_zipperposition =
   remotify_atp zipperposition "Zipperpin" ["2.1", "2.0"]
     (K ((1000 (* infinity *), false, false, 512, meshN), (THF (Monomorphic, {with_ite = false, with_let = false}, THF_Without_Choice), "mono_native_higher", keep_lamsN, false, "")) (* FUDGE *))
@@ -629,8 +619,7 @@ fun refresh_systems_on_tptp () =
 val local_atps =
   [alt_ergo, e, iprover, leo2, leo3, spass, vampire, zipperposition]
 val remote_atps =
-  [remote_alt_ergo, remote_e, remote_iprover, remote_leo2, remote_leo3, remote_waldmeister,
-   remote_zipperposition]
+  [remote_alt_ergo, remote_e, remote_iprover, remote_leo2, remote_leo3, remote_zipperposition]
 val dummy_atps =
   [dummy_fof, dummy_tfx, dummy_thf, dummy_thf_reduced]
 val non_dummy_atps = local_atps @ remote_atps

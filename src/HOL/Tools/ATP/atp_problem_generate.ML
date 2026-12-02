@@ -777,8 +777,6 @@ fun adjust_type_enc (THF (poly, syntax, hologic)) (Native (order, fool, poly', l
     Native (First_Order, Without_FOOL, Mangled_Monomorphic, level)
   | adjust_type_enc format (Native (_, _, poly, level)) =
     adjust_type_enc format (Guards (no_type_classes poly, level))
-  | adjust_type_enc CNF_UEQ (type_enc as Guards stuff) =
-    (if is_type_enc_sound type_enc then Tags else Guards) stuff
   | adjust_type_enc _ type_enc = type_enc
 
 fun is_first_order_lambda_free t =
@@ -2930,7 +2928,6 @@ fun generate_atp_problem ctxt generate_isabelle_info format prem_role type_enc m
       problem
       |> (case format of
            CNF => ensure_cnf_problem
-         | CNF_UEQ => filter_cnf_ueq_problem
          | FOF => I
          | _ => declare_undeclared_in_problem implicit_declsN)
     val (problem, pool) = problem |> nice_atp_problem readable_names format

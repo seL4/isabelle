@@ -53,16 +53,15 @@ sig
   val replace_dependencies_in_line : atp_step_name * atp_step_name list -> ('a, 'b) atp_step ->
     ('a, 'b) atp_step
   val uncombine_term : theory -> term -> term
-  val termify_atp_proof : Proof.context -> string -> ATP_Problem.atp_format ->
+  val termify_atp_proof : Proof.context -> ATP_Problem.atp_format ->
     ATP_Problem_Generate.type_enc -> string Symtab.table -> (string * term) list ->
     int Symtab.table -> string atp_proof -> (term, string) atp_step list
-  val repair_waldmeister_endgame : (term, 'a) atp_step list -> (term, 'a) atp_step list
   val infer_formulas_types : Proof.context -> term list -> term list
   val introduce_spass_skolems : (term, string) atp_step list -> (term, string) atp_step list
   val regroup_zipperposition_skolems : (term, string) atp_step list -> (term, string) atp_step list
   val factify_atp_proof : (string * 'a) list -> term list -> term -> (term, string) atp_step list ->
     (term, string) atp_step list
-  val termify_atp_abduce_candidate : Proof.context -> string -> ATP_Problem.atp_format ->
+  val termify_atp_abduce_candidate : Proof.context -> ATP_Problem.atp_format ->
     ATP_Problem_Generate.type_enc -> string Symtab.table -> (string * term) list ->
     int Symtab.table -> (string, string, (string, string atp_type) atp_term, string) atp_formula ->
     term
@@ -645,29 +644,14 @@ fun termify_line _ _ _ _ _ (_, Type_Role, _, _, _) = NONE
       SOME (name, role, t, rule, deps)
     end
 
-val waldmeister_conjecture_num = "1.0.0.0"
-
-fun repair_waldmeister_endgame proof =
-  let
-    fun repair_tail (name, _, \<^Const>\<open>Trueprop for t\<close>, rule, deps) =
-      (name, Negated_Conjecture, \<^Const>\<open>Trueprop for \<open>s_not t\<close>\<close>, rule, deps)
-    fun repair_body [] = []
-      | repair_body ((line as ((num, _), _, _, _, _)) :: lines) =
-        if num = waldmeister_conjecture_num then map repair_tail (line :: lines)
-        else line :: repair_body lines
-  in
-    repair_body proof
-  end
-
 fun map_proof_terms f (lines : ('a * 'b * 'c * 'd * 'e) list) =
   map2 (fn c => fn (a, b, _, d, e) => (a, b, c, d, e)) (f (map #3 lines)) lines
 
-fun termify_atp_proof ctxt local_prover format type_enc pool lifted sym_tab =
+fun termify_atp_proof ctxt format type_enc pool lifted sym_tab =
   nasty_atp_proof pool
   #> map_term_names_in_atp_proof repair_name
   #> map_filter (termify_line ctxt format type_enc lifted sym_tab)
   #> map_proof_terms (infer_formulas_types ctxt #> map HOLogic.mk_Trueprop)
-  #> local_prover = waldmeisterN ? repair_waldmeister_endgame
 
 fun unskolemize_spass_term skos =
   let
@@ -888,10 +872,10 @@ fun factify_atp_proof facts hyp_ts concl_t atp_proof =
     map repair_deps atp_proof
   end
 
-fun termify_atp_abduce_candidate ctxt local_prover format type_enc pool lifted sym_tab phi =
+fun termify_atp_abduce_candidate ctxt format type_enc pool lifted sym_tab phi =
   let
     val proof = [(("", []), Conjecture, mk_anot phi, "", [])]
-    val new_proof = termify_atp_proof ctxt local_prover format type_enc pool lifted sym_tab proof
+    val new_proof = termify_atp_proof ctxt format type_enc pool lifted sym_tab proof
   in
     (case new_proof of
       [(_, _, phi', _, _)] => phi'

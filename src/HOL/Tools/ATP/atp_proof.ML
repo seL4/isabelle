@@ -50,7 +50,6 @@ sig
   val spassN : string
   val vampireN : string
   val veritN : string
-  val waldmeisterN : string
   val z3N : string
   val zipperpositionN : string
   val remote_prefix : string
@@ -112,7 +111,6 @@ val leo3N = "leo3"
 val spassN = "spass"
 val vampireN = "vampire"
 val veritN = "verit"
-val waldmeisterN = "waldmeister"
 val z3N = "z3"
 val zipperpositionN = "zipperposition"
 val remote_prefix = "remote_"
@@ -274,7 +272,7 @@ datatype source =
 val dummy_phi = AAtom (ATerm (("", []), []))
 val dummy_atype = AType (("", []), [])
 
-(* "skip_term" is there to cope with Waldmeister nonsense such as "theory(equality)". *)
+(* "skip_term" is there to cope with dependencies such as "theory(equality)". *)
 fun parse_dependency x =
   (parse_inference_source >> snd
    || scan_general_id --| skip_term >> single) x
@@ -389,8 +387,6 @@ and parse_fol_quantified_formula x =
 val parse_tstp_extra_arguments =
   Scan.optional ($$ "," |-- parse_source --| Scan.option ($$ "," |-- skip_term)) NONE
 
-val waldmeister_conjecture_name = "conjecture_1"
-
 local
 
 exception MISMATCH;
@@ -449,16 +445,15 @@ fun add_bound [] [] bound = bound
       (x1, x2) :: add_bound xs1 xs2 bound
   | add_bound _ _ _ = raise ListPair.UnequalLengths
 
-fun same_formula comm bound (AQuant (q1, xs1, phi1)) (AQuant (q2, xs2, phi2)) =
+fun same_formula bound (AQuant (q1, xs1, phi1)) (AQuant (q2, xs2, phi2)) =
     q1 = q2 andalso length_ord (xs1, xs2) = EQUAL andalso
-    same_formula comm (add_bound xs1 xs2 bound) phi1 phi2
-  | same_formula comm bound (AConn (c1, phis1)) (AConn (c2, phis2)) =
-    c1 = c2 andalso forall2 (same_formula comm bound) phis1 phis2
-  | same_formula comm bound (AAtom (tm1 as ATerm (("equal", tys), [tm11, tm12]))) (AAtom tm2) =
-    same_term bound tm1 tm2 orelse
-    (comm andalso same_term bound (ATerm (("equal", tys), [tm12, tm11])) tm2)
-  | same_formula _ bound (AAtom tm1) (AAtom tm2) = same_term bound tm1 tm2
-  | same_formula _ _ _ _ = false
+    same_formula (add_bound xs1 xs2 bound) phi1 phi2
+  | same_formula bound (AConn (c1, phis1)) (AConn (c2, phis2)) =
+    c1 = c2 andalso forall2 (same_formula bound) phis1 phis2
+  | same_formula bound (AAtom (tm1 as ATerm (("equal", tys), [tm11, tm12]))) (AAtom tm2) =
+    same_term bound tm1 tm2 orelse same_term bound (ATerm (("equal", tys), [tm12, tm11])) tm2
+  | same_formula bound (AAtom tm1) (AAtom tm2) = same_term bound tm1 tm2
+  | same_formula _ _ _ = false
 
 val () =
   let
@@ -476,8 +471,8 @@ val () =
     fun check_neq same x y = not (same x y) andalso not (same y x)
     val eq_tm = check_eq (same_term [])
     val neq_tm = check_neq (same_term [])
-    fun eq_fm comm = check_eq (same_formula comm [])
-    fun neq_fm comm = check_neq (same_formula comm [])
+    val eq_fm = check_eq (same_formula [])
+    val neq_fm = check_neq (same_formula [])
   in
     (* Free-variable renaming is consistent and injective. *)
     \<^assert> (eq_tm (term "f" [var "X", var "X"]) (term "f" [var "A", var "A"]));
@@ -505,23 +500,22 @@ val () =
     \<^assert> (eq_tm (ATerm (("X", [ty1]), [])) (ATerm (("X", [ty2]), [])));
 
     (* Quantifier renaming preserves scope, including nested abstractions. *)
-    \<^assert> (eq_fm false (all "X" (pred (var "X"))) (all "A" (pred (var "A"))));
-    \<^assert> (neq_fm false (all "X" (all "Y" (pred (var "X")))) (all "A" (all "A" (pred (var "A")))));
-    \<^assert> (neq_fm false (all "X" (pred (abs "Y" (var "X")))) (all "A" (pred (abs "A" (var "A")))));
+    \<^assert> (eq_fm (all "X" (pred (var "X"))) (all "A" (pred (var "A"))));
+    \<^assert> (neq_fm (all "X" (all "Y" (pred (var "X")))) (all "A" (all "A" (pred (var "A")))));
+    \<^assert> (neq_fm (all "X" (pred (abs "Y" (var "X")))) (all "A" (pred (abs "A" (var "A")))));
 
-    (* Equality commutation is optional. *)
-    \<^assert> (neq_fm false (eq (var "X") (term "c" [])) (eq (term "c" []) (var "A")));
-    \<^assert> (eq_fm true (eq (var "X") (term "c" [])) (eq (term "c" []) (var "A")))
+    (* Equality is commutative. *)
+    \<^assert> (eq_fm (eq (var "X") (term "c" [])) (eq (term "c" []) (var "A")))
   end
 
 in
 
-fun is_same_formula comm = same_formula comm []
+fun is_same_formula phi1 phi2 = same_formula [] phi1 phi2
 
 end
 
 fun matching_formula_line_identifier phi (Formula ((ident, _), _, phi', _, _)) =
-    if is_same_formula true phi phi' then SOME (ident, phi') else NONE
+    if is_same_formula phi phi' then SOME (ident, phi') else NONE
   | matching_formula_line_identifier _ _ = NONE
 
 fun find_formula_in_problem phi =
@@ -529,9 +523,6 @@ fun find_formula_in_problem phi =
   #> map_filter (matching_formula_line_identifier phi)
   #> try (single o hd)
   #> the_default []
-
-fun commute_eq (AAtom (ATerm ((s, tys), tms))) = AAtom (ATerm ((s, tys), rev tms))
-  | commute_eq _ = raise Fail "expected equation"
 
 fun role_of_tptp_string "axiom" = Axiom
   | role_of_tptp_string "definition" = Definition
@@ -660,27 +651,15 @@ fun parse_tstp_fol_line full problem =
    >> (fn (((num, role0), phi), src) =>
           let
             val role = role_of_tptp_string role0
-            val ((name, phi), role', rule, deps) =
-              (* Waldmeister isn't exactly helping. *)
+            val (name, role', rule, deps) =
               (case src of
-                SOME (File_Source (_, SOME s)) =>
-                (if s = waldmeister_conjecture_name then
-                   (case find_formula_in_problem (mk_anot phi) problem of
-                     (* Waldmeister hack: Get the original orientation of the equation to avoid
-                        confusing Isar. *)
-                     [(s, phi')] =>
-                     ((num, [s]),
-                      phi |> not (is_same_formula false (mk_anot phi) phi') ? commute_eq)
-                   | _ => ((num, []), phi))
-                 else
-                   ((num, [s]), phi),
-                 role, "", [])
+                SOME (File_Source (_, SOME s)) => ((num, [s]), role, "", [])
               | SOME (File_Source _) =>
-                (((num, map fst (find_formula_in_problem phi problem)), phi), role, "", [])
-              | SOME (Inference_Source (rule, deps)) => (((num, []), phi), role, rule, deps)
-              | SOME (Introduced_Source rule) => (((num, []), phi), Definition, rule, [])
-              | SOME Define_Source => (((num, []), phi), Definition, zipperposition_define_rule, [])
-              | _ => (((num, [num]), phi), role, "", []))
+                ((num, map fst (find_formula_in_problem phi problem)), role, "", [])
+              | SOME (Inference_Source (rule, deps)) => ((num, []), role, rule, deps)
+              | SOME (Introduced_Source rule) => ((num, []), Definition, rule, [])
+              | SOME Define_Source => ((num, []), Definition, zipperposition_define_rule, [])
+              | _ => ((num, [num]), role, "", []))
 
             fun mk_step () = (name, role', phi, rule, map (rpair []) deps)
           in

@@ -66,6 +66,7 @@ no class target syntax is applied.  Minor INCOMPATIBILITY.
 * Sledgehammer:
   - Removed support for the Satallax ATP. INCOMPATIBILITY.
   - Removed support for the agsyHOL ATP. INCOMPATIBILITY.
+  - Removed support for the Waldmeister ATP. INCOMPATIBILITY.
 
 * Mirabelle:
   - Added argument "log_classifications" to the action "sledgehammer" to

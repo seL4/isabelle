@@ -112,7 +112,7 @@ historical but convenient.}
 The supported ATPs include Alt-Ergo \cite{alt-ergo}, E
 \cite{schulz-2019}, iProver \cite{korovin-2009}, LEO-II \cite{leo2}, Leo-III
 \cite{leo3}, SPASS \cite{weidenbach-et-al-2009},
-Vampire \cite{riazanov-voronkov-2002}, Waldmeister \cite{waldmeister}, and
+Vampire \cite{riazanov-voronkov-2002}, and
 Zipperposition \cite{cruanes-2014}. The ATPs are run either locally or remotely
 via the System\-On\-TPTP web service \cite{sutcliffe-2000}. The supported SMT
 solvers are CVC4 \cite{cvc4}, cvc5 \cite{barbosa-et-al-cvc5}, veriT
@@ -164,7 +164,7 @@ relies on third-party ATPs and SMT solvers.
 
 Among the ATPs, Alt-Ergo, E, LEO-II, Leo-III, SPASS, Vampire, and
 Zipperposition can be run locally; in addition, Alt-Ergo, E, iProver,
-LEO-II, Leo-III, Vampire, Waldmeister, and Zipperposition are
+LEO-II, Leo-III, Vampire, and Zipperposition are
 available remotely via System\-On\-TPTP \cite{sutcliffe-2000}. The SMT solvers
 CVC4, cvc5, veriT, and Z3 can be run locally.
 
@@ -312,7 +312,7 @@ Sledgehammer. Frequently asked questions are answered in
 For best results, first simplify your problem by calling \textit{auto} or at
 least \textit{safe} followed by \textit{simp\_all}. The SMT solvers provide
 arithmetic decision procedures, but the ATPs typically do not (or if they do,
-Sledgehammer does not use it yet). Apart from Waldmeister, they are not
+Sledgehammer does not use it yet). They are not
 particularly good at heavy rewriting, but because they regard equations as
 undirected, they often prove theorems that require the reverse orientation of a
 \textit{simp} rule. Higher-order problems can be tackled, but the success rate
@@ -784,12 +784,6 @@ runs on Geoff Sutcliffe's Miami servers \cite{sutcliffe-2000}.
 
 \item[\labelitemi] \textbf{\textit{remote\_leo3}:} The remote version of Leo-III
 runs on Geoff Sutcliffe's Miami servers \cite{sutcliffe-2000}.
-
-\item[\labelitemi] \textbf{\textit{remote\_waldmeister}:} Waldmeister is a unit
-equality prover developed by Hillenbrand et al.\ \cite{waldmeister}. It can be
-used to prove universally quantified equations using unconditional equations,
-corresponding to the TPTP CNF UEQ division. The remote version of Waldmeister
-runs on Geoff Sutcliffe's Miami servers.
 
 \item[\labelitemi] \textbf{\textit{remote\_zipperposition}:} The remote
 version of Zipperposition runs on Geoff Sutcliffe's Miami servers.

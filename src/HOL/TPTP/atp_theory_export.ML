@@ -42,7 +42,6 @@ fun atp_of_format (THF (Polymorphic, _, _)) = leo3N
   | atp_of_format (TFF (Polymorphic, _)) = alt_ergoN
   | atp_of_format (TFF (Monomorphic, _)) = vampireN
   | atp_of_format FOF = eN (* FIXME? *)
-  | atp_of_format CNF_UEQ = waldmeisterN
   | atp_of_format CNF = eN (* FIXME? *)
 
 fun run_atp ctxt format problem =
