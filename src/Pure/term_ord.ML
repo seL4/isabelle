@@ -344,11 +344,23 @@ val add_free_names = fold_aterms (fn Free (x, _) => add_set x | _ => I);
 end;
 
 
-structure Indexnames: PURE_ITEMS = Pure_Items
-(
-  type key = indexname;
-  val ord = Var_Name.ord;
-);
+structure Indexnames:
+sig
+  include PURE_ITEMS
+  val add_tvar_namesT: typ -> set -> set
+  val add_tvar_names: term -> set -> set
+  val add_var_names: term -> set -> set
+end =
+struct
+
+structure Term_Items = Pure_Items(type key = indexname val ord = Var_Name.ord);
+open Term_Items;
+
+val add_tvar_namesT = fold_atyps (fn TVar (xi, _) => add_set xi | _ => I);
+val add_tvar_names = fold_types add_tvar_namesT;
+val add_var_names = fold_aterms (fn Var (xi, _) => add_set xi | _ => I);
+
+end;
 
 
 structure Types:
