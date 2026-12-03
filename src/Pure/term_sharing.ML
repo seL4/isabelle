@@ -15,8 +15,6 @@ end;
 structure Term_Sharing: TERM_SHARING =
 struct
 
-structure Syntax_Termtab = Table(type key = term val ord = Term_Ord.syntax_term_ord);
-
 fun init thy =
   let
     val {classes = (_, algebra), types, ...} = Type.rep_tsig (Sign.tsig_of thy);

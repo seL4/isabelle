@@ -6,31 +6,57 @@ Extraction of programs from proofs.
 
 signature EXTRACTION =
 sig
-  val set_preprocessor : (theory -> Proofterm.proof -> Proofterm.proof) -> theory -> theory
-  val add_realizes_eqns_i : ((term * term) list * (term * term)) list -> theory -> theory
-  val add_realizes_eqns : string list -> theory -> theory
-  val add_typeof_eqns_i : ((term * term) list * (term * term)) list -> theory -> theory
-  val add_typeof_eqns : string list -> theory -> theory
-  val add_realizers_i : (Thm_Name.T * (string list * term * Proofterm.proof)) list
-    -> theory -> theory
-  val add_realizers : (thm * (string list * string * string)) list
-    -> theory -> theory
-  val add_expand_thm : bool -> thm -> theory -> theory
-  val add_types : (xstring * ((term -> term option) list *
+  val set_preprocessor: (theory -> Proofterm.proof -> Proofterm.proof) -> theory -> theory
+  val add_realizes_eqns: ((term * term) list * (term * term)) list -> theory -> theory
+  val add_realizes_eqns_cmd: Input.source list -> theory -> theory
+  val add_typeof_eqns: ((term * term) list * (term * term)) list -> theory -> theory
+  val add_typeof_eqns_cmd: Input.source list -> theory -> theory
+  val add_realizers: (Thm_Name.T * (string list * term * Proofterm.proof)) list -> theory -> theory
+  val add_realizers_cmd: (thm * (string list * string * string)) list -> theory -> theory
+  val add_expand_thm: bool -> thm -> theory -> theory
+  val add_types: (xstring * ((term -> term option) list *
     (term -> typ -> term -> typ -> term) option)) list -> theory -> theory
-  val extract : (thm * string list) list -> theory -> theory
-  val nullT : typ
-  val nullt : term
-  val mk_typ : typ -> term
-  val etype_of : theory -> string list -> typ list -> term -> typ
+  val extract: (thm * string list) list -> theory -> theory
+  val nullT: typ
+  val nullt: term
+  val mk_typ: typ -> term
+  val etype_of: theory -> string list -> typ list -> term -> typ
   val realizes_of: theory -> string list -> term -> term -> term
   val abs_corr_shyps: theory -> thm -> string list -> term list -> Proofterm.proof -> Proofterm.proof
 end;
 
-structure Extraction : EXTRACTION =
+structure Extraction: EXTRACTION =
 struct
 
 (**** tools ****)
+
+fun pack_ixn (a, i) = a ^ ":" ^ Value.print_int i;
+
+fun unpack_ixn s : indexname option =
+  (case space_explode ":" s of
+    [a, b] =>
+      (case try Value.parse_int b of
+        SOME i => SOME (a, i)
+      | NONE => NONE)
+  | _ => NONE);
+
+local
+
+fun thaw (T as TFree (a, S)) = (case unpack_ixn a of SOME ixn => TVar (ixn, S) | NONE => T)
+  | thaw (Type (a, Ts)) = Type (a, map thaw Ts)
+  | thaw T = T;
+
+fun freeze (TVar (ixn, S)) = TFree (pack_ixn ixn, S)
+  | freeze (Type (a, Ts)) = Type (a, map freeze Ts)
+  | freeze T = T;
+
+in
+
+fun freeze_thaw f t =
+  map_types thaw (f (map_types freeze t));
+
+end;
+
 
 val typ = Simple_Syntax.read_typ;
 
@@ -45,21 +71,24 @@ val add_syntax =
      (Binding.make ("Null", \<^here>), typ "Null", NoSyn),
      (Binding.make ("realizes", \<^here>), typ "'a \<Rightarrow> 'b \<Rightarrow> 'b", NoSyn)];
 
+val add_syntax_context = Syntax.init_pretty_global o add_syntax;
+
 val nullT = Type ("Null", []);
 val nullt = Const ("Null", nullT);
 
 fun mk_typ T =
   Const ("Type", Term.itselfT T --> Type ("Type", [])) $ Logic.mk_type T;
 
-fun typeof_proc defaultS vs (Const ("typeof", _) $ u) =
-      SOME (mk_typ (case strip_comb u of
+fun typeof_proc vs (Const ("typeof", _) $ u) =
+      SOME (mk_typ
+        (case strip_comb u of
           (Var ((a, i), _), _) =>
-            if member (op =) vs a then TFree ("'" ^ a ^ ":" ^ string_of_int i, defaultS)
+            if member (op =) vs a then TFree ("'" ^ pack_ixn (a, i), [])
             else nullT
         | (Free (a, _), _) =>
-            if member (op =) vs a then TFree ("'" ^ a, defaultS) else nullT
+            if member (op =) vs a then TFree ("'" ^ a, []) else nullT
         | _ => nullT))
-  | typeof_proc _ _ _ = NONE;
+  | typeof_proc _ _ = NONE;
 
 fun rlz_proc (Const ("realizes", Type (_, [Type ("Null", []), _])) $ _ $ t) = SOME t
   | rlz_proc (Const ("realizes", Type (_, [T, _])) $ r $ t) =
@@ -69,51 +98,44 @@ fun rlz_proc (Const ("realizes", Type (_, [Type ("Null", []), _])) $ _ $ t) = SO
        | _ => NONE)
   | rlz_proc _ = NONE;
 
-val unpack_ixn = apfst implode o apsnd (fst o read_int o tl) o
-  chop_prefix (fn s => s <> ":") o String.explode_str;
-
 type rules =
-  {next: int, rs: ((term * term) list * (term * term)) list,
-   net: (int * ((term * term) list * (term * term))) Net.net};
+ {next: int,
+  rs: ((term * term) list * (term * term)) list,
+  net: (int * ((term * term) list * (term * term))) Net.net};
 
-val empty_rules : rules = {next = 0, rs = [], net = Net.empty};
+val empty_rules: rules = {next = 0, rs = [], net = Net.empty};
 
-fun add_rule (r as (_, (lhs, _))) ({next, rs, net} : rules) =
-  {next = next - 1, rs = r :: rs, net = Net.insert_term (K false)
-     (Envir.eta_contract lhs, (next, r)) net};
+fun add_rule (r as (_, (lhs, _))) ({next, rs, net}: rules) =
+ {next = next - 1,
+  rs = r :: rs,
+  net = Net.insert_term (K false) (Envir.eta_contract lhs, (next, r)) net};
 
-fun merge_rules ({next, rs = rs1, net} : rules) ({rs = rs2, ...} : rules) =
+fun merge_rules ({next, rs = rs1, net}: rules) ({rs = rs2, ...}: rules) =
   fold_rev add_rule (subtract (op =) rs1 rs2) {next = next, rs = rs1, net = net};
 
-fun condrew thy rules procs =
+fun condrew ctxt rules procs =
   let
-    fun rew tm =
-      Pattern.rewrite_term thy [] (condrew' :: procs) tm
-    and condrew' tm =
+    val thy = Proof_Context.theory_of ctxt
+    fun rew tm = Pattern.rewrite_term thy [] (condrew_proc :: procs) tm
+    and condrew_proc tm =
       let
-        val cache = Unsynchronized.ref ([] : (term * term) list);
-        fun lookup f x = (case AList.lookup (op =) (!cache) x of
-            NONE =>
-              let val y = f x
-              in (cache := (x, y) :: !cache; y) end
-          | SOME y => y);
+        val rew_cache = Syntax_Termtab.apply_unsynchronized_cache rew;
       in
-        get_first (fn (_, (prems, (tm1, tm2))) =>
-        let
-          fun ren t = perhaps (Term.rename_abs tm1 tm) t;
-          val inc = Logic.incr_indexes ([], maxidx_of_term tm + 1);
-          val env as (Tenv, tenv) = Pattern.match thy (inc tm1, tm) (Vartab.empty, Vartab.empty);
-          val prems' = map (apply2 (Envir.subst_term env o inc o ren)) prems;
-          val env' = Envir.Envir
-            {maxidx = fold (fn (t, u) => Term.maxidx_term t #> Term.maxidx_term u) prems' ~1,
-             tenv = tenv, tyenv = Tenv};
-          val env'' = fold (Pattern.unify (Context.Theory thy) o apply2 (lookup rew)) prems' env';
-        in SOME (Envir.norm_term env'' (inc (ren tm2)))
-        end handle Pattern.MATCH => NONE | Pattern.Unif => NONE)
-          (sort (int_ord o apply2 fst)
-            (Net.match_term rules (Envir.eta_contract tm)))
+        Net.match_term rules (Envir.eta_contract tm)
+        |> sort (int_ord o apply2 fst)
+        |> get_first (fn (_, (prems, (tm1, tm2))) =>
+          let
+            fun ren t = perhaps (Term.rename_abs tm1 tm) t;
+            val inc = Logic.incr_indexes ([], maxidx_of_term tm + 1);
+            val env as (Tenv, tenv) = Pattern.match thy (inc tm1, tm) (Vartab.empty, Vartab.empty);
+            val prems' = map (apply2 (Envir.subst_term env o inc o ren)) prems;
+            val env' = Envir.Envir
+              {maxidx = fold (fn (t, u) => Term.maxidx_term t #> Term.maxidx_term u) prems' ~1,
+               tenv = tenv, tyenv = Tenv};
+            val env'' = fold (Pattern.unify (Context.Proof ctxt) o apply2 rew_cache) prems' env';
+          in SOME (Envir.norm_term env'' (inc (ren tm2)))
+          end handle Pattern.MATCH => NONE | Pattern.Unif => NONE)
       end;
-
   in rew end;
 
 val change_types = Proofterm.change_types o SOME;
@@ -151,30 +173,30 @@ fun subst_TVars [] tm = tm
 
 val prf_subst_TVars = Proofterm.map_proof_types o typ_subst_TVars;
 
-fun relevant_vars types prop =
-  List.foldr
-    (fn (Var ((a, _), T), vs) =>
-        (case body_type T of
-          Type (s, _) => if member (op =) types s then a :: vs else vs
-        | _ => vs)
-      | (_, vs) => vs) [] (vars_of prop);
 
-fun tname_of (Type (s, _)) = s
-  | tname_of _ = "";
+type types =
+  (string * ((term -> term option) list * (term -> typ -> term -> typ -> term) option)) list;
+
+fun types_defined (types: types) = AList.defined (op =) types;
+
+fun relevant_vars (types: types) prop =
+  build (vars_of prop |> fold_rev (fn Var ((a, _), T) => fn vs =>
+    if types_defined types (Term.get_type_name (body_type T)) then a :: vs else vs));
 
 fun get_var_type t =
   let
-    val vs = Term.add_vars t [];
-    val fs = Term.add_frees t [];
+    val vs =
+      Vartab.build (t |> fold_aterms
+        (fn Var v => Vartab.default v | Free (x, T) => Vartab.default ((x, ~1), T) | _ => I))
   in
     fn Var (ixn, _) =>
-        (case AList.lookup (op =) vs ixn of
+        (case Vartab.lookup vs ixn of
           NONE => error "get_var_type: no such variable in term"
         | SOME T => Var (ixn, T))
-     | Free (s, _) =>
-        (case AList.lookup (op =) fs s of
+     | Free (x, _) =>
+        (case Vartab.lookup vs (x, ~1) of
           NONE => error "get_var_type: no such variable in term"
-        | SOME T => Free (s, T))
+        | SOME T => Free (x, T))
     | _ => error "get_var_type: not a variable"
   end;
 
@@ -209,32 +231,31 @@ fun make_proof_body prf =
 
 (* theory data *)
 
-structure ExtractionData = Theory_Data
+type data =
+ {realizes_eqns: rules,
+  typeof_eqns: rules,
+  types: types,
+  realizers: (string list * (term * proof)) list Thm_Name.Table.table,
+  defs: thm list,
+  expand: Thm_Name.T list,
+  prep: (theory -> proof -> proof) option};
+
+structure Data = Theory_Data
 (
-  type T =
-    {realizes_eqns : rules,
-     typeof_eqns : rules,
-     types : (string * ((term -> term option) list *
-       (term -> typ -> term -> typ -> term) option)) list,
-     realizers : (string list * (term * proof)) list Thm_Name.Table.table,
-     defs : thm list,
-     expand : Thm_Name.T list,
-     prep : (theory -> proof -> proof) option}
-
-  val empty =
-    {realizes_eqns = empty_rules,
-     typeof_eqns = empty_rules,
-     types = [],
-     realizers = Thm_Name.Table.empty,
-     defs = [],
-     expand = [],
-     prep = NONE};
-
+  type T = data;
+  val empty: data =
+   {realizes_eqns = empty_rules,
+    typeof_eqns = empty_rules,
+    types = [],
+    realizers = Thm_Name.Table.empty,
+    defs = [],
+    expand = [],
+    prep = NONE};
   fun merge
     ({realizes_eqns = realizes_eqns1, typeof_eqns = typeof_eqns1, types = types1,
        realizers = realizers1, defs = defs1, expand = expand1, prep = prep1},
       {realizes_eqns = realizes_eqns2, typeof_eqns = typeof_eqns2, types = types2,
-       realizers = realizers2, defs = defs2, expand = expand2, prep = prep2}) : T =
+       realizers = realizers2, defs = defs2, expand = expand2, prep = prep2}): T =
     {realizes_eqns = merge_rules realizes_eqns1 realizes_eqns2,
      typeof_eqns = merge_rules typeof_eqns1 typeof_eqns2,
      types = AList.merge (op =) (K true) (types1, types2),
@@ -244,191 +265,177 @@ structure ExtractionData = Theory_Data
      prep = if is_some prep1 then prep1 else prep2};
 );
 
+val get_typeof_eqns = #net o #typeof_eqns o Data.get;
+
+fun get_realizes_typeof_eqns thy =
+  let val {realizes_eqns, typeof_eqns, ...} = Data.get thy
+  in Net.merge (K false) (#net realizes_eqns, #net typeof_eqns) end;
+
 fun read_condeq thy =
-  let val ctxt' = Proof_Context.init_global (add_syntax thy)
-  in fn s =>
-    let val t = Logic.varify_global (read_term ctxt' propT s)
-    in
-      (map Logic.dest_equals (Logic.strip_imp_prems t),
-        Logic.dest_equals (Logic.strip_imp_concl t))
-      handle TERM _ => error ("Not a (conditional) meta equality:\n" ^ s)
-    end
+  let val ctxt' = add_syntax_context thy in
+    fn inp =>
+      let val t = Logic.varify_global (read_term ctxt' propT (Syntax.implode_input inp)) in
+        (map Logic.dest_equals (Logic.strip_imp_prems t),
+          Logic.dest_equals (Logic.strip_imp_concl t)) handle TERM _ =>
+          error ("Not a (conditional) meta equality" ^ Position.here (Input.pos_of inp))
+      end
   end;
+
 
 (** preprocessor **)
 
-fun set_preprocessor prep thy =
-  let val {realizes_eqns, typeof_eqns, types, realizers,
-    defs, expand, ...} = ExtractionData.get thy
-  in
-    ExtractionData.put
-      {realizes_eqns = realizes_eqns, typeof_eqns = typeof_eqns, types = types,
-       realizers = realizers, defs = defs, expand = expand, prep = SOME prep} thy
-  end;
+fun set_preprocessor prep = Data.map
+  (fn {realizes_eqns, typeof_eqns, types, realizers, defs, expand, ...} =>
+    {realizes_eqns = realizes_eqns, typeof_eqns = typeof_eqns, types = types,
+     realizers = realizers, defs = defs, expand = expand, prep = SOME prep});
+
 
 (** equations characterizing realizability **)
 
-fun gen_add_realizes_eqns prep_eq eqns thy =
-  let val {realizes_eqns, typeof_eqns, types, realizers,
-    defs, expand, prep} = ExtractionData.get thy;
-  in
-    ExtractionData.put
-      {realizes_eqns = fold_rev add_rule (map (prep_eq thy) eqns) realizes_eqns,
-       typeof_eqns = typeof_eqns, types = types, realizers = realizers,
-       defs = defs, expand = expand, prep = prep} thy
-  end
+fun gen_add_realizes_eqns prep_eq raw_eqns thy = thy |> Data.map
+  (fn {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} =>
+    let
+      val realizes_eqns' = fold_rev add_rule (map (prep_eq thy) raw_eqns) realizes_eqns;
+    in
+     {realizes_eqns = realizes_eqns', typeof_eqns = typeof_eqns, types = types,
+      realizers = realizers, defs = defs, expand = expand, prep = prep}
+    end);
 
-val add_realizes_eqns_i = gen_add_realizes_eqns (K I);
-val add_realizes_eqns = gen_add_realizes_eqns read_condeq;
+val add_realizes_eqns = gen_add_realizes_eqns (K I);
+val add_realizes_eqns_cmd = gen_add_realizes_eqns read_condeq;
+
 
 (** equations characterizing type of extracted program **)
 
-fun gen_add_typeof_eqns prep_eq eqns thy =
+fun gen_add_typeof_eqns prep_eq eqns thy = thy |> Data.map
+  (fn {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} =>
+    let
+      val typeof_eqns' = fold_rev add_rule (map (prep_eq thy) eqns) typeof_eqns;
+    in
+     {realizes_eqns = realizes_eqns, realizers = realizers, typeof_eqns = typeof_eqns',
+      types = types, defs = defs, expand = expand, prep = prep}
+    end);
+
+val add_typeof_eqns = gen_add_typeof_eqns (K I);
+val add_typeof_eqns_cmd = gen_add_typeof_eqns read_condeq;
+
+
+fun etype_of ctxt' vs Ts t =
   let
-    val {realizes_eqns, typeof_eqns, types, realizers,
-      defs, expand, prep} = ExtractionData.get thy;
-    val eqns' = map (prep_eq thy) eqns
-  in
-    ExtractionData.put
-      {realizes_eqns = realizes_eqns, realizers = realizers,
-       typeof_eqns = fold_rev add_rule eqns' typeof_eqns,
-       types = types, defs = defs, expand = expand, prep = prep} thy
-  end
-
-val add_typeof_eqns_i = gen_add_typeof_eqns (K I);
-val add_typeof_eqns = gen_add_typeof_eqns read_condeq;
-
-fun thaw (T as TFree (a, S)) =
-      if String.member_str a ":" then TVar (unpack_ixn a, S) else T
-  | thaw (Type (a, Ts)) = Type (a, map thaw Ts)
-  | thaw T = T;
-
-fun freeze (TVar ((a, i), S)) = TFree (a ^ ":" ^ string_of_int i, S)
-  | freeze (Type (a, Ts)) = Type (a, map freeze Ts)
-  | freeze T = T;
-
-fun freeze_thaw f x =
-  map_types thaw (f (map_types freeze x));
-
-fun etype_of thy vs Ts t =
-  let
-    val {typeof_eqns, ...} = ExtractionData.get thy;
+    val thy' = Proof_Context.theory_of ctxt';
+    val eqns = get_typeof_eqns thy';
     fun err () = error ("Unable to determine type of extracted program for\n" ^
-      Syntax.string_of_term_global thy t)
+      Syntax.string_of_term ctxt' t)
   in
     (case
       strip_abs_body
-        (freeze_thaw (condrew thy (#net typeof_eqns) [typeof_proc [] vs])
+        (freeze_thaw (condrew ctxt' eqns [typeof_proc vs])
           (fold (Term.abs o pair "x") Ts
             (Const ("typeof", fastype_of1 (Ts, t) --> Type ("Type", [])) $ t))) of
       Const ("Type", _) $ u => (Logic.dest_type u handle TERM _ => err ())
     | _ => err ())
   end;
 
+
 (** realizers for axioms / theorems, together with correctness proofs **)
 
-fun gen_add_realizers prep_rlz rs thy =
-  let val {realizes_eqns, typeof_eqns, types, realizers,
-    defs, expand, prep} = ExtractionData.get thy
-  in
-    ExtractionData.put
-      {realizes_eqns = realizes_eqns, typeof_eqns = typeof_eqns, types = types,
-       realizers = fold (Thm_Name.Table.cons_list o prep_rlz thy) rs realizers,
-       defs = defs, expand = expand, prep = prep} thy
-  end
+fun gen_add_realizers prep_rlz rs thy = thy |> Data.map
+  (fn {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} =>
+    let
+      val realizers' = fold (Thm_Name.Table.cons_list o prep_rlz thy) rs realizers;
+    in
+     {realizes_eqns = realizes_eqns, typeof_eqns = typeof_eqns, types = types,
+      realizers = realizers', defs = defs, expand = expand, prep = prep}
+    end);
 
 fun prep_realizer thy =
   let
-    val {realizes_eqns, typeof_eqns, defs, types, ...} =
-      ExtractionData.get thy;
+    val {defs, types, ...} = Data.get thy;
     val procs = maps (fst o snd) types;
     val rtypes = map fst types;
-    val eqns = Net.merge (K false) (#net realizes_eqns, #net typeof_eqns);
-    val thy' = add_syntax thy;
-    val ctxt' = Proof_Context.init_global thy';
+    val eqns = get_realizes_typeof_eqns thy;
+    val ctxt' = add_syntax_context thy;
+    val thy' = Proof_Context.theory_of ctxt';
     val rd = Proof_Syntax.read_proof thy' true false;
   in fn (thm, (vs, s1, s2)) =>
     let
       val thm_name = Thm.derivation_name thm;
       val _ = if Thm_Name.is_empty thm_name then error "add_realizers: unnamed theorem" else ();
-      val prop = Thm.unconstrainT thm |> Thm.prop_of |>
-        Pattern.rewrite_term thy' (map (Logic.dest_equals o Thm.prop_of) defs) [];
+      val prop =
+        Thm.unconstrainT thm |> Thm.prop_of
+        |> Pattern.rewrite_term thy' (map (Logic.dest_equals o Thm.prop_of) defs) [];
       val vars = vars_of prop;
-      val vars' = filter_out (fn v =>
-        member (op =) rtypes (tname_of (body_type (fastype_of v)))) vars;
-      val shyps = maps (fn Var ((x, i), _) =>
-        if member (op =) vs x then Logic.mk_of_sort
-          (TVar (("'" ^ x, i), []), Sign.defaultS thy')
-        else []) vars;
-      val T = etype_of thy' vs [] prop;
-      val (T', thw) = Type.legacy_freeze_thaw_type
-        (if T = nullT then nullT else map fastype_of vars' ---> T);
+      val vars' =
+        vars |> filter_out (fn v =>
+          member (op =) rtypes (Term.get_type_name (body_type (fastype_of v))));
+      val shyps =
+        vars |> maps (fn Var ((x, i), _) =>
+          if member (op =) vs x then Logic.mk_of_sort
+            (TVar (("'" ^ x, i), []), Sign.defaultS thy')
+          else []);
+      val T = etype_of ctxt' vs [] prop;
+      val (T', thw) =
+        Type.legacy_freeze_thaw_type (if T = nullT then nullT else map fastype_of vars' ---> T);
       val t = map_types thw (read_term ctxt' T' s1);
-      val r' = freeze_thaw (condrew thy' eqns
-        (procs @ [typeof_proc [] vs, rlz_proc]))
+      val r' =
+        freeze_thaw (condrew ctxt' eqns (procs @ [typeof_proc vs, rlz_proc]))
           (Const ("realizes", T --> propT --> propT) $
             (if T = nullT then t else list_comb (t, vars')) $ prop);
-      val r = Logic.list_implies (shyps,
-        fold_rev Logic.all (map (get_var_type r') vars) r');
+      val r = Logic.list_implies (shyps, fold_rev Logic.all (map (get_var_type r') vars) r');
       val prf = Proofterm.reconstruct_proof thy' r (rd s2);
     in (thm_name, (vs, (t, prf))) end
   end;
 
-val add_realizers_i = gen_add_realizers
-  (fn _ => fn (name, (vs, t, prf)) => (name, (vs, (t, prf))));
-val add_realizers = gen_add_realizers prep_realizer;
+val add_realizers = gen_add_realizers (fn _ => fn (name, (vs, t, prf)) => (name, (vs, (t, prf))));
+val add_realizers_cmd = gen_add_realizers prep_realizer;
 
 fun realizes_of thy vs t prop =
   let
-    val thy' = add_syntax thy;
-    val {realizes_eqns, typeof_eqns, defs, types, ...} =
-      ExtractionData.get thy';
+    val ctxt' = add_syntax_context thy;
+    val thy' = Proof_Context.theory_of ctxt';
+    val {defs, types, ...} = Data.get thy';
     val procs = maps (rev o fst o snd) types;
-    val eqns = Net.merge (K false) (#net realizes_eqns, #net typeof_eqns);
-    val prop' = Pattern.rewrite_term thy'
-      (map (Logic.dest_equals o Thm.prop_of) defs) [] prop;
-  in freeze_thaw (condrew thy' eqns
-    (procs @ [typeof_proc [] vs, rlz_proc]))
+    val eqns = get_realizes_typeof_eqns thy;
+    val prop' = Pattern.rewrite_term thy' (map (Logic.dest_equals o Thm.prop_of) defs) [] prop;
+  in
+    freeze_thaw (condrew ctxt' eqns (procs @ [typeof_proc vs, rlz_proc]))
       (Const ("realizes", fastype_of t --> propT --> propT) $ t $ prop')
   end;
 
 fun abs_corr_shyps thy thm vs xs prf =
   let
     val S = Sign.defaultS thy;
-    val (ucontext, prop') =
-      Logic.unconstrainT (Thm.shyps_of thm) (Thm.prop_of thm);
+    val (ucontext, prop') = Logic.unconstrainT (Thm.shyps_of thm) (Thm.prop_of thm);
     val atyps = fold_types (fold_atyps (insert (op =))) (Thm.prop_of thm) [];
-    val Ts = map_filter (fn ((v, i), _) => if member (op =) vs v then
-        SOME (TVar (("'" ^ v, i), [])) else NONE)
-      (Vars.build_list (Vars.add_vars prop'));
+    val Ts =
+      Vars.build_list (Vars.add_vars prop') |> map_filter (fn ((v, i), _) =>
+        if member (op =) vs v then SOME (TVar (("'" ^ v, i), [])) else NONE);
     val cs = maps (fn T => map (pair T) S) Ts;
     val constraints' = map Logic.mk_of_class cs;
-    val typ_map = Term.strip_sortsT o
-      Term.map_atyps (fn U =>
+    val typ_map =
+      Term.strip_sortsT o Term.map_atyps (fn U =>
         if member (op =) atyps U
         then #typ_operation ucontext {strip_sorts = false} U
         else raise Same.SAME);
     fun mk_hyp (T, c) = Hyp (Logic.mk_of_class (typ_map T, c));
-    val xs' = map (map_types typ_map) xs
+    val xs' = map (map_types typ_map) xs;
   in
-    prf |>
-    Same.commit (Proofterm.map_proof_same (map_types typ_map) typ_map mk_hyp) |>
-    fold_rev Proofterm.implies_intr_proof' (map snd (#constraints ucontext)) |>
-    fold_rev Proofterm.forall_intr_proof' xs' |>
-    fold_rev Proofterm.implies_intr_proof' constraints'
+    prf
+    |> Same.commit (Proofterm.map_proof_same (map_types typ_map) typ_map mk_hyp)
+    |> fold_rev Proofterm.implies_intr_proof' (map snd (#constraints ucontext))
+    |> fold_rev Proofterm.forall_intr_proof' xs'
+    |> fold_rev Proofterm.implies_intr_proof' constraints'
   end;
 
 (** expanding theorems / definitions **)
 
 fun add_expand_thm is_def thm thy =
   let
-    val {realizes_eqns, typeof_eqns, types, realizers,
-      defs, expand, prep} = ExtractionData.get thy;
-
+    val {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} = Data.get thy;
     val thm_name = Thm.derivation_name thm;
     val _ = if Thm_Name.is_empty thm_name then error "add_expand_thm: unnamed theorem" else ();
   in
-    thy |> ExtractionData.put
+    thy |> Data.put
       (if is_def then
         {realizes_eqns = realizes_eqns,
          typeof_eqns = typeof_eqns
@@ -448,13 +455,14 @@ fun extraction_expand is_def =
 
 (** types with computational content **)
 
-fun add_types tys thy =
-  ExtractionData.map
-    (fn {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} =>
-      {realizes_eqns = realizes_eqns, typeof_eqns = typeof_eqns,
-       types = fold (AList.update (op =) o apfst (Sign.intern_type thy)) tys types,
-       realizers = realizers, defs = defs, expand = expand, prep = prep})
-    thy;
+fun add_types tys thy = thy |> Data.map
+  (fn {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} =>
+    let
+      val types' = fold (AList.update (op =) o apfst (Sign.intern_type thy)) tys types;
+    in
+      {realizes_eqns = realizes_eqns, typeof_eqns = typeof_eqns, types = types',
+        realizers = realizers, defs = defs, expand = expand, prep = prep}
+    end);
 
 
 (** Pure setup **)
@@ -462,46 +470,46 @@ fun add_types tys thy =
 val _ = Theory.setup
   (add_types [("prop", ([], NONE))] #>
 
-   add_typeof_eqns
-     ["(typeof (PROP P)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>  \
-    \  (typeof (PROP Q)) \<equiv> (Type (TYPE('Q))) \<Longrightarrow>  \
-    \    (typeof (PROP P \<Longrightarrow> PROP Q)) \<equiv> (Type (TYPE('Q)))",
+   add_typeof_eqns_cmd
+     [\<open>(typeof (PROP P)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>
+       (typeof (PROP Q)) \<equiv> (Type (TYPE('Q))) \<Longrightarrow>
+         (typeof (PROP P \<Longrightarrow> PROP Q)) \<equiv> (Type (TYPE('Q)))\<close>,
 
-      "(typeof (PROP Q)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>  \
-    \    (typeof (PROP P \<Longrightarrow> PROP Q)) \<equiv> (Type (TYPE(Null)))",
+      \<open>(typeof (PROP Q)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>
+         (typeof (PROP P \<Longrightarrow> PROP Q)) \<equiv> (Type (TYPE(Null)))\<close>,
 
-      "(typeof (PROP P)) \<equiv> (Type (TYPE('P))) \<Longrightarrow>  \
-    \  (typeof (PROP Q)) \<equiv> (Type (TYPE('Q))) \<Longrightarrow>  \
-    \    (typeof (PROP P \<Longrightarrow> PROP Q)) \<equiv> (Type (TYPE('P \<Rightarrow> 'Q)))",
+      \<open>(typeof (PROP P)) \<equiv> (Type (TYPE('P))) \<Longrightarrow>
+       (typeof (PROP Q)) \<equiv> (Type (TYPE('Q))) \<Longrightarrow>
+         (typeof (PROP P \<Longrightarrow> PROP Q)) \<equiv> (Type (TYPE('P \<Rightarrow> 'Q)))\<close>,
 
-      "(\<lambda>x. typeof (PROP P (x))) \<equiv> (\<lambda>x. Type (TYPE(Null))) \<Longrightarrow>  \
-    \    (typeof (\<And>x. PROP P (x))) \<equiv> (Type (TYPE(Null)))",
+      \<open>(\<lambda>x. typeof (PROP P (x))) \<equiv> (\<lambda>x. Type (TYPE(Null))) \<Longrightarrow>
+         (typeof (\<And>x. PROP P (x))) \<equiv> (Type (TYPE(Null)))\<close>,
 
-      "(\<lambda>x. typeof (PROP P (x))) \<equiv> (\<lambda>x. Type (TYPE('P))) \<Longrightarrow>  \
-    \    (typeof (\<And>x::'a. PROP P (x))) \<equiv> (Type (TYPE('a \<Rightarrow> 'P)))",
+      \<open>(\<lambda>x. typeof (PROP P (x))) \<equiv> (\<lambda>x. Type (TYPE('P))) \<Longrightarrow>
+         (typeof (\<And>x::'a. PROP P (x))) \<equiv> (Type (TYPE('a \<Rightarrow> 'P)))\<close>,
 
-      "(\<lambda>x. typeof (f (x))) \<equiv> (\<lambda>x. Type (TYPE('f))) \<Longrightarrow>  \
-    \    (typeof (f)) \<equiv> (Type (TYPE('f)))"] #>
+      \<open>(\<lambda>x. typeof (f (x))) \<equiv> (\<lambda>x. Type (TYPE('f))) \<Longrightarrow>
+         (typeof (f)) \<equiv> (Type (TYPE('f)))\<close>] #>
 
-   add_realizes_eqns
-     ["(typeof (PROP P)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>  \
-    \    (realizes (r) (PROP P \<Longrightarrow> PROP Q)) \<equiv>  \
-    \    (PROP realizes (Null) (PROP P) \<Longrightarrow> PROP realizes (r) (PROP Q))",
+   add_realizes_eqns_cmd
+     [\<open>(typeof (PROP P)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>
+         (realizes (r) (PROP P \<Longrightarrow> PROP Q)) \<equiv>
+         (PROP realizes (Null) (PROP P) \<Longrightarrow> PROP realizes (r) (PROP Q))\<close>,
 
-      "(typeof (PROP P)) \<equiv> (Type (TYPE('P))) \<Longrightarrow>  \
-    \  (typeof (PROP Q)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>  \
-    \    (realizes (r) (PROP P \<Longrightarrow> PROP Q)) \<equiv>  \
-    \    (\<And>x::'P. PROP realizes (x) (PROP P) \<Longrightarrow> PROP realizes (Null) (PROP Q))",
+      \<open>(typeof (PROP P)) \<equiv> (Type (TYPE('P))) \<Longrightarrow>
+       (typeof (PROP Q)) \<equiv> (Type (TYPE(Null))) \<Longrightarrow>
+         (realizes (r) (PROP P \<Longrightarrow> PROP Q)) \<equiv>
+         (\<And>x::'P. PROP realizes (x) (PROP P) \<Longrightarrow> PROP realizes (Null) (PROP Q))\<close>,
 
-      "(realizes (r) (PROP P \<Longrightarrow> PROP Q)) \<equiv>  \
-    \  (\<And>x. PROP realizes (x) (PROP P) \<Longrightarrow> PROP realizes (r (x)) (PROP Q))",
+      \<open>(realizes (r) (PROP P \<Longrightarrow> PROP Q)) \<equiv>
+       (\<And>x. PROP realizes (x) (PROP P) \<Longrightarrow> PROP realizes (r (x)) (PROP Q))\<close>,
 
-      "(\<lambda>x. typeof (PROP P (x))) \<equiv> (\<lambda>x. Type (TYPE(Null))) \<Longrightarrow>  \
-    \    (realizes (r) (\<And>x. PROP P (x))) \<equiv>  \
-    \    (\<And>x. PROP realizes (Null) (PROP P (x)))",
+      \<open>(\<lambda>x. typeof (PROP P (x))) \<equiv> (\<lambda>x. Type (TYPE(Null))) \<Longrightarrow>
+         (realizes (r) (\<And>x. PROP P (x))) \<equiv>
+         (\<And>x. PROP realizes (Null) (PROP P (x)))\<close>,
 
-      "(realizes (r) (\<And>x. PROP P (x))) \<equiv>  \
-    \  (\<And>x. PROP realizes (r (x)) (PROP P (x)))"] #>
+      \<open>(realizes (r) (\<And>x. PROP P (x))) \<equiv>
+       (\<And>x. PROP realizes (r (x)) (PROP P (x)))\<close>] #>
 
    Attrib.setup \<^binding>\<open>extraction_expand\<close> (Scan.succeed (extraction_expand false))
      "specify theorems to be expanded during extraction" #>
@@ -516,36 +524,32 @@ val dummyt = Const ("dummy", dummyT);
 fun extract thm_vss thy =
   let
     val thy' = add_syntax thy;
-    val global_ctxt = Syntax.init_pretty_global thy';
-    val print_thm_name = Global_Theory.print_thm_name global_ctxt;
+    val ctxt' = Syntax.init_pretty_global thy';
+    val print_thm_name = Global_Theory.print_thm_name ctxt';
 
-    val {realizes_eqns, typeof_eqns, types, realizers, defs, expand, prep} =
-      ExtractionData.get thy;
+    val {types, realizers, defs, expand, prep, ...} = Data.get thy;
     val procs = maps (rev o fst o snd) types;
-    val rtypes = map fst types;
-    val typroc = typeof_proc [];
     fun expand_name ({thm_name = (thm_name, _), ...}: Proofterm.thm_header) =
       if Thm_Name.is_empty thm_name orelse member (op =) expand thm_name
       then SOME Thm_Name.none else NONE;
-    val prep = the_default (K I) prep thy' o
+    val prep =
+      the_default (K I) prep thy' o
       Proof_Rewrite_Rules.elim_defs thy' false (map (Thm.transfer thy) defs) o
       Proofterm.expand_proof thy' expand_name;
-    val rrews = Net.merge (K false) (#net realizes_eqns, #net typeof_eqns);
+    val eqns = get_realizes_typeof_eqns thy;
 
     fun find_inst prop Ts ts vs =
       let
-        val rvs = relevant_vars rtypes prop;
+        val rvs = relevant_vars types prop;
         val vars = vars_of prop;
         val n = Int.min (length vars, length ts);
-
         fun add_args (Var ((a, i), _), t) (vs', tye) =
           if member (op =) rvs a then
-            let val T = etype_of thy' vs Ts t
+            let val T = etype_of ctxt' vs Ts t
             in if T = nullT then (vs', tye)
                else (a :: vs', (("'" ^ a, i), T) :: tye)
             end
           else (vs', tye)
-
       in fold_rev add_args (take n vars ~~ take n ts) ([], []) end;
 
     fun mk_shyps tye = maps (fn (ixn, _) =>
@@ -561,7 +565,7 @@ fun extract thm_vss thy =
 
     fun app_rlz_rews Ts vs t =
       strip_abs (length Ts)
-        (freeze_thaw (condrew thy' rrews (procs @ [typroc vs, rlz_proc]))
+        (freeze_thaw (condrew ctxt' eqns (procs @ [typeof_proc vs, rlz_proc]))
           (fold (Term.abs o pair "x") Ts t));
 
     fun realizes_null vs prop = app_rlz_rews [] vs
@@ -574,51 +578,48 @@ fun extract thm_vss thy =
             (dummyt :: hs) cs (case t of SOME (Abs (_, _, u)) => SOME u | _ => NONE)
             prf (Proofterm.incr_boundvars 1 0 prf') defs
           in (Abst (s, SOME T, corr_prf), defs') end
-
       | corr d vs ts Ts hs cs t (AbsP (s, SOME prop, prf)) (AbsP (_, _, prf')) defs =
           let
-            val T = etype_of thy' vs Ts prop;
-            val u = if T = nullT then
-                (case t of SOME u => SOME (incr_boundvars 1 u) | NONE => NONE)
+            val T = etype_of ctxt' vs Ts prop;
+            val u =
+              if T = nullT then (case t of SOME u => SOME (incr_boundvars 1 u) | NONE => NONE)
               else (case t of SOME (Abs (_, _, u)) => SOME u | _ => NONE);
             val (corr_prf, defs') =
               corr d vs [] (T :: Ts) (prop :: hs)
                 (prop :: cs) u (Proofterm.incr_boundvars 0 1 prf)
                 (Proofterm.incr_boundvars 0 1 prf') defs;
             val rlz = Const ("realizes", T --> propT --> propT)
-          in (
-            if T = nullT then AbsP ("R",
-              SOME (app_rlz_rews Ts vs (rlz $ nullt $ prop)),
+          in
+           (if T = nullT then
+              AbsP ("R", SOME (app_rlz_rews Ts vs (rlz $ nullt $ prop)),
                 Proofterm.subst_bounds [nullt] corr_prf)
-            else Abst (s, SOME T, AbsP ("R",
-              SOME (app_rlz_rews (T :: Ts) vs
+            else Abst (s, SOME T,
+              AbsP ("R", SOME (app_rlz_rews (T :: Ts) vs
                 (rlz $ Bound 0 $ incr_boundvars 1 prop)), corr_prf)), defs')
           end
-
       | corr d vs ts Ts hs cs t' (prf % SOME t) (prf' % _) defs =
           let
             val (Us, T) = strip_type (fastype_of1 (Ts, t));
             val (corr_prf, defs') = corr d vs (t :: ts) Ts hs cs
-              (if member (op =) rtypes (tname_of T) then t'
+              (if types_defined types (Term.get_type_name T) then t'
                else (case t' of SOME (u $ _) => SOME u | _ => NONE))
                prf prf' defs;
-            val u = if not (member (op =) rtypes (tname_of T)) then t else
+            val u = if not (types_defined types (Term.get_type_name T)) then t else
               let
-                val eT = etype_of thy' vs Ts t;
+                val eT = etype_of ctxt' vs Ts t;
                 val (r, Us') = if eT = nullT then (nullt, Us) else
                   (Bound (length Us), eT :: Us);
                 val u = list_comb (incr_boundvars (length Us') t,
                   map Bound (length Us - 1 downto 0));
-                val u' = (case AList.lookup (op =) types (tname_of T) of
+                val u' = (case AList.lookup (op =) types (Term.get_type_name T) of
                     SOME ((_, SOME f)) => f r eT u T
                   | _ => Const ("realizes", eT --> T --> T) $ r $ u)
               in app_rlz_rews Ts vs (fold_rev (Term.abs o pair "x") Us' u') end
           in (corr_prf % SOME u, defs') end
-
       | corr d vs ts Ts hs cs t (prf1 %% prf2) (prf1' %% prf2') defs =
           let
             val prop = Proofterm.prop_of' hs prf2';
-            val T = etype_of thy' vs Ts prop;
+            val T = etype_of ctxt' vs Ts prop;
             val (f, u, defs1) = if T = nullT then (t, NONE, defs) else
               (case t of
                  SOME (f $ u) => (SOME f, SOME u, defs)
@@ -633,7 +634,6 @@ fun extract thm_vss thy =
             if T = nullT then (corr_prf1 %% corr_prf2, defs2) else
               (corr_prf1 % u %% corr_prf2, defs2)
           end
-
       | corr d vs ts Ts hs cs _ (prf0 as PThm (thm_header as {types = SOME Ts', ...}, thm_body)) _ defs =
           let
             val {command_pos, theory_name, thm_name = (thm_name, thm_pos), prop, ...} = thm_header;
@@ -642,7 +642,7 @@ fun extract thm_vss thy =
             val shyps = mk_shyps tye;
             val sprfs = mk_sprfs cs tye;
             val tye' = (map fst (Term.add_tvars prop [] |> rev) ~~ Ts') @ tye;
-            val T = etype_of thy' vs' [] prop;
+            val T = etype_of ctxt' vs' [] prop;
             val defs' = if T = nullT then defs
               else snd (extr d vs ts Ts hs prf0 defs)
           in
@@ -683,60 +683,52 @@ fun extract thm_vss thy =
                 SOME (_, prf') => (Proofterm.proof_combP (prf_subst_TVars tye' prf', sprfs), defs')
               | NONE => error ("corr: no realizer for instance of theorem " ^
                   quote (print_thm_name thm_name) ^ ":\n" ^
-                    Syntax.string_of_term global_ctxt
+                    Syntax.string_of_term ctxt'
                       (Envir.beta_norm (Proofterm.prop_of (Proofterm.proof_combt (prf0, ts)))))))
           end
-
       | corr d vs ts Ts hs cs _ (prf0 as PAxm (s, prop, SOME Ts')) _ defs =
           let
             val (vs', tye) = find_inst prop Ts ts vs;
             val tye' = (map fst (Term.add_tvars prop [] |> rev) ~~ Ts') @ tye
           in
-            if etype_of thy' vs' [] prop = nullT andalso
+            if etype_of ctxt' vs' [] prop = nullT andalso
               realizes_null vs' prop aconv prop then (prf0, defs)
             else case find vs' (Thm_Name.Table.lookup_list realizers (s, 0)) of
               SOME (_, prf) => (Proofterm.proof_combP (prf_subst_TVars tye' prf, mk_sprfs cs tye),
                 defs)
             | NONE => error ("corr: no realizer for instance of axiom " ^
-                quote s ^ ":\n" ^ Syntax.string_of_term global_ctxt (Envir.beta_norm
+                quote s ^ ":\n" ^ Syntax.string_of_term ctxt' (Envir.beta_norm
                   (Proofterm.prop_of (Proofterm.proof_combt (prf0, ts)))))
           end
-
       | corr d vs ts Ts hs _ _ _ _ defs = error "corr: bad proof"
-
     and extr d vs ts Ts hs (PBound i) defs = (Bound i, defs)
-
       | extr d vs ts Ts hs (Abst (s, SOME T, prf)) defs =
           let val (t, defs') = extr d vs []
             (T :: Ts) (dummyt :: hs) (Proofterm.incr_boundvars 1 0 prf) defs
           in (Abs (s, T, t), defs') end
-
       | extr d vs ts Ts hs (AbsP (s, SOME t, prf)) defs =
           let
-            val T = etype_of thy' vs Ts t;
+            val T = etype_of ctxt' vs Ts t;
             val (t, defs') =
               extr d vs [] (T :: Ts) (t :: hs) (Proofterm.incr_boundvars 0 1 prf) defs
           in
             (if T = nullT then subst_bound (nullt, t) else Abs (s, T, t), defs')
           end
-
       | extr d vs ts Ts hs (prf % SOME t) defs =
           let val (u, defs') = extr d vs (t :: ts) Ts hs prf defs
-          in (if member (op =) rtypes (tname_of (body_type (fastype_of1 (Ts, t)))) then u
+          in (if types_defined types (Term.get_type_name (body_type (fastype_of1 (Ts, t)))) then u
             else u $ t, defs')
           end
-
       | extr d vs ts Ts hs (prf1 %% prf2) defs =
           let
             val (f, defs') = extr d vs [] Ts hs prf1 defs;
             val prop = Proofterm.prop_of' hs prf2;
-            val T = etype_of thy' vs Ts prop
+            val T = etype_of ctxt' vs Ts prop
           in
             if T = nullT then (f, defs') else
               let val (t, defs'') = extr d vs [] Ts hs prf2 defs'
               in (f $ t, defs'') end
           end
-
       | extr d vs ts Ts hs (prf0 as PThm (thm_header as {types = SOME Ts', ...}, thm_body)) defs =
           let
             val {command_pos, theory_name, thm_name = (thm_name, thm_pos), prop, ...} = thm_header;
@@ -759,8 +751,8 @@ fun extract thm_vss thy =
                       (rev shyps) (SOME t) prf' prf' defs';
 
                     val nt = Envir.beta_norm t;
-                    val args = filter_out (fn v => member (op =) rtypes
-                      (tname_of (body_type (fastype_of v)))) (vfs_of prop);
+                    val args = filter_out (fn v => types_defined types
+                      (Term.get_type_name (body_type (fastype_of v)))) (vfs_of prop);
                     val args' = filter (fn v => Logic.occs (v, nt)) args;
                     val t' = mkabs args' nt;
                     val T = fastype_of t';
@@ -803,10 +795,9 @@ fun extract thm_vss thy =
                 SOME (t, _) => (subst_TVars tye' t, defs)
               | NONE => error ("extr: no realizer for instance of theorem " ^
                   quote (print_thm_name thm_name) ^ ":\n" ^
-                    Syntax.string_of_term global_ctxt (Envir.beta_norm
+                    Syntax.string_of_term ctxt' (Envir.beta_norm
                     (Proofterm.prop_of (Proofterm.proof_combt (prf0, ts))))))
           end
-
       | extr d vs ts Ts hs (prf0 as PAxm (s, prop, SOME Ts')) defs =
           let
             val (vs', tye) = find_inst prop Ts ts vs;
@@ -815,10 +806,9 @@ fun extract thm_vss thy =
             case find vs' (Thm_Name.Table.lookup_list realizers (s, 0)) of
               SOME (t, _) => (subst_TVars tye' t, defs)
             | NONE => error ("extr: no realizer for instance of axiom " ^
-                quote s ^ ":\n" ^ Syntax.string_of_term global_ctxt (Envir.beta_norm
+                quote s ^ ":\n" ^ Syntax.string_of_term ctxt' (Envir.beta_norm
                   (Proofterm.prop_of (Proofterm.proof_combt (prf0, ts)))))
           end
-
       | extr d vs ts Ts hs _ defs = error "extr: bad proof";
 
     fun prep_thm vs raw_thm =
@@ -828,7 +818,7 @@ fun extract thm_vss thy =
         val prf = Thm.proof_of thm;
         val name = Thm.derivation_name thm;
         val _ = if Thm_Name.is_empty name then error "extraction: unnamed theorem" else ();
-        val _ = etype_of thy' vs [] prop <> nullT orelse error ("theorem " ^
+        val _ = etype_of ctxt' vs [] prop <> nullT orelse error ("theorem " ^
           quote (print_thm_name name) ^ " has no computational content")
       in Proofterm.reconstruct_proof thy' prop prf end;
 
@@ -875,7 +865,6 @@ fun extract thm_vss thy =
         |> add_corr (s, (vs, prf))
       else
         thy;
-
   in
     thy
     |> Sign.root_path
@@ -883,6 +872,6 @@ fun extract thm_vss thy =
     |> Sign.restore_naming thy
   end;
 
-val etype_of = etype_of o add_syntax;
+val etype_of = etype_of o add_syntax_context;
 
 end;

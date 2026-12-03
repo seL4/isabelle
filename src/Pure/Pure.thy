@@ -1496,18 +1496,18 @@ val _ =
   Outer_Syntax.command \<^command_keyword>\<open>realizers\<close>
     "specify realizers for primitive axioms / theorems, together with correctness proof"
     (Scan.repeat1 (Parse.name -- parse_vars --| Parse.$$$ ":" -- Parse.string -- Parse.string) >>
-     (fn xs => Toplevel.theory (fn thy => Extraction.add_realizers
+     (fn xs => Toplevel.theory (fn thy => Extraction.add_realizers_cmd
        (map (fn (((a, vs), s1), s2) => (Global_Theory.get_thm thy a, (vs, s1, s2))) xs) thy)));
 
 val _ =
   Outer_Syntax.command \<^command_keyword>\<open>realizability\<close>
     "add equations characterizing realizability"
-    (Scan.repeat1 Parse.string >> (Toplevel.theory o Extraction.add_realizes_eqns));
+    (Scan.repeat1 Parse.embedded_input >> (Toplevel.theory o Extraction.add_realizes_eqns_cmd));
 
 val _ =
   Outer_Syntax.command \<^command_keyword>\<open>extract_type\<close>
     "add equations characterizing type of extracted program"
-    (Scan.repeat1 Parse.string >> (Toplevel.theory o Extraction.add_typeof_eqns));
+    (Scan.repeat1 Parse.embedded_input >> (Toplevel.theory o Extraction.add_typeof_eqns_cmd));
 
 val _ =
   Outer_Syntax.command \<^command_keyword>\<open>extract\<close> "extract terms from proofs"

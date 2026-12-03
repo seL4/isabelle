@@ -284,11 +284,11 @@ fun match_rule ctxt env (Z3_Node {bounds = bs', concl = t', ...}) bs t =
 
 (* linearizing proofs and resolving types of bound variables *)
 
-fun has_step (tab, _) = Inttab.defined tab
+fun has_step (set, _) = Intset.member set
 
-fun add_step id rule bounds concl is_fix_step ids (tab, sts) =
+fun add_step id rule bounds concl is_fix_step ids (set, sts) =
   let val step = mk_step id rule ids concl bounds is_fix_step
-  in (id, (Inttab.update (id, ()) tab, step :: sts)) end
+  in (id, (Intset.insert id set, step :: sts)) end
 
 fun is_fix_rule rule prems =
   member (op =) [Quant_Intro, Nnf_Pos, Nnf_Neg] rule andalso length prems = 1
@@ -309,7 +309,7 @@ fun lin_proof ctxt env (Z3_Node {id, rule, prems, concl, bounds}) steps =
     end
 
 fun linearize ctxt node =
-  rev (snd (snd (lin_proof ctxt Symtab.empty node (Inttab.empty, []))))
+  rev (snd (snd (lin_proof ctxt Symtab.empty node (Intset.empty, []))))
 
 
 (* overall proof parser *)

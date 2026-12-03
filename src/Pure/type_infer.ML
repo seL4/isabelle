@@ -109,7 +109,7 @@ fun fixate ctxt pattern ts =
 
     fun subst_param (xi, S) (inst, used) =
       if is_param xi then
-        let val ([a], used') = Name.invent' Name.aT 1 used;
+        let val ([a], used') = Name.invent_declare Name.aT 1 used;
         in (TVars.add ((xi, S), TFree (a, improve_sort S)) inst, used') end
       else (inst, used);
     val params = TVars.build_list (fold TVars.add_tvars ts);

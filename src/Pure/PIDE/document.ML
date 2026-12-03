@@ -502,7 +502,7 @@ fun remove_versions version_ids state = state |> map_state (fn (versions, _, _, 
         Inttab.fold (fn (_, version) => nodes_of version |>
           String_Graph.fold (fn (_, (node, _)) => node |>
             iterate_entries (fn ((_, command_id), _) =>
-              SOME o Inttab.insert (K true) (command_id, the_command state command_id)))));
+              SOME o Inttab.default (command_id, the_command state command_id)))));
     val blobs' =
       Symtab.build (commands' |>
         Inttab.fold (fn (_, (_, _, blobs, _, _)) => blobs |>

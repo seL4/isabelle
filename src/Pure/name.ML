@@ -29,14 +29,13 @@ sig
   val declare_renamed: string * string -> context -> context
   val is_declared: context -> string -> bool
   val invent: context -> string -> int -> string list
-  val invent': string -> int -> context -> string list * context
+  val invent_declare: string -> int -> context -> string list * context
   val invent_global: string -> int -> string list
   val invent_global_types: int -> string list
   val invent_names: context -> string -> 'a list -> (string * 'a) list
   val invent_names_global: string -> 'a list -> (string * 'a) list
   val invent_types: context -> 'a list -> (string * 'a) list
   val invent_types_global: 'a list -> (string * 'a) list
-  val invent_list: string list -> string -> int -> string list
   val variant: string -> context -> string * context
   val variant_bound: string -> context -> string * context
   val variant_names: context -> (string * 'a) list -> (string * 'a) list
@@ -91,9 +90,7 @@ fun reject_skolem (x, ps) =
   if is_skolem x then error ("Bad name: " ^ quote x ^ Position.here_list ps) else ();
 
 fun clean_index (x, i) =
-  (case try dest_internal x of
-    NONE => (x, i)
-  | SOME x' => clean_index (x', i + 1));
+  if is_internal x then clean_index (dest_internal x, i + 1) else (x, i);
 
 fun clean x = #1 (clean_index (x, 0));
 
@@ -135,7 +132,7 @@ fun invent ctxt =
           in if is_declared ctxt x then invs x' n else x :: invs x' (n - 1) end;
   in invs o clean end;
 
-fun invent' x n ctxt =
+fun invent_declare x n ctxt =
   let val xs = invent ctxt x n
   in (xs, fold declare xs ctxt) end;
 
@@ -147,8 +144,6 @@ fun invent_names_global x xs = invent_names context x xs;
 
 fun invent_types ctxt xs = invent_names ctxt aT xs;
 fun invent_types_global xs = invent_types context xs;
-
-val invent_list = invent o make_context;
 
 
 (* variants *)

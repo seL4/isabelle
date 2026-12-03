@@ -232,6 +232,8 @@ fun term_cache f = Cache.create empty lookup update f;
 
 end;
 
+structure Syntax_Termtab = Table(type key = term val ord = Term_Ord.syntax_term_ord);
+
 structure Typset = Set(Typtab.Key);
 structure Termset = Set(Termtab.Key);
 

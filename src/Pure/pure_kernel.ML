@@ -242,10 +242,9 @@ fun add_type (name, arity) =
 
 fun make_type_scheme T =
   let
-    val tvars = Pure_TVars.build (Pure_TVars.add_tvarsT T);
     val unnamed_tvars =
-      Pure_TVars.build (tvars |> Pure_TVars.fold (fn (v, n) =>
-        Pure_TVars.add (v, TV (Pure_Term.unnamed_tvar (n - 1)))));
+      Pure_TVars.build (Pure_TVars.add_tvarsT T)
+      |> Pure_TVars.rebuild (fn (v, n) => (v, TV (Pure_Term.unnamed_tvar (n - 1))));
   in
    {typ = Pure_Logic.instantiate_type unnamed_tvars T,
     typargs = Pure_TVars.size unnamed_tvars}

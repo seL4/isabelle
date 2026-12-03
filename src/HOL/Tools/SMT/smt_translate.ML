@@ -330,7 +330,7 @@ local
   *)
 
   fun add t i = apfst (Termtab.map_default (t, i) (Integer.min i))
-  fun add_type T = apsnd (Typtab.update (T, ()))
+  fun add_type T = apsnd (Typset.insert T)
 
   fun min_arities t =
     (case Term.strip_comb t of
@@ -342,7 +342,7 @@ local
   fun take_vars_into_account types t i =
     let
       fun find_min j (T as Type (\<^type_name>\<open>fun\<close>, [_, T'])) =
-          if j = i orelse Typtab.defined types T then j else find_min (j + 1) T'
+          if j = i orelse Typset.member types T then j else find_min (j + 1) T'
         | find_min j _ = j
     in find_min 0 (Term.type_of t) end
 
@@ -366,7 +366,7 @@ fun intro_explicit_application ctxt funcs ts =
       | n => error ("Illegal value for " ^ quote (Config.name_of SMT_Config.explicit_application) ^
           ": " ^ string_of_int n))
 
-    val (arities, types) = fold (get_arities o snd) ts (Termtab.empty, Typtab.empty)
+    val (arities, types) = fold (get_arities o snd) ts (Termtab.empty, Typset.empty)
     val arities' = arities |> explicit_application = 1 ? Termtab.map (take_vars_into_account types)
 
     fun app_func t T ts =

@@ -299,7 +299,7 @@ fun add_ind_realizer rsets intrs induct raw_induct elims vs thy =
     val thy1' = thy1 |>
       Sign.add_types_global
         (map (fn s => (Binding.name (Long_Name.base_name s), ar, NoSyn)) tnames) |>
-      Extraction.add_typeof_eqns_i ty_eqs;
+      Extraction.add_typeof_eqns ty_eqs;
     val dts = map_filter (fn (s, rs) => if member (op =) rsets s then
       SOME (dt_of_intrs thy1' vs nparms rs) else NONE) rss;
 
@@ -309,8 +309,8 @@ fun add_ind_realizer rsets intrs induct raw_induct elims vs thy =
       thy1
       |> add_dummies (BNF_LFP_Compat.add_datatype [BNF_LFP_Compat.Kill_Type_Args])
         (map (pair false) dts) []
-      ||> Extraction.add_typeof_eqns_i ty_eqs
-      ||> Extraction.add_realizes_eqns_i rlz_eqs;
+      ||> Extraction.add_typeof_eqns ty_eqs
+      ||> Extraction.add_realizes_eqns rlz_eqs;
     val dt_names = these some_dt_names;
     val case_thms = map (#case_rewrites o BNF_LFP_Compat.the_info thy2 []) dt_names;
     val rec_thms =
@@ -410,7 +410,7 @@ fun add_ind_realizer rsets intrs induct raw_induct elims vs thy =
                ["correctness"])), thms), [])] thy';
         val realizers = inducts ~~ thms' ~~ rlzs ~~ rs;
       in
-        Extraction.add_realizers_i
+        Extraction.add_realizers
           (map (fn (((ind, corr), rlz), r) =>
               mk_realizer thy'' (vs' @ Ps) (Thm.derivation_name ind, ind, corr, rlz, r))
             realizers @ (case realizers of
@@ -467,14 +467,14 @@ fun add_ind_realizer rsets intrs induct raw_induct elims vs thy =
         val (thm', thy') = Global_Theory.store_thm (Binding.qualified_name (space_implode "_"
           (short_name_of elim :: vs @ Ps @ ["correctness"])), thm) thy
       in
-        Extraction.add_realizers_i
+        Extraction.add_realizers
           [mk_realizer thy' (vs @ Ps) (thm_name_of elim, elim, thm', rlz, r)] thy'
       end;
 
     (** add realizers to theory **)
 
     val thy4 = fold add_ind_realizer (subsets Ps) thy3;
-    val thy5 = Extraction.add_realizers_i
+    val thy5 = Extraction.add_realizers
       (map (mk_realizer thy4 vs) (map (fn (((rule, rrule), rlz), c) =>
          (thm_name_of rule, rule, rrule, rlz,
             list_comb (c, map Var (subtract (op =) params' (rev (Term.add_vars (Thm.prop_of rule) []))))))

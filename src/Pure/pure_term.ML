@@ -40,8 +40,8 @@ sig
   val unnamed_tvar: int -> TV
   val unnamed_tvar0: TV
   val make_type: string * T list -> T
-  val dest_type_name: T -> string
-  val dest_type_args: T -> T list
+  val get_type_name: T -> string
+  val get_type_args: T -> T list
   val make_const: string * T list -> t
   val dest_const_name: t -> string
   val dest_const_typargs: t -> T list
@@ -124,19 +124,19 @@ fun make_const (c, []) = CONST0 c
   | make_const (c, [T]) = CONST1 (c, T)
   | make_const const = CONSTN const;
 
-fun dest_type_name (TV _) = ""
-  | dest_type_name (FUN _) = "fun"
-  | dest_type_name PROP = "prop"
-  | dest_type_name (CON0 c) = c
-  | dest_type_name (CON1 (c, _)) = c
-  | dest_type_name (CONN (c, _)) = c;
+fun get_type_name (TV _) = ""
+  | get_type_name (FUN _) = "fun"
+  | get_type_name PROP = "prop"
+  | get_type_name (CON0 c) = c
+  | get_type_name (CON1 (c, _)) = c
+  | get_type_name (CONN (c, _)) = c;
 
-fun dest_type_args (TV _) = []
-  | dest_type_args (FUN (A, B)) = [A, B]
-  | dest_type_args PROP = []
-  | dest_type_args (CON0 _) = []
-  | dest_type_args (CON1 (_, T)) = [T]
-  | dest_type_args (CONN (_, Ts)) = Ts;
+fun get_type_args (TV _) = []
+  | get_type_args (FUN (A, B)) = [A, B]
+  | get_type_args PROP = []
+  | get_type_args (CON0 _) = []
+  | get_type_args (CON1 (_, T)) = [T]
+  | get_type_args (CONN (_, Ts)) = Ts;
 
 fun dest_const_name (CONST0 c) = c
   | dest_const_name (CONST1 (c, _)) = c

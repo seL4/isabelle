@@ -313,7 +313,7 @@ fun subst_nonlin_vars args =
       (fn v => AList.map_default (op =) (v, 0) (Integer.add 1)) args [];
     val names = Name.make_context (map fst vs);
     val (vs_renames, _) = fold_map (fn (v, k) => if k > 1
-      then Name.invent' v (k - 1) #>> (fn vs => (v, vs))
+      then Name.invent_declare v (k - 1) #>> (fn vs => (v, vs))
       else pair (v, [])) vs names;
     val samepairs = maps (fn (v, vs) => map (pair v) vs) vs_renames;
     fun subst_vars (t as IConst _) samepairs = (t, samepairs)

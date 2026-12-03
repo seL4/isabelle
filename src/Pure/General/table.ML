@@ -26,6 +26,7 @@ sig
   val map: (key -> 'a -> 'b) -> 'a table -> 'b table
   val fold: (key * 'b -> 'a -> 'a) -> 'b table -> 'a -> 'a
   val fold_rev: (key * 'b -> 'a -> 'a) -> 'b table -> 'a -> 'a
+  val rebuild: (key * 'a -> key * 'b) -> 'a table -> 'b table
   val dest: 'a table -> (key * 'a) list
   val keys: 'a table -> key list
   val min: 'a table -> (key * 'a) option
@@ -40,8 +41,8 @@ sig
   val update_new: key * 'a -> 'a table -> 'a table                     (*exception DUP*)
   val default: key * 'a -> 'a table -> 'a table
   val map_entry: key -> ('a -> 'a) (*exception SAME*) -> 'a table -> 'a table
-  val map_default: key * 'a -> ('a -> 'a) -> 'a table -> 'a table
   val make_distinct: (key * 'a) list -> 'a table
+  val map_default: key * 'a -> ('a -> 'a) -> 'a table -> 'a table
   val make: (key * 'a) list -> 'a table                                (*exception DUP*)
   val join: (key -> 'a * 'a -> 'a) (*exception SAME*) ->
     'a table * 'a table -> 'a table                                    (*exception DUP*)
@@ -625,6 +626,7 @@ val _ =
 val map = map_table;
 val fold = fold_table;
 val fold_rev = fold_rev_table;
+fun rebuild f = build o fold_rev (default o f);
 
 end;
 
