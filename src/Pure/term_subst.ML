@@ -29,6 +29,12 @@ sig
   val zero_var_indexes_inst: Name.context -> term list -> typ TVars.table * term Vars.table
   val zero_var_indexes: term -> term
   val zero_var_indexes_list: term list -> term list
+  val subst_indexnamesT_same: typ Indexnames.table -> typ Same.operation
+  val subst_indexnames_types_same: typ Indexnames.table -> term Same.operation
+  val subst_indexnames_same: term Indexnames.table -> term Same.operation
+  val subst_indexnamesT: typ Indexnames.table -> typ -> typ
+  val subst_indexnames_types: typ Indexnames.table -> term -> term
+  val subst_indexnames: term Indexnames.table -> term -> term
   val subst_atomicT_same: typ Types.table -> typ Same.operation
   val subst_atomic_types_same: typ Types.table -> term Same.operation
   val subst_atomic_same: term Terms.table -> term Same.operation
@@ -258,6 +264,58 @@ fun zero_var_indexes_inst used ts =
 
 fun zero_var_indexes_list ts = map (instantiate (zero_var_indexes_inst Name.context ts)) ts;
 val zero_var_indexes = singleton zero_var_indexes_list;
+
+
+(* substitute by indexnames --- NOT variables *)
+
+(*Notes:
+  - Within the logic, type variables consist of indexname * sort, and term
+    variables of indexname * typ: both components are relevant for
+    instantiation, abstraction etc.
+  - Within abstract syntax, type inference ensures that variables with the
+    same indexname are ultimately identified.
+  - Tools based on unification and matching often use the same approach.
+  - Subsequently, an indexname with index ~1 counts as "free" variable.
+*)
+
+fun subst_indexnamesT_same subsT ty =
+  if Indexnames.is_empty subsT then raise Same.SAME
+  else ty |> Term.map_atyps_same
+    (fn A =>
+      let
+        val indexname =
+          (case A of
+            TVar (ai, _) => ai
+          | TFree (a, _) => (a, ~1)
+          | _ => raise Same.SAME);
+      in
+        (case Indexnames.lookup subsT indexname of
+          SOME T => T
+        | NONE => raise Same.SAME)
+      end);
+
+fun subst_indexnames_types_same subsT tm =
+  if Indexnames.is_empty subsT then raise Same.SAME
+  else tm |> Term.map_types_same (subst_indexnamesT_same subsT);
+
+fun subst_indexnames_same subs tm =
+  if Indexnames.is_empty subs then raise Same.SAME
+  else tm |> Term.map_aterms_same (fn a =>
+    let
+      val indexname =
+        (case a of
+          Var (xi, _) => xi
+        | Free (x, _) => (x, ~1)
+        | _ => raise Same.SAME);
+    in
+      (case Indexnames.lookup subs indexname of
+        SOME t => t
+      | NONE => raise Same.SAME)
+    end);
+
+fun subst_indexnamesT subsT ty = Same.commit (subst_indexnamesT_same subsT) ty;
+fun subst_indexnames_types subsT tm = Same.commit (subst_indexnames_types_same subsT) tm;
+fun subst_indexnames subs tm = Same.commit (subst_indexnames_same subs) tm;
 
 
 (* substitute atomic types/terms *)
