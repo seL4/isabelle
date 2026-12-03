@@ -20,8 +20,6 @@ sig
   val typ_cache: theory -> Pure_Term.T -> typ
   val pure_term_cache: theory -> {pure_term: term -> Pure_Term.t, pure_type: typ -> Pure_Term.T}
   val pure_term_of: theory -> term -> Pure_Term.t
-  val pure_term_dummy_pattern: Pure_Term.T -> Pure_Term.t
-  val pure_term_type: Pure_Term.T -> Pure_Term.t
   val norm_type: theory -> Type.tyenv -> Pure_Term.T -> Pure_Term.T
   val norm_term: theory -> Envir.env -> Pure_Term.t -> Pure_Term.t
   val norm_proof: theory -> Envir.env -> term list -> Pure_Logic.proof -> Pure_Logic.proof
@@ -181,9 +179,6 @@ fun pure_term_cache thy =
   in {pure_type = pure_type, pure_term = pure_term} end;
 
 val pure_term_of = #pure_term o pure_term_cache;
-
-fun pure_term_dummy_pattern T = CONST1 ("Pure.dummy_pattern", T);
-fun pure_term_type T = CONST1 ("Pure.type", T);
 
 
 (* normalization wrt. environment and beta contraction *)
@@ -862,7 +857,7 @@ fun standard_hidden_terms prop proof =
       Pure_Logic.fold_proof {hyps = true} (K I)
         (Pure_Term.fold_aterms (add_unless visible)) proof [];
     fun var (v as (_, T)) =
-      if member (op =) hidden v then pure_term_dummy_pattern T else raise Same.SAME;
+      if member (op =) hidden v then Pure_Term.dummy_pattern T else raise Same.SAME;
     val term = Pure_Term.map_vars_same var;
   in proof |> not (null hidden) ? Pure_Logic.map_proof {hyps = true} Same.same term end;
 

@@ -39,6 +39,7 @@ sig
   val class_const: class -> string
   val dummy_pattern: T -> t
   val is_dummy_pattern: t -> bool
+  val mk_type: T -> t
   val unnamed_tvar: int -> TV
   val unnamed_tvar0: TV
   val make_type: string * T list -> T
@@ -118,6 +119,8 @@ fun dummy_pattern T = CONST1 ("Pure.dummy_pattern", T);
 
 fun is_dummy_pattern (CONST1 ("Pure.dummy_pattern", _)) = true
   | is_dummy_pattern _ = false;
+
+fun mk_type T = CONST1 ("Pure.type", T);
 
 
 (* quasi-abstract views *)
