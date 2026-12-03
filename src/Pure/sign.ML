@@ -58,6 +58,11 @@ sig
   val intern_const: theory -> xstring -> string
   val type_alias: binding -> string -> theory -> theory
   val const_alias: binding -> string -> theory -> theory
+  val pure_type_of: typ -> Pure_Term.T
+  val pure_term_of: theory -> term -> Pure_Term.t
+  val typ_of_tvar: Pure_Term.TV -> typ
+  val typ_of: Pure_Term.T -> typ
+  val term_of: theory -> Pure_Term.t -> term
   val arity_number: theory -> string -> int
   val arity_sorts: theory -> string -> sort -> sort list
   val certify_class: theory -> class -> class
@@ -257,6 +262,62 @@ fun const_alias b c thy = map_consts (Consts.alias (naming_of thy) b c) thy;
 
 
 
+(** pure logic behind Isabelle/Pure **)
+
+local open Basic_Pure_Term in
+
+fun pure_type_of (TFree (a, S)) = Pure_Term.TV ((a, ~1), S)
+  | pure_type_of (TVar v) = Pure_Term.TV v
+  | pure_type_of (Type (c, ts)) = Pure_Term.make_type (c, map pure_type_of ts);
+
+fun pure_term_of thy =
+  let
+    val typargs = Consts.typargs (consts_of thy);
+
+    val typ = pure_type_of;
+
+    fun term (Free (x, T)) = FV ((x, ~1), typ T)
+      | term (Var (xi, T)) = FV (xi, typ T)
+      | term (Bound i) = BV i
+      | term (Const (c, T)) = Pure_Term.make_const (c, map typ (typargs (c, T)))
+      | term (Abs (a, T, b)) = ABS ((a, 0), typ T, term b)
+      | term (tm as t $ u) =
+          (case try (Logic.match_of_class thy) tm of
+            SOME (T, c) => OFCLASS (typ T, c)
+          | NONE => APP (term t, term u));
+  in term end;
+
+fun typ_of_tvar ((a, ~1), S) = TFree (a, S)
+  | typ_of_tvar v = TVar v;
+
+fun typ_of (TV v) = typ_of_tvar v
+  | typ_of (FUN (T, U)) = typ_of T --> typ_of U
+  | typ_of PROP = propT
+  | typ_of (CON0 c) = Type (c, [])
+  | typ_of (CON1 (c, T)) = Type (c, [typ_of T])
+  | typ_of (CONN (c, Ts)) = Type (c, map typ_of Ts);
+
+fun term_of thy =
+  let
+    val instance = Consts.instance (consts_of thy);
+
+    fun const (c, Ts) = Const (c, instance (c, Ts));
+
+    fun term (FV ((x, ~1), T)) = Free (x, typ_of T)
+      | term (FV (xi, T)) = Var (xi, typ_of T)
+      | term (BV i) = Bound i
+      | term (CONST0 c) = const (c, [])
+      | term (CONST1 (c, T)) = const (c, [typ_of T])
+      | term (CONSTN (c, Ts)) = const (c, map typ_of Ts)
+      | term (ABS ((a, _), T, b)) = Abs (a, typ_of T, term b)
+      | term (APP (t, u)) = term t $ term u
+      | term (OFCLASS (T, c)) = Logic.mk_of_class (typ_of T, c);
+  in term end;
+
+end;
+
+
+
 (** certify entities **)    (*exception TYPE*)
 
 (* certify wrt. type signature *)
@@ -449,7 +510,7 @@ fun gen_add_consts prep_typ ctxt raw_args thy =
     thy
     |> map_consts (fold (Consts.declare (inherit_naming thy ctxt) o #1) args)
     |> syntax ctxt true Syntax.mode_default (map #2 args)
-    |> fold (fn (_, _, (c, T)) => Pure_Kernel.add_const_certify (c, Term.pure_type_of T)) args
+    |> fold (fn (_, _, (c, T)) => Pure_Kernel.add_const_certify (c, pure_type_of T)) args
     |> pair (map (Const o #3) args)
   end;
 

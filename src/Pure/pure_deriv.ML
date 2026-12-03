@@ -12,8 +12,6 @@ sig
   val maxidx_type: Pure_Term.T -> int -> int
   val maxidx_term: Pure_Term.t -> int -> int
   val maxidx_proof: Pure_Logic.proof -> int -> int
-  val typ_of_tvar: Var_Name.T * sort -> typ
-  val typ_of: Pure_Term.T -> typ
   val init_cache: theory -> theory option
   val exit_cache: theory -> theory option
   val reset_cache: theory -> theory
@@ -24,7 +22,6 @@ sig
   val pure_term_of: theory -> term -> Pure_Term.t
   val pure_term_dummy_pattern: Pure_Term.T -> Pure_Term.t
   val pure_term_type: Pure_Term.T -> Pure_Term.t
-  val term_of: theory -> Pure_Term.t -> term
   val norm_type: theory -> Type.tyenv -> Pure_Term.T -> Pure_Term.T
   val norm_term: theory -> Envir.env -> Pure_Term.t -> Pure_Term.t
   val norm_proof: theory -> Envir.env -> term list -> Pure_Logic.proof -> Pure_Logic.proof
@@ -115,19 +112,6 @@ fun maxidx_term t =
 val maxidx_proof = Pure_Logic.fold_proof {hyps = false} maxidx_type maxidx_term;
 
 
-(* convert pure type vs. regular typ *)
-
-fun typ_of_tvar ((a, ~1), S) = TFree (a, S)
-  | typ_of_tvar v = TVar v;
-
-fun typ_of (TV v) = typ_of_tvar v
-  | typ_of (FUN (T, U)) = typ_of T --> typ_of U
-  | typ_of PROP = propT
-  | typ_of (CON0 c) = Type (c, [])
-  | typ_of (CON1 (c, T)) = Type (c, [typ_of T])
-  | typ_of (CONN (c, Ts)) = Type (c, map typ_of Ts);
-
-
 (* cache within theory context *)
 
 local
@@ -139,8 +123,8 @@ structure Data = Theory_Data
   val merge = K NONE;
 );
 
-fun make_pure_type_cache () = Typtab.unsynchronized_cache Term.pure_type_of;
-fun make_typ_cache () = Pure_Types.unsynchronized_cache typ_of;
+fun make_pure_type_cache () = Typtab.unsynchronized_cache Sign.pure_type_of;
+fun make_typ_cache () = Pure_Types.unsynchronized_cache Sign.typ_of;
 
 in
 
@@ -201,23 +185,6 @@ val pure_term_of = #pure_term o pure_term_cache;
 fun pure_term_dummy_pattern T = CONST1 ("Pure.dummy_pattern", T);
 fun pure_term_type T = CONST1 ("Pure.type", T);
 
-fun term_of thy =
-  let
-    val instance = Consts.instance (Sign.consts_of thy);
-
-    fun const (c, Ts) = Const (c, instance (c, Ts));
-
-    fun term (FV ((x, ~1), T)) = Free (x, typ_of T)
-      | term (FV (xi, T)) = Var (xi, typ_of T)
-      | term (BV i) = Bound i
-      | term (CONST0 c) = const (c, [])
-      | term (CONST1 (c, T)) = const (c, [typ_of T])
-      | term (CONSTN (c, Ts)) = const (c, map typ_of Ts)
-      | term (ABS ((a, _), T, b)) = Abs (a, typ_of T, term b)
-      | term (APP (t, u)) = term t $ term u
-      | term (OFCLASS (T, c)) = Logic.mk_of_class (typ_of T, c);
-  in term end;
-
 
 (* normalization wrt. environment and beta contraction *)
 
@@ -244,7 +211,7 @@ fun norm_term_same {pure_type, pure_term} (envir as Envir.Envir {tyenv, tenv, ..
       if Vartab.is_empty tenv then K NONE
       else
         Pure_Vars.apply_unsynchronized_cache
-          (apsnd typ_of #> Envir.lookup envir #> Option.map pure_term);
+          (apsnd Sign.typ_of #> Envir.lookup envir #> Option.map pure_term);
 
     val normT = norm_type_same pure_type tyenv;
 
@@ -356,7 +323,7 @@ fun box_proof {unconstrain} thy thm_name hyps concl prf =
         ((Pure_Logic.fold_proof_types {hyps = true} o Pure_Term.fold_tvars) Pure_TVars.add_set prf);
     val present_set =
       Types.build (Types.add_atyps concl #> fold Types.add_atyps hyps #>
-        Pure_TVars.fold (Types.add_set o typ_of_tvar o #1) present_set_prf);
+        Pure_TVars.fold (Types.add_set o Sign.typ_of_tvar o #1) present_set_prf);
     val ucontext as {constraints, outer_constraints, ...} =
       Logic.unconstrain_context [] present_set;
 
@@ -364,7 +331,7 @@ fun box_proof {unconstrain} thy thm_name hyps concl prf =
     val unconstrain_typ = Same.commit typ_operation;
     val unconstrain_pure_type =
       Pure_Types.apply_unsynchronized_cache
-        (Same.function_eq (op =) (typ_of #> unconstrain_typ #> Term.pure_type_of));
+        (Same.function_eq (op =) (Sign.typ_of #> unconstrain_typ #> Sign.pure_type_of));
     val unconstrain_pure_term = pure_term o Term.map_types typ_operation;
     val unconstrain_proof =
       Same.commit (Pure_Logic.map_proof_types {hyps = true} unconstrain_pure_type);
@@ -374,7 +341,7 @@ fun box_proof {unconstrain} thy thm_name hyps concl prf =
       else
         Pure_TVars.build (present_set |> Types.fold (fn (T, _) =>
           let
-            val TV v = Term.pure_type_of (unconstrain_typ T) and U = Term.pure_type_of T;
+            val TV v = Sign.pure_type_of (unconstrain_typ T) and U = Sign.pure_type_of T;
             val equal = (case U of TV u => u = v | _ => false);
           in not equal ? Pure_TVars.add (v, U) end));
     val constrain_proof =
@@ -397,7 +364,7 @@ fun box_proof {unconstrain} thy thm_name hyps concl prf =
     val const = constrain_proof (Constp (Pure_Logic.proof_const (proof_name, prop')));
     val args1 =
       outer_constraints |> map (fn (T, c) =>
-        OFCLASSp (Term.pure_type_of (if unconstrain then unconstrain_typ T else T), c));
+        OFCLASSp (Sign.pure_type_of (if unconstrain then unconstrain_typ T else T), c));
     val args2 = if unconstrain then map Hypp hyps' else map (Hypp o pure_term) hyps;
   in (box, Appps (Appps (const, args1), args2)) end;
 
@@ -474,7 +441,7 @@ fun forall_intr_proof thy T (a, x) prf =
 
 fun forall_elim_proof thy t p = Appt (p, pure_term_of thy t);
 
-fun of_class_proof (T, c) = OFCLASSp (Term.pure_type_of T, c);
+fun of_class_proof (T, c) = OFCLASSp (Sign.pure_type_of T, c);
 
 
 (* equality *)
@@ -622,7 +589,7 @@ fun legacy_freezeT_proof t prf =
     NONE => prf
   | SOME f =>
       let
-        val tvar = Term.pure_type_of o Same.function f;
+        val tvar = Sign.pure_type_of o Same.function f;
         val typ = Pure_Types.apply_unsynchronized_cache (Pure_Logic.subst_type_same tvar);
       in Pure_Logic.map_proof_types {hyps = false} typ prf end);
 
@@ -802,7 +769,7 @@ fun unconstrainT_proof thy sorts_proof (ucontext: Logic.unconstrain_context) =
 
     val typ =
       Pure_Types.apply_unsynchronized_cache
-        (typ_of #> #typ_operation ucontext {strip_sorts = true} #> Term.pure_type_of);
+        (Sign.typ_of #> #typ_operation ucontext {strip_sorts = true} #> Sign.pure_type_of);
 
     val typ_sort = #typ_operation ucontext {strip_sorts = false};
 
@@ -935,7 +902,7 @@ val add_standard_vars_term = Pure_Term.fold_aterms
             if T = T' then env
             else
               raise TYPE ("standard_vars_env: type conflict for variable " ^ quote x,
-                [typ_of T, typ_of T'], [])))
+                [Sign.typ_of T, Sign.typ_of T'], [])))
     | _ => I);
 
 val add_standard_vars = Pure_Logic.fold_proof {hyps = true} (K I) add_standard_vars_term;

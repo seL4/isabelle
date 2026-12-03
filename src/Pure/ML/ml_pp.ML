@@ -47,7 +47,7 @@ fun pp_context ctxt =
 fun pp_typ ctxt T = Pretty.quote (Syntax.pretty_typ ctxt T);
 fun pp_term ctxt t = Pretty.quote (Syntax.pretty_term ctxt t);
 fun pp_thm ctxt th = Thm.pretty_thm_raw ctxt {quote = true, show_hyps = false} th;
-fun pp_pure_type ctxt T = pp_typ ctxt (Pure_Deriv.typ_of T);
+fun pp_pure_type ctxt T = pp_typ ctxt (Sign.typ_of T);
 
 val _ =
   ML_system_pp (fn _ => fn _ => Pretty.to_ML o pp_context);

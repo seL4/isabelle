@@ -192,7 +192,6 @@ sig
   val show_dummy_patterns: term -> term
   val string_of_vname: indexname -> string
   val string_of_vname': indexname -> string
-  val pure_type_of: typ -> Pure_Term.T
 end;
 
 structure Term: TERM =
@@ -1079,13 +1078,6 @@ fun string_of_vname (x, i) =
 
 fun string_of_vname' (x, ~1) = x
   | string_of_vname' xi = string_of_vname xi;
-
-
-(* pure logic behind Isabelle/Pure *)
-
-fun pure_type_of (TFree (a, S)) = Pure_Term.TV ((a, ~1), S)
-  | pure_type_of (TVar v) = Pure_Term.TV v
-  | pure_type_of (Type (c, ts)) = Pure_Term.make_type (c, map pure_type_of ts);
 
 end;
 
