@@ -160,18 +160,14 @@ fun strip_abs 0 t = t
   | strip_abs n (Abs (_, _, t)) = strip_abs (n-1) t
   | strip_abs _ _ = error "strip_abs: not an abstraction";
 
-fun typ_subst_TVars [] ty = ty
-  | typ_subst_TVars inst ty =
-      let
-        fun subst (Type (a, Ts)) = Type (a, map subst Ts)
-          | subst (T as TVar (xi, _)) = the_default T (AList.lookup (op =) inst xi)
-          | subst T = T;
-      in subst ty end;
+val subst_TVars = Term_Subst.subst_indexnames_types o Indexnames.make;
 
-fun subst_TVars [] tm = tm
-  | subst_TVars inst tm = map_types (typ_subst_TVars inst) tm;
-
-val prf_subst_TVars = Proofterm.map_proof_types o typ_subst_TVars;
+fun prf_subst_TVars tye =
+  if null tye then I
+  else
+    Same.commit
+      (Proofterm.map_proof_types_same
+        (Term_Subst.subst_indexnamesT_same (Indexnames.make tye)));
 
 
 type types =
