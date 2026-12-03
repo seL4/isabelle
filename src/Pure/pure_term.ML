@@ -201,7 +201,7 @@ fun fold_vars f = fold_aterms (fn FV v => f v | _ => I);
 
 fun fold_types f (FV (_, T)) acc = acc |> f T
   | fold_types f (CONST1 (_, T)) acc = acc |> f T
-  | fold_types f (CONSTN (_, As)) acc = acc |> fold f As
+  | fold_types f (CONSTN (_, Ts)) acc = acc |> fold f Ts
   | fold_types f (ABS (_, T, t)) acc = acc |> f T |> fold_types f t
   | fold_types f (APP (t, u)) acc = acc |> fold_types f t |> fold_types f u
   | fold_types f (OFCLASS (T, _)) acc = acc |> f T
