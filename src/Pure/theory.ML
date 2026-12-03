@@ -19,8 +19,8 @@ sig
   val check_theory: {get: string -> theory, all: unit -> string list} ->
     Proof.context -> string * Position.T -> theory
   val check: {long: bool} -> Proof.context -> string * Position.T -> theory
-  val axiom_table: theory -> term Name_Space.table
   val axiom_space: theory -> Name_Space.T
+  val get_axiom: theory -> string -> term option
   val all_axioms_of: theory -> (string * term) list
   val defs_of: theory -> Defs.T
   val at_begin: (theory -> theory option) -> theory -> theory
@@ -167,6 +167,7 @@ fun check long ctxt arg =
 val axiom_table = #axioms o rep_theory;
 val axiom_space = Name_Space.space_of_table o axiom_table;
 
+val get_axiom = Name_Space.lookup o axiom_table;
 val all_axioms_of = Name_Space.dest_table o axiom_table;
 
 val defs_of = #defs o rep_theory;

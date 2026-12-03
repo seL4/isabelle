@@ -894,7 +894,7 @@ fun future future_thm ct =
 (** Axioms **)
 
 fun axiom thy name =
-  (case Name_Space.lookup (Theory.axiom_table thy) name of
+  (case Theory.get_axiom thy name of
     SOME prop =>
       let
         fun pure_proof () = Pure_Deriv.axiom_proof thy name prop;

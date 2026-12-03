@@ -611,8 +611,11 @@ fun unfold_defs thy t =
 
 local
 
-fun get_axiom thy xname =
-  Name_Space.check (Context.Theory thy) (Theory.axiom_table thy) (xname, Position.none);
+fun get_axiom thy bname =
+  let val name = Long_Name.qualify (Context.theory_name {long = false} thy) bname in
+    (name, the (Theory.get_axiom thy name))
+      handle Option.Option => raise Fail ("Failed to get axiom " ^ quote name)
+  end;
 
 val the_eq_trivial = get_axiom \<^theory>\<open>HOL\<close> "the_eq_trivial";
 val someI = get_axiom \<^theory>\<open>Hilbert_Choice\<close> "someI";
