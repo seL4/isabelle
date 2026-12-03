@@ -47,6 +47,10 @@ sig
   val make_const: string * T list -> t
   val dest_const_name: t -> string
   val dest_const_typargs: t -> T list
+  val check_tvars: (TV -> unit) -> T -> unit
+  val check_aterms: (t -> unit) -> t -> unit
+  val check_vars: (FV -> unit) -> t -> unit
+  val check_types: (T -> unit) -> t -> unit
   val fold_tvars: (TV -> 'a -> 'a) -> T -> 'a -> 'a
   val fold_aterms: (t -> 'a -> 'a) -> t -> 'a -> 'a
   val fold_vars: (FV -> 'a -> 'a) -> t -> 'a -> 'a
@@ -153,6 +157,29 @@ fun dest_const_name (CONST0 c) = c
 fun dest_const_typargs (CONST1 (_, T)) = [T]
   | dest_const_typargs (CONSTN (_, Ts)) = Ts
   | dest_const_typargs _ = [];
+
+
+(* check *)
+
+fun check_tvars f (TV v) = f v
+  | check_tvars f (FUN (T, U)) = (check_tvars f T; check_tvars f U)
+  | check_tvars f (CON1 (_, T)) = check_tvars f T
+  | check_tvars f (CONN (_, Ts)) = List.app (check_tvars f) Ts
+  | check_tvars _ _ = ();
+
+fun check_aterms f (ABS (_, _, t)) = check_aterms f t
+  | check_aterms f (APP (t, u)) = (check_aterms f t; check_aterms f u)
+  | check_aterms f a : unit = f a;
+
+fun check_vars f = check_aterms (fn FV v => f v | _ => ());
+
+fun check_types f (FV (_, T)) = f T
+  | check_types f (CONST1 (_, T)) = f T
+  | check_types f (CONSTN (_, Ts)) = List.app f Ts
+  | check_types f (ABS (_, T, t)) = (f T; check_types f t)
+  | check_types f (APP (t, u)) = (check_types f t; check_types f u)
+  | check_types f (OFCLASS (T, _)) = f T
+  | check_types _ _ = ();
 
 
 (* fold *)
