@@ -148,6 +148,8 @@ fun corr_name thm_name vs =
 
 fun msg d s = writeln (Symbol.spaces d ^ s);
 
+fun tvars_names_of t = Indexnames.build_list (Indexnames.add_tvar_names t);
+fun tvars_of t = map TVar (TVars.build_list (TVars.add_tvars t));
 fun vars_of t = map Var (Vars.build_list (Vars.add_vars t));
 fun frees_of t = map Free (Frees.build_list (Frees.add_frees t));
 fun vfs_of t = vars_of t @ frees_of t;
@@ -637,7 +639,7 @@ fun extract thm_vss thy =
             val (vs', tye) = find_inst prop Ts ts vs;
             val shyps = mk_shyps tye;
             val sprfs = mk_sprfs cs tye;
-            val tye' = (map fst (Term.add_tvars prop [] |> rev) ~~ Ts') @ tye;
+            val tye' = (tvars_names_of prop ~~ Ts') @ tye;
             val T = etype_of ctxt' vs' [] prop;
             val defs' = if T = nullT then defs
               else snd (extr d vs ts Ts hs prf0 defs)
@@ -660,7 +662,7 @@ fun extract thm_vss thy =
                     val corr_header =
                       Proofterm.thm_header (serial ()) command_pos theory_name
                         ((corr_name thm_name vs', 0), thm_pos) corr_prop
-                        (SOME (map TVar (Term.add_tvars corr_prop [] |> rev)));
+                        (SOME (tvars_of corr_prop));
                     val corr_prf' =
                       Proofterm.proof_combP
                         (Proofterm.proof_combt
@@ -685,7 +687,7 @@ fun extract thm_vss thy =
       | corr d vs ts Ts hs cs _ (prf0 as PAxm (s, prop, SOME Ts')) _ defs =
           let
             val (vs', tye) = find_inst prop Ts ts vs;
-            val tye' = (map fst (Term.add_tvars prop [] |> rev) ~~ Ts') @ tye
+            val tye' = (tvars_names_of prop ~~ Ts') @ tye
           in
             if etype_of ctxt' vs' [] prop = nullT andalso
               realizes_null vs' prop aconv prop then (prf0, defs)
@@ -731,7 +733,7 @@ fun extract thm_vss thy =
             val prf = Proofterm.thm_body_proof_open thm_body;
             val (vs', tye) = find_inst prop Ts ts vs;
             val shyps = mk_shyps tye;
-            val tye' = (map fst (Term.add_tvars prop [] |> rev) ~~ Ts') @ tye
+            val tye' = (tvars_names_of prop ~~ Ts') @ tye
           in
             case Thm_Name.Table.lookup realizers thm_name of
               NONE => (case find vs' (filter_thm_name thm_name defs) of
@@ -768,13 +770,12 @@ fun extract thm_vss thy =
                        (change_types [propT] Proofterm.symmetric_axm %> rhs %> lhs %%
                          (change_types [T, propT] Proofterm.combination_axm %> f %> f %> c %> t' %%
                            (change_types [T --> propT] Proofterm.reflexive_axm %> f) %%
-                           PAxm (Thm.def_name cname, eqn,
-                             SOME (map TVar (Term.add_tvars eqn [] |> rev))))) %% corr_prf);
+                           PAxm (Thm.def_name cname, eqn, SOME (tvars_of eqn)))) %% corr_prf);
                     val corr_prop = Proofterm.prop_of corr_prf';
                     val corr_header =
                       Proofterm.thm_header (serial ()) command_pos theory_name
                         ((corr_name thm_name vs', 0), thm_pos) corr_prop
-                        (SOME (map TVar (Term.add_tvars corr_prop [] |> rev)));
+                        (SOME (tvars_of corr_prop));
                     val corr_prf'' =
                       Proofterm.proof_combP (Proofterm.proof_combt
                         (PThm (corr_header, make_proof_body corr_prf), vfs_of corr_prop),
@@ -797,7 +798,7 @@ fun extract thm_vss thy =
       | extr d vs ts Ts hs (prf0 as PAxm (s, prop, SOME Ts')) defs =
           let
             val (vs', tye) = find_inst prop Ts ts vs;
-            val tye' = (map fst (Term.add_tvars prop [] |> rev) ~~ Ts') @ tye
+            val tye' = (tvars_names_of prop ~~ Ts') @ tye
           in
             case find vs' (Thm_Name.Table.lookup_list realizers (s, 0)) of
               SOME (t, _) => (subst_TVars tye' t, defs)
