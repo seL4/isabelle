@@ -111,8 +111,11 @@ val is_funtype = fn (Type ("fun", [_, _])) => true | _ => false;
 fun mk_identity T = Abs (Name.uu, T, Bound 0);
 val is_identity = fn (Abs (_, _, Bound 0)) => true | _ => false;
 
-fun instantiate t Ts = Misc_Legacy.subst_TVars
-  ((Term.add_tvar_namesT (fastype_of t) []) ~~ rev Ts) t;
+fun instantiate t Ts =
+  let
+    val vs = Indexnames.build_list (fastype_of t |> Indexnames.add_tvar_namesT);
+    val inst = Indexnames.build (fold2 (curry Indexnames.add) vs Ts);
+  in Term_Subst.subst_indexnames_types inst t end;
 
 exception COERCION_GEN_ERROR of unit -> string * Buffer.T;
 
@@ -128,12 +131,12 @@ fun eval_error err = error (eval_err err);
 
 fun inst_collect tye err T U =
   (case (T, Type_Infer.deref tye U) of
-    (TVar (xi, _), U) => [(xi, U)]
+    (TVar (xi, _), U) => Indexnames.update (xi, U)
   | (Type (a, Ts), Type (b, Us)) =>
       if a <> b then eval_error err else inst_collects tye err Ts Us
-  | (_, U') => if T <> U' then eval_error err else [])
+  | (_, U') => if T <> U' then eval_error err else I)
 and inst_collects tye err Ts Us =
-  fold2 (fn T => fn U => fn is => inst_collect tye err T U @ is) Ts Us [];
+  fold2 (fn T => fn U => inst_collect tye err T U) Ts Us;
 
 
 (* unification *)
@@ -696,9 +699,10 @@ fun gen_coercion ctxt err tye TU =
                     val coT = range_type (fastype_of co_before);
                     val insts =
                       inst_collect tye (err ++> "Could not insert complex coercion")
-                        (domain_type (fastype_of co)) coT;
-                    val co' = Misc_Legacy.subst_TVars insts co;
-                    val co_after = gen (Type (b, (map (Misc_Legacy.typ_subst_TVars insts) Us')), T2);
+                        (domain_type (fastype_of co)) coT Indexnames.empty;
+                    val co' = Term_Subst.subst_indexnames_types insts co;
+                    val co_after =
+                      gen (Type (b, (map (Term_Subst.subst_indexnamesT insts) Us')), T2);
                   in
                     Abs (Name.uu, T1, Library.foldr (op $)
                       (filter (not o is_identity) [co_after, co', co_before], Bound 0))
@@ -761,8 +765,8 @@ fun function_of ctxt err tye T =
           val coT = range_type (fastype_of co_before);
           val insts =
             inst_collect tye (err ++> "Could not insert complex coercion")
-              (domain_type (fastype_of co)) coT;
-          val co' = Misc_Legacy.subst_TVars insts co;
+              (domain_type (fastype_of co)) coT Indexnames.empty;
+          val co' = Term_Subst.subst_indexnames_types insts co;
         in
           Abs (Name.uu, Type (C, Ts), Library.foldr (op $)
             (filter (not o is_identity) [co', co_before], Bound 0))
