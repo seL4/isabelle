@@ -226,14 +226,17 @@ fun cert_axm ctxt (b, raw_tm) =
   in (b, Sign.no_vars ctxt t) end
   handle ERROR msg => cat_error msg ("The error(s) above occurred in axiom " ^ Binding.print b);
 
-fun add_axiom ctxt raw_axm thy = thy |> map_axioms (fn axioms =>
+fun add_axiom ctxt raw_axm thy =
   let
-    val axm = apsnd Logic.varify_global (cert_axm ctxt raw_axm);
+    val (b, prop) = apsnd Logic.varify_global (cert_axm ctxt raw_axm);
     val context = ctxt
       |> Sign.inherit_naming thy
       |> Context_Position.set_visible_generic false;
-    val (_, axioms') = Name_Space.define context true axm axioms;
-  in axioms' end);
+  in
+    thy
+    |> map_axioms (snd o Name_Space.define context true (b, prop))
+    |> Pure_Kernel.add_axiom_certify (Sign.full_name thy b, Sign.pure_term_of thy prop)
+  end;
 
 
 (* dependencies *)

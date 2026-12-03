@@ -29,6 +29,10 @@ sig
   val add_const_certify: string * Pure_Term.T -> theory -> theory
     (*exception Pure_Logic.FAILURE | FAILURE*)
   val add_class: string -> theory -> theory  (*exception Pure_Logic.FAILURE*)
+  val get_axiom: theory -> string -> ct option
+  val add_axiom: string * ct -> theory -> theory  (*exception Pure_Logic.FAILURE | FAILURE*)
+  val add_axiom_certify: string * Basic_Pure_Term.t -> theory -> theory
+    (*exception Pure_Logic.FAILURE | FAILURE*)
 end;
 
 structure Pure_Kernel: PURE_KERNEL =
@@ -42,16 +46,18 @@ open Basic_Pure_Term Basic_Pure_Logic;
 type type_decl = {arity: int, serial: serial};
 type class_decl = {const: string, serial: serial};
 type const_decl = {typ: T, typargs: int, class: string option, serial: serial};
+type axiom_decl = {prop: t, serial: serial};
 
 local
 
 datatype thy = Thy of
  {types: type_decl Symtab.table,
   classes: class_decl Symtab.table,
-  consts: const_decl Symtab.table};
+  consts: const_decl Symtab.table,
+  axioms: axiom_decl Symtab.table};
 
-fun make_thy (types, classes, consts) =
-  Thy {types = types, classes = classes, consts = consts};
+fun make_thy (types, classes, consts, axioms) =
+  Thy {types = types, classes = classes, consts = consts, axioms = axioms};
 
 fun merge_data which eq_by data =
   Symtab.build (data |> fold (fn (_, Thy args) => fn tab =>
@@ -60,20 +66,21 @@ fun merge_data which eq_by data =
 structure Data = Theory_Data'
 (
   type T = thy;
-  val empty = make_thy (Symtab.empty, Symtab.empty, Symtab.empty);
+  val empty = make_thy (Symtab.empty, Symtab.empty, Symtab.empty, Symtab.empty);
   fun merge data =
     let
       val types' = merge_data #types #serial data;
       val classes' = merge_data #classes #serial data;
       val consts' = merge_data #consts #serial data;
-    in make_thy (types', classes', consts') end;
+      val axioms' = merge_data #axioms #serial data;
+    in make_thy (types', classes', consts', axioms') end;
 );
 
 in
 
 fun map_thy f =
-  Data.map (fn Thy {types, classes, consts} =>
-    make_thy (f (types, classes, consts)));
+  Data.map (fn Thy {types, classes, consts, axioms} =>
+    make_thy (f (types, classes, consts, axioms)));
 
 val get_thy = Data.get #> (fn Thy args => args);
 
@@ -224,18 +231,19 @@ fun add_decl kind (name, decl) tab =
 val typeK = "type";
 val classK = "class";
 val constK = "const";
+val axiomK = "axiom";
 
 
 (* types *)
 
 fun add_type (name, arity) =
-  map_thy (fn (types, classes, consts) =>
+  map_thy (fn (types, classes, consts, axioms) =>
     let
       val _ = arity >= 0 orelse
         Pure_Logic.failure ("Bad arity " ^ signed_string_of_int arity ^ " for type " ^ quote name);
       val type_decl = {arity = arity, serial = serial ()};
       val types' = types |> add_decl typeK (name, type_decl);
-    in (types', classes, consts) end);
+    in (types', classes, consts, axioms) end);
 
 
 (* consts *)
@@ -250,13 +258,13 @@ fun make_type_scheme T =
     typargs = Pure_TVars.size unnamed_tvars}
   end;
 
-fun add_const (name, cT) thy = thy |> map_thy (fn (types, classes, consts) =>
+fun add_const (name, cT) thy = thy |> map_thy (fn (types, classes, consts, axioms) =>
   let
     val _ = check_type_context thy cT;
     val {typ, typargs} = make_type_scheme (type_of cT);
     val const_decl = {typ = typ, typargs = typargs, class = NONE, serial = serial ()};
     val consts' = consts |> add_decl constK (name, const_decl);
-  in (types, classes, consts') end);
+  in (types, classes, consts', axioms) end);
 
 fun add_const_certify (name, T) thy = thy |> add_const (name, certify_type thy T);
 
@@ -265,7 +273,7 @@ fun add_const_certify (name, T) thy = thy |> add_const (name, certify_type thy T
 
 val classT = make_type_scheme (FUN (Pure_Term.itselfT Pure_Term.aT, PROP));
 
-fun add_class name = map_thy (fn (types, classes, consts) =>
+fun add_class name = map_thy (fn (types, classes, consts, axioms) =>
   let
     val const = Pure_Term.class_const name;
     val i = serial ();
@@ -274,6 +282,48 @@ fun add_class name = map_thy (fn (types, classes, consts) =>
     val const_decl = {typ = typ, typargs = typargs, class = SOME name, serial = i};
     val classes' = classes |> add_decl classK (name, class_decl);
     val consts' = consts |> add_decl constK (const, const_decl);
-  in (types, classes', consts') end);
+  in (types, classes', consts', axioms) end);
+
+
+(* axioms *)
+
+fun get_axiom thy name =
+  lookup_thy' #prop #axioms thy name
+  |> Option.map (fn t => Cterm {cert = Context.theory_id thy, bounds = [], t = t, T = PROP});
+
+fun check_axiom thy (name, cprop) =
+  let
+    val _ = check_term_context thy cprop;
+    val Cterm {bounds, t = prop, T = propT, ...} = cprop;
+
+    fun err_args msg Ts ts =
+      raise Pure_Logic.FAILURE ("Bad axiom " ^ quote name ^ ": " ^ msg, [], Ts, prop :: ts, []);
+    fun err msg = err_args msg [] [];
+    fun err_type msg T = err_args msg [T] [];
+    fun err_term msg t = err_args msg [] [t];
+
+    val _ = null bounds orelse err "pending bounds for term";
+    val _ = propT = PROP orelse err "term not of type prop";
+    val () =
+      prop |> (Pure_Term.check_types o Pure_Term.check_tvars) (fn v as ((_, i), S) =>
+        if i <> 0 then err_type "illegal index in type variable" (TV v)
+        else if not (null S) then err_type "illegal sort constraint in type variable" (TV v)
+        else ());
+    val () =
+      prop |> Pure_Term.check_aterms (fn a =>
+        if Pure_Term.is_dummy_pattern a then err_term "illegal occurrence of dummy pattern" a
+        else
+          (case a of
+            FV ((_, i), _) => if i <> 0 then err_term "illegal index in variable" a else ()
+          | _ => ()));
+  in prop end;
+
+fun add_axiom (name, cprop) thy = thy |> map_thy (fn (types, classes, consts, axioms) =>
+  let
+    val axiom_decl = {prop = check_axiom thy (name, cprop), serial = serial ()};
+    val axioms' = axioms |> add_decl axiomK (name, axiom_decl);
+  in (types, classes, consts, axioms') end);
+
+fun add_axiom_certify (name, prop) thy = thy |> add_axiom (name, certify_term thy prop);
 
 end;
