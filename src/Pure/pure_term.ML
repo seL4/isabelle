@@ -37,6 +37,8 @@ sig
   val itselfT: T -> T
   val dummyT: T
   val class_const: class -> string
+  val dummy_pattern: T -> t
+  val is_dummy_pattern: t -> bool
   val unnamed_tvar: int -> TV
   val unnamed_tvar0: TV
   val make_type: string * T list -> T
@@ -107,6 +109,11 @@ fun itselfT T = CON1 ("itself", T);
 val dummyT = CON0 "dummy";
 
 val class_const = suffix "_class";
+
+fun dummy_pattern T = CONST1 ("Pure.dummy_pattern", T);
+
+fun is_dummy_pattern (CONST1 ("Pure.dummy_pattern", _)) = true
+  | is_dummy_pattern _ = false;
 
 
 (* quasi-abstract views *)
