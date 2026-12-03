@@ -262,26 +262,26 @@ val zero_var_indexes = singleton zero_var_indexes_list;
 
 (* substitute atomic types/terms *)
 
-fun subst_atomicT_same instT ty =
-  if Types.is_empty instT then raise Same.SAME
+fun subst_atomicT_same subsT ty =
+  if Types.is_empty subsT then raise Same.SAME
   else ty |> Term.map_atyps_same (fn a =>
-    (case Types.lookup instT a of
+    (case Types.lookup subsT a of
       SOME T => T
     | NONE => raise Same.SAME));
 
-fun subst_atomic_types_same instT tm =
-  if Types.is_empty instT then raise Same.SAME
-  else tm |> Term.map_types_same (subst_atomicT_same instT);
+fun subst_atomic_types_same subsT tm =
+  if Types.is_empty subsT then raise Same.SAME
+  else tm |> Term.map_types_same (subst_atomicT_same subsT);
 
-fun subst_atomic_same inst tm =
-  if Terms.is_empty inst then raise Same.SAME
+fun subst_atomic_same subs tm =
+  if Terms.is_empty subs then raise Same.SAME
   else tm |> Term.map_aterms_same (fn a =>
-    (case Terms.lookup inst a of
+    (case Terms.lookup subs a of
       SOME t => t
     | NONE => raise Same.SAME));
 
-fun subst_atomicT instT ty = Same.commit (subst_atomicT_same instT) ty;
-fun subst_atomic_types instT tm = Same.commit (subst_atomic_types_same instT) tm;
-fun subst_atomic inst tm = Same.commit (subst_atomic_same inst) tm;
+fun subst_atomicT subsT ty = Same.commit (subst_atomicT_same subsT) ty;
+fun subst_atomic_types subsT tm = Same.commit (subst_atomic_types_same subsT) tm;
+fun subst_atomic subs tm = Same.commit (subst_atomic_same subs) tm;
 
 end;
