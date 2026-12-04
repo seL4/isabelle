@@ -262,6 +262,14 @@ fun add_const (name, cT) thy = thy |> map_thy (fn (types, classes, consts, axiom
   let
     val _ = check_type_context thy cT;
     val {typ, typargs} = make_type_scheme (type_of cT);
+
+    fun check_typ T =
+      if Pure_Term.is_dummyT T then
+        Pure_Logic.failure_type
+          ("Bad const " ^ quote name ^ ": illegal occurrence of dummy type") typ
+      else List.app check_typ (Pure_Term.get_type_args T);
+    val _ = check_typ typ;
+
     val const_decl = {typ = typ, typargs = typargs, class = NONE, serial = serial ()};
     val consts' = consts |> add_decl constK (name, const_decl);
   in (types, classes, consts', axioms) end);
