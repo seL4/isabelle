@@ -36,6 +36,7 @@ sig
   val aT: T
   val itselfT: T -> T
   val dummyT: T
+  val is_dummyT: T -> bool
   val class_const: class -> string
   val dummy_pattern: T -> t
   val is_dummy_pattern: t -> bool
@@ -112,6 +113,9 @@ val aT = TV (("'a", ~1), []);
 fun itselfT T = CON1 ("itself", T);
 
 val dummyT = CON0 "dummy";
+
+fun is_dummyT (CON0 "dummy") = true
+  | is_dummyT _ = false;
 
 val class_const = suffix "_class";
 
