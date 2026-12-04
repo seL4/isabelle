@@ -45,7 +45,7 @@ open Basic_Pure_Term Basic_Pure_Logic;
 
 type type_decl = {arity: int, serial: serial};
 type class_decl = {const: string, serial: serial};
-type const_decl = {typ: T, typargs: int, class: string option, serial: serial};
+type const_decl = {arity: int, typ: T, class: string option, serial: serial};
 type axiom_decl = {prop: t, serial: serial};
 
 local
@@ -112,10 +112,10 @@ fun check_sort thy = List.app (check_class thy);
 fun check_type thy =
   let
     val check_sort = check_sort thy;
-    val get_arity = get_type_arity thy;
+    val get_type_arity = get_type_arity thy;
 
     fun check_tycon ty c m =
-      (case get_arity c of
+      (case get_type_arity c of
         NONE => Pure_Logic.failure_type "Bad type constructor" ty
       | SOME n =>
           if m <> n then Pure_Logic.failure_type "Bad type arity" ty
@@ -156,8 +156,8 @@ fun check_term thy =
     fun check_const t c m =
       (case get_const c of
         NONE => Pure_Logic.failure_term "Bad constant" t
-      | SOME ({typ, typargs, ...}) =>
-          if typargs <> m then Pure_Logic.failure_term "Bad type arguments for constant" t
+      | SOME ({arity, typ, ...}) =>
+          if arity <> m then Pure_Logic.failure_term "Bad type arity for constant" t
           else typ);
 
     fun type_check _ (FV (_, T)) = (check_type T; T)
@@ -254,14 +254,14 @@ fun make_type_scheme T =
       Pure_TVars.build (Pure_TVars.add_tvarsT T)
       |> Pure_TVars.rebuild (fn (v, n) => (v, TV (Pure_Term.unnamed_tvar (n - 1))));
   in
-   {typ = Pure_Logic.instantiate_type unnamed_tvars T,
-    typargs = Pure_TVars.size unnamed_tvars}
+   {arity = Pure_TVars.size unnamed_tvars,
+    typ = Pure_Logic.instantiate_type unnamed_tvars T}
   end;
 
 fun add_const (name, cT) thy = thy |> map_thy (fn (types, classes, consts, axioms) =>
   let
     val _ = check_type_context thy cT;
-    val {typ, typargs} = make_type_scheme (type_of cT);
+    val {arity, typ} = make_type_scheme (type_of cT);
 
     fun check_typ T =
       if Pure_Term.is_dummyT T then
@@ -270,7 +270,7 @@ fun add_const (name, cT) thy = thy |> map_thy (fn (types, classes, consts, axiom
       else List.app check_typ (Pure_Term.get_type_args T);
     val _ = check_typ typ;
 
-    val const_decl = {typ = typ, typargs = typargs, class = NONE, serial = serial ()};
+    val const_decl = {arity = arity, typ = typ, class = NONE, serial = serial ()};
     val consts' = consts |> add_decl constK (name, const_decl);
   in (types, classes, consts', axioms) end);
 
@@ -286,8 +286,8 @@ fun add_class name = map_thy (fn (types, classes, consts, axioms) =>
     val const = Pure_Term.class_const name;
     val i = serial ();
     val class_decl = {const = const, serial = i};
-    val {typ, typargs} = classT;
-    val const_decl = {typ = typ, typargs = typargs, class = SOME name, serial = i};
+    val {arity, typ} = classT;
+    val const_decl = {arity = arity, typ = typ, class = SOME name, serial = i};
     val classes' = classes |> add_decl classK (name, class_decl);
     val consts' = consts |> add_decl constK (const, const_decl);
   in (types, classes', consts', axioms) end);
