@@ -1337,11 +1337,8 @@ fun all_defs_of thy subst =
           |> maps snd |> map_filter #def
           |> Ord_List.make fast_string_ord
   in
-    Thm.all_axioms_of thy
-    |> map (apsnd (Term_Subst.subst_atomic (Terms.make subst) o Thm.prop_of))
-    |> sort (fast_string_ord o apply2 fst)
-    |> Ord_List.inter (fast_string_ord o apsnd fst) def_names
-    |> map snd
+    def_names |> map_filter
+      (try (Thm.axiom thy) #> Option.map (Term_Subst.subst_atomic (Terms.make subst) o Thm.prop_of))
   end
 
 (* Ideally we would check against "Complex_Main", not "Hilbert_Choice", but any
