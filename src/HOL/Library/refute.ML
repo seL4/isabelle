@@ -494,12 +494,8 @@ fun get_typedef thy T =
 (* ------------------------------------------------------------------------- *)
 
 fun get_classdef thy class =
-  let
-    val axname = class ^ "_class_def"
-  in
-    Option.map (pair axname)
-      (AList.lookup (op =) (Theory.all_axioms_of thy) axname)
-  end;
+  let val axname = class ^ "_class_def"
+  in Theory.get_axiom thy axname |> Option.map (pair axname) end
 
 (* ------------------------------------------------------------------------- *)
 (* unfold_defs: unfolds all defined constants in a term 't', beta-eta        *)

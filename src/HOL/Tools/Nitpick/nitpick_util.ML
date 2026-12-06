@@ -260,10 +260,8 @@ fun varify_and_instantiate_type_global thy T1 T1' T2 =
   instantiate_type thy (Logic.varifyT_global T1) T1' (Logic.varifyT_global T2)
 
 fun get_class_def thy class =
-  let val axname = class ^ "_class_def" in
-    Option.map (pair axname)
-      (AList.lookup (op =) (Theory.all_axioms_of thy) axname)
-  end;
+  let val axname = class ^ "_class_def"
+  in Theory.get_axiom thy axname |> Option.map (pair axname) end
 
 val specialize_type = ATP_Util.specialize_type
 val eta_expand = ATP_Util.eta_expand
