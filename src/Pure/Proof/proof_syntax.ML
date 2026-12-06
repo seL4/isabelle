@@ -144,7 +144,6 @@ end;
 fun proof_of_term thy ty =
   let
     val thms = Global_Theory.all_thms_of thy true |> map (apfst Thm_Name.short);
-    val axms = Theory.all_axioms_of thy;
 
     fun mk_term t = (if ty then I else map_types (K dummyT))
       (Term.no_dummy_patterns t);
@@ -156,7 +155,8 @@ fun proof_of_term thy ty =
                "axm" :: xs =>
                  let
                    val name = Long_Name.implode xs;
-                   val prop = (case AList.lookup (op =) axms name of
+                   val prop =
+                     (case Theory.get_axiom thy name of
                        SOME prop => prop
                      | NONE => error ("Unknown axiom " ^ quote name))
                  in PAxm (name, prop, NONE) end
