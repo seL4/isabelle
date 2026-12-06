@@ -80,7 +80,7 @@ fun apply_wrappers (wrappers: wrapper list) =
 datatype thy = Thy of
  {pos: Position.T,
   id: serial,
-  axioms: term Name_Space.table,
+  axioms: Name_Space.T,
   defs: Defs.T,
   wrappers: wrapper list * wrapper list};
 
@@ -92,7 +92,7 @@ fun make_thy (pos, id, axioms, defs, wrappers) =
 structure Thy = Theory_Data'
 (
   type T = thy;
-  val empty = make_thy (Position.none, 0, Name_Space.empty_table Markup.axiomN, Defs.empty, ([], []));
+  val empty = make_thy (Position.none, 0, Name_Space.empty Markup.axiomN, Defs.empty, ([], []));
   fun merge args =
     let
       val thy0 = #1 (hd args);
@@ -101,7 +101,7 @@ structure Thy = Theory_Data'
       val merge_defs = Defs.merge (Defs.global_context thy0);
       val merge_wrappers = Library.merge (eq_snd op =);
 
-      val axioms' = Library.foldl1 Name_Space.merge_tables (map (#axioms o rep_thy o #2) args);
+      val axioms' = Library.foldl1 Name_Space.merge (map (#axioms o rep_thy o #2) args);
       val defs' = Library.foldl1 merge_defs (map (#defs o rep_thy o #2) args);
       val bgs' = Library.foldl1 merge_wrappers (map (#1 o #wrappers o rep_thy o #2) args);
       val ens' = Library.foldl1 merge_wrappers (map (#2 o #wrappers o rep_thy o #2) args);
@@ -164,11 +164,16 @@ fun check long ctxt arg =
 
 (* basic operations *)
 
-val axiom_table = #axioms o rep_theory;
-val axiom_space = Name_Space.space_of_table o axiom_table;
+val axiom_space = #axioms o rep_theory;
 
-val get_axiom = Name_Space.lookup o axiom_table;
-val all_axioms_of = Name_Space.dest_table o axiom_table;
+fun get_axiom thy name =
+  Pure_Kernel.get_axiom thy name |> Option.map (fn ct =>
+    (Name_Space.the_entry (axiom_space thy) name;
+      Sign.term_of thy (Pure_Kernel.term_of ct)));
+
+fun all_axioms_of thy =
+  Name_Space.get_names (axiom_space thy)
+  |> map_filter (fn name => get_axiom thy name |> Option.map (pair name));
 
 val defs_of = #defs o rep_theory;
 
@@ -235,7 +240,7 @@ fun add_axiom ctxt raw_axm thy =
       |> Context_Position.set_visible_generic false;
   in
     thy
-    |> map_axioms (snd o Name_Space.define context true (b, prop))
+    |> map_axioms (snd o Name_Space.declare context true b)
     |> Pure_Kernel.add_axiom_certify (Sign.full_name thy b, Sign.pure_term_of thy prop)
   end;
 
