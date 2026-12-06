@@ -131,7 +131,7 @@ fun define binding att comment =
 
 (* check *)
 
-fun check_name_generic context = #1 o Name_Space.check context (Attributes.get context);
+fun check_name_generic context = Name_Space.check_entry context (attribute_space context);
 val check_name = check_name_generic o Context.Proof;
 
 fun check_src ctxt src =

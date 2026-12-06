@@ -1286,7 +1286,7 @@ fun extern_oracles verbose ctxt =
   map #1 (Name_Space.markups_table verbose ctxt (get_oracles (Proof_Context.theory_of ctxt)));
 
 fun check_oracle ctxt =
-  Name_Space.check (Context.Proof ctxt) (get_oracles (Proof_Context.theory_of ctxt)) #> #1;
+  Name_Space.check_entry (Context.Proof ctxt) (oracle_space (Proof_Context.theory_of ctxt));
 
 
 

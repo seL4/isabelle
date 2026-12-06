@@ -413,7 +413,7 @@ fun define binding meth comment =
 
 fun check_name ctxt =
   let val context = Context.Proof ctxt
-  in #1 o Name_Space.check context (get_methods context) end;
+  in Name_Space.check_entry context (method_space context) end;
 
 fun check_src ctxt =
   #1 o Token.check_src ctxt (get_methods o Context.Proof);

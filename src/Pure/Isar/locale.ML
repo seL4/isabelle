@@ -195,10 +195,10 @@ val locale_space = Name_Space.space_of_table o Locales.get;
 val intern = Name_Space.intern o locale_space;
 
 fun check_global thy =
-  #1 o Name_Space.check (Context.Theory thy) (Locales.get thy);
+  Name_Space.check_entry (Context.Theory thy) (locale_space thy);
 
 fun check ctxt =
-  #1 o Name_Space.check (Context.Proof ctxt) (Locales.get (Proof_Context.theory_of ctxt));
+  Name_Space.check_entry (Context.Proof ctxt) (locale_space (Proof_Context.theory_of ctxt));
 
 val _ = Theory.setup
  (ML_Antiquotation.inline_embedded \<^binding>\<open>locale\<close>

@@ -53,7 +53,9 @@ val get_all = get_all_generic o Context.Proof;
 
 val bundle_space = Name_Space.space_of_table o #1 o Data.get;
 
-fun check ctxt = #1 o Name_Space.check (Context.Proof ctxt) (get_all ctxt);
+fun check ctxt =
+  let val context = Context.Proof ctxt
+  in Name_Space.check_entry context (bundle_space context) end;
 
 val _ = Theory.setup
   (ML_Antiquotation.inline_embedded \<^binding>\<open>bundle\<close>

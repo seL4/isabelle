@@ -153,8 +153,7 @@ fun intern_syntax consts s =
 
 fun check_const context consts (xname, ps) =
   let
-    val Consts {decls, ...} = consts;
-    val ((c, reports), _) = Name_Space.check_reports context decls (xname, ps);
+    val (c, reports) = Name_Space.check_entry_reports context (space_of consts) (xname, ps);
     val T = type_scheme consts c handle TYPE (msg, _, _) => error (msg ^ Position.here_list ps);
   in (Const (c, T), reports) end;
 

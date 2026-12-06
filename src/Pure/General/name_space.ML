@@ -38,6 +38,9 @@ sig
   val markups_extern: Proof.context -> T -> string -> Markup.T list * xstring
   val pretty: Proof.context -> T -> string -> Pretty.T
   val completion: Context.generic -> T -> (string -> bool) -> xstring * Position.T -> Completion.T
+  val check_entry_reports: Context.generic -> T ->
+    xstring * Position.T list -> string * Position.report list
+  val check_entry: Context.generic -> T -> xstring * Position.T -> string
   val merge: T * T -> T
   type naming
   val get_scopes: naming -> Binding.scope list
@@ -228,6 +231,7 @@ fun lookup_internals (Name_Space {internals, ...}) =
 fun lookup_internals_hidden (Name_Space {internals_hidden, ...}) =
   Long_Name.Chunks.lookup_list internals_hidden;
 fun lookup_entries (Name_Space {entries, ...}) = Change_Table.lookup entries;
+fun defined_entries (Name_Space {entries, ...}) = Change_Table.defined entries;
 fun lookup_aliases (Name_Space {aliases, ...}) = Symtab.lookup_list aliases;
 
 
@@ -387,6 +391,30 @@ fun completion context space pred (xname, pos) =
       |> sort_distinct result_ord
       |> map #2
     end);
+
+
+(* check *)
+
+fun check_entry_reports context space (xname, ps) =
+  let val name = intern space xname in
+    if defined_entries space name then
+      let
+        val reports = ps |> maps (fn pos =>
+          if Context_Position.is_reported_generic context pos
+          then map (pair pos) (markups space name)
+          else []);
+      in (name, reports) end
+    else
+      error (undefined_entry space name ^ Position.here_list ps ^
+        Completion.markup_report
+          (map (fn pos => completion context space (K true) (xname, pos)) ps))
+  end;
+
+fun check_entry context space (xname, pos) =
+  let
+    val (name, reports) = check_entry_reports context space (xname, [pos]);
+    val _ = Context_Position.reports_generic context reports;
+  in name end;
 
 
 (* merge *)
@@ -625,20 +653,13 @@ fun change_ignore (Table (space, tab)) =
 fun space_of_table (Table (space, _)) = space;
 
 fun check_reports context (Table (space, tab)) (xname, ps) =
-  let val name = intern space xname in
-    (case Change_Table.lookup tab name of
-      SOME x =>
-        let
-          val reports = ps |> maps (fn pos =>
-            if Context_Position.is_reported_generic context pos
-            then map (pair pos) (markups space name)
-            else []);
-        in ((name, reports), x) end
-    | NONE =>
-        error (undefined_entry space name ^ Position.here_list ps ^
-          Completion.markup_report
-            (map (fn pos => completion context space (K true) (xname, pos)) ps)))
-  end;
+  let
+    val (name, reports) = check_entry_reports context space (xname, ps);
+    val x =
+      (case Change_Table.lookup tab name of
+        SOME x => x
+      | NONE => raise Fail ("Uncoherent name space table for " ^ quote name ^ Position.here_list ps));
+  in ((name, reports), x) end;
 
 fun check context table (xname, pos) =
   let
