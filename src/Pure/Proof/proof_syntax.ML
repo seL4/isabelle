@@ -202,7 +202,7 @@ fun read_term thy topsort =
   let
     val thm_names =
       filter_out (fn s => s = "") (map (Thm_Name.short o fst) (Global_Theory.all_thms_of thy true));
-    val axm_names = map fst (Theory.all_axioms_of thy);
+    val axm_names = Name_Space.get_names (Theory.axiom_space thy);
     val ctxt = thy
       |> add_proof_syntax
       |> add_proof_atom_consts
