@@ -272,8 +272,7 @@ fun the_entry space name =
 
 val the_entry_pos = entry_pos oo the_entry;
 
-fun get_names (Name_Space {entries, ...}) =
-  Change_Table.fold (cons o #1) entries [];
+fun get_names (Name_Space {entries, ...}) = Change_Table.keys entries;
 
 fun theory_name {long} space name =
   #theory_long_name (the_entry space name)

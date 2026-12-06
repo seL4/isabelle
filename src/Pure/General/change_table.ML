@@ -22,6 +22,7 @@ sig
   val merge: ('a * 'a -> bool) -> 'a T * 'a T -> 'a T  (*exception DUP*)
   val fold: (key * 'b -> 'a -> 'a) -> 'b T -> 'a -> 'a
   val dest: 'a T -> (key * 'a) list
+  val keys: 'a T -> key list
   val lookup_key: 'a T -> key -> (key * 'a) option
   val lookup: 'a T -> key -> 'a option
   val defined: 'a T -> key -> bool
@@ -148,6 +149,7 @@ fun merge_list eq =
 
 fun fold f arg = Table.fold f (table_of arg);
 fun dest arg = Table.dest (table_of arg);
+fun keys arg = Table.keys (table_of arg);
 fun lookup_key arg = Table.lookup_key (table_of arg);
 fun lookup arg = Table.lookup (table_of arg);
 fun defined arg = Table.defined (table_of arg);
