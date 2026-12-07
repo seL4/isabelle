@@ -90,9 +90,9 @@ fun insert eq e (Table tab) = Table (Table.insert eq e tab);
 
 fun add entry (Table tab) = Table (Table.default entry tab);
 fun make es = build (fold add es);
-fun make1 e = build (add e);
-fun make2 e1 e2 = build (add e1 #> add e2);
-fun make3 e1 e2 e3 = build (add e1 #> add e2 #> add e3);
+fun make1 e = Table (Table.single e);
+fun make2 e1 e2 = Table (Table.double_distinct e1 e2);
+fun make3 e1 e2 e3 = make2 e1 e2 |> add e3;
 
 type 'a cache_ops = 'a Table.cache_ops;
 val unsynchronized_cache = Table.unsynchronized_cache;
