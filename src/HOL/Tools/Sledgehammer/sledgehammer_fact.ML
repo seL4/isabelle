@@ -541,26 +541,33 @@ fun all_facts ctxt generous keywords add_ths chained css =
 
 end
 
-fun nearly_all_facts ctxt inst_inducts {add, del, only} keywords css chained hyp_ts concl_t =
+fun nearly_all_facts ctxt inst_inducts ({add, del, only} : fact_override) keywords css chained
+  hyp_ts concl_t : lazy_fact list =
   if only andalso null add then
     []
   else
     let
       val chained = chained |> maps (fn th => insert Thm.eq_thm_prop (zero_var_indexes th) [th])
+      val lazy_facts_of_ref : Facts.ref * Token.src list -> lazy_fact list =
+        map (fn ((name, stature), th) => ((K name, stature), th))
+        o fact_of_ref ctxt keywords chained css
     in
       (if only then
-         maps (map (fn ((name, stature), th) => ((K name, stature), th))
-           o fact_of_ref ctxt keywords chained css) add
+         maps lazy_facts_of_ref add
        else
          let
-           val (add, del) = apply2 (Attrib.eval_thms ctxt) (add, del)
+           (* Facts with attributes are derived, not facts of the context, so "all_facts" does not
+              return them: add them explicitly. *)
+           val (derived_add, stored_add) = List.partition (not o null o snd) add
+           val stored_add_ths = Attrib.eval_thms ctxt stored_add
+           and del_ths = Attrib.eval_thms ctxt del
            val facts =
-             all_facts ctxt false keywords add chained css
-             |> filter_out ((member Thm.eq_thm_prop del orf
+             all_facts ctxt false keywords stored_add_ths chained css
+             |> filter_out ((member Thm.eq_thm_prop del_ths orf
                (Named_Theorems.member ctxt \<^named_theorems>\<open>no_atp\<close> andf
-                 not o member Thm.eq_thm_prop add)) o snd)
+                 not o member Thm.eq_thm_prop stored_add_ths)) o snd)
          in
-           facts
+           maps lazy_facts_of_ref derived_add @ facts
          end)
       |> inst_inducts ? instantiate_inducts ctxt hyp_ts concl_t
     end
