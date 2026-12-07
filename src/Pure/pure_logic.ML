@@ -32,6 +32,9 @@ end;
 signature PURE_LOGIC =
 sig
   include BASIC_PURE_LOGIC
+  val make_imp: Pure_Term.t -> Pure_Term.t -> Pure_Term.t
+  val make_imps: Pure_Term.t list -> Pure_Term.t -> Pure_Term.t
+  val make_all: Var_Name.T * Pure_Term.T -> Pure_Term.t -> Pure_Term.t
   exception FAILURE of
     string * Pure_Term.sort list * Pure_Term.T list * Pure_Term.t list * proof list
   val failure: string -> 'a
@@ -112,11 +115,19 @@ datatype proof =
   | Hypp of Pure_Term.t
   | OFCLASSp of Pure_Term.T * class;      (*OFCLASS proof from sorts algebra*)
 
+
+(* derived operations *)
+
 val Absts = fold_rev (fn (x, T) => fn prf => Abst (x, T, prf));
 val Absps = fold_rev (fn t => fn prf => Absp (Var_Name.H, t, prf));
 
 val Appts = Library.foldl Appt;
 val Appps = Library.foldl Appp;
+
+fun make_imp A B = APP (APP (CONST0 "Pure.imp", A), B);
+val make_imps = fold_rev make_imp;
+
+fun make_all (x, A) B = APP (CONST1 ("Pure.all", A), ABS (x, A, B));
 
 
 (* failure *)

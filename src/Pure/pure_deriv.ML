@@ -283,8 +283,7 @@ val add_boxes = Ord_List.insert box_ord;
 
 local
 
-fun close_prop prems prop =
-  fold_rev (fn A => fn B => APP (APP (CONST0 "Pure.imp", A), B)) prems prop;
+val close_prop = Pure_Logic.make_imps;
 
 fun close_proof prems prf =
   let
