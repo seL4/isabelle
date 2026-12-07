@@ -28,8 +28,9 @@ fun string_of_xref ((xref, args) : Try0.xref) =
   (case xref of
     Facts.Fact literal => literal |> Symbol_Pos.explode0 |> Symbol_Pos.implode |> cartouche
   | _ =>
-      Facts.string_of_ref xref) ^ implode
-        (map (enclose "[" "]" o Pretty.unformatted_string_of o Token.pretty_src \<^context>) args)
+      Facts.string_of_ref xref) ^
+  (if null args then ""
+   else enclose "[" "]" (commas (map (Pretty.pure_string_of o Token.pretty_src \<^context>) args)))
 
 datatype facts_config =
   No_Args
