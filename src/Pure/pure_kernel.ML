@@ -13,6 +13,9 @@ sig
   type cT
   type ct
   exception FAILURE of string * theory list * cT list * ct list
+  val failure: string -> 'a
+  val failure_type: string -> cT -> 'a
+  val failure_term: string -> ct -> 'a
   val type_of: cT -> Pure_Term.T
   val term_of: ct -> Pure_Term.t
   val term_type_of: ct -> Pure_Term.T
@@ -195,6 +198,10 @@ datatype cT = Ctyp of {cert: Context.theory_id, T: T};
 datatype ct = Cterm of {cert: Context.theory_id, bounds: T list, t: t, T: T};
 
 exception FAILURE of string * Context.theory list * cT list * ct list;
+
+fun failure msg = raise FAILURE (msg, [], [], []);
+fun failure_type msg cT = raise FAILURE (msg, [], [cT], []);
+fun failure_term msg ct = raise FAILURE (msg, [], [], [ct]);
 
 fun type_of (Ctyp {T, ...}) = T;
 fun term_of (Cterm {t, ...}) = t;

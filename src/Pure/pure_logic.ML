@@ -41,6 +41,7 @@ sig
   val failure_sort: string -> Pure_Term.sort -> 'a
   val failure_type: string -> Pure_Term.T -> 'a
   val failure_term: string -> Pure_Term.t -> 'a
+  val failure_proof: string -> proof -> 'a
   val incr_bv_same: int -> int -> Pure_Term.t Same.operation
   val incr_proof_bv_same: int -> int -> int -> int -> proof Same.operation
   val incr_bv: int -> int -> Pure_Term.t -> Pure_Term.t
@@ -138,6 +139,7 @@ fun failure msg = raise FAILURE (msg, [], [], [], []);
 fun failure_sort msg S = raise FAILURE (msg, [S], [], [], []);
 fun failure_type msg T = raise FAILURE (msg, [], [T], [], []);
 fun failure_term msg t = raise FAILURE (msg, [], [], [t], []);
+fun failure_proof msg prf = raise FAILURE (msg, [], [], [], [prf]);
 
 
 (* increment bound variables *)
