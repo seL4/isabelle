@@ -213,14 +213,13 @@ fun classify_facts (state : Proof.state) (facts : xref facts) : xref facts =
       "" => facts
     | name =>
         (case get_fact_classifier ctxt name of
-          NONE => (warning ("Fact classifier \"" ^ name ^ "\" is undefined"); facts)
+          NONE => error ("Fact classifier \"" ^ name ^ "\" is undefined")
         | SOME classifier =>
           (facts
            |> map_facts (eval_xref ctxt)
            |> classifier state
            |> map_facts #xref)
-          handle ERROR msg =>
-            (warning ("Fact classifier \"" ^ name ^ "\" failed: " ^ msg); facts)))
+          handle ERROR msg => error ("Fact classifier \"" ^ name ^ "\" failed: " ^ msg)))
   end
 
 end

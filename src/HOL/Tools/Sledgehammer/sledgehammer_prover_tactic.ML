@@ -271,8 +271,8 @@ fun run_tactic_prover mode ({max_facts, slices, timeout, ...} : params)
                 let
                   val facts = facts_of_basic_slice (1, false, false, num_facts, fact_filter) factss
                   val classification =
-                    SOME (Timing.timing classify_facts (filter_out is_fact_chained facts))
-                    handle ERROR _ => NONE
+                    (SOME (Timing.timing classify_facts (filter_out is_fact_chained facts)), "")
+                    handle ERROR msg => (NONE, msg)
                 in (facts, classification) end)
             in (entry, ((fact_filter, num_facts), entry) :: entries) end))
       |> Lazy.force
@@ -293,10 +293,10 @@ fun run_tactic_prover mode ({max_facts, slices, timeout, ...} : params)
             fun classify_facts_and_run_proof_method () =
               let val (facts, classification) = slice_facts_of fact_filter slice_max_facts in
                 (case classification of
-                  NONE => (facts, (SOME GaveUp, ""), [], [], NONE)
-                | SOME ({elapsed = classifier_time, ...},
+                  (NONE, msg) => (facts, (SOME (UnknownError msg), ""), [], [], NONE)
+                | (SOME ({elapsed = classifier_time, ...},
                     (input_facts, classified_facts, referable_local_facts,
-                     referable_global_facts)) =>
+                     referable_global_facts)), _) =>
                     let
                       val ({elapsed = method_time, ...}, (outcome, command)) =
                         Timing.timing run_proof_method classified_facts
