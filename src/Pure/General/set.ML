@@ -26,6 +26,8 @@ sig
   val eq_set: T * T -> bool
   val ord: T ord
   val insert: elem -> T -> T
+  val single: elem -> T
+  val double: elem -> elem -> T
   val make: elem list -> T
   val merge: T * T -> T
   val merges: T list -> T
@@ -367,7 +369,21 @@ fun insert elem set =
             | Sprout br => make2 br))
     end;
 
-fun make elems = build (fold insert elems);
+
+(* derived constructions *)
+
+fun single e = Leaf1 e;
+
+fun double e1 e2 =
+  (case Key.ord (e1, e2) of
+    EQUAL => single e1
+  | LESS => Leaf2 (e1, e2)
+  | GREATER => Leaf2 (e2, e1));
+
+fun make [] = empty
+  | make [e] = single e
+  | make [e1, e2] = double e1 e2
+  | make (e1 :: e2 :: elems) = double e1 e2 |> fold insert elems;
 
 
 (* merge *)

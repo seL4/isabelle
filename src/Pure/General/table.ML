@@ -41,8 +41,10 @@ sig
   val update_new: key * 'a -> 'a table -> 'a table                     (*exception DUP*)
   val default: key * 'a -> 'a table -> 'a table
   val map_entry: key -> ('a -> 'a) (*exception SAME*) -> 'a table -> 'a table
-  val make_distinct: (key * 'a) list -> 'a table
   val map_default: key * 'a -> ('a -> 'a) -> 'a table -> 'a table
+  val single: key * 'a -> 'a table
+  val double_distinct: key * 'a -> key * 'a -> 'a table
+  val make_distinct: (key * 'a) list -> 'a table
   val make: (key * 'a) list -> 'a table                                (*exception DUP*)
   val join: (key -> 'a * 'a -> 'a) (*exception SAME*) ->
     'a table * 'a table -> 'a table                                    (*exception DUP*)
@@ -531,11 +533,23 @@ fun remove eq (key, x) tab =
   | SOME y => if eq (x, y) then delete key tab else tab);
 
 
-(* simultaneous modifications *)
+(* derived constructions *)
 
-fun make_distinct entries = build (fold default entries);
+fun single e = Leaf1 e;
 
-fun make entries = build (fold update_new entries);
+fun double_distinct (e1 as (k1,_)) (e2 as (k2, _)) =
+  (case Key.ord (k1, k2) of
+    EQUAL => single e1
+  | LESS => Leaf2 (e1, e2)
+  | GREATER => Leaf2 (e2, e1));
+
+fun make_distinct [] = empty
+  | make_distinct [e] = single e
+  | make_distinct [e1, e2] = double_distinct e1 e2
+  | make_distinct (e1 :: e2 :: entries) = double_distinct e1 e2 |> fold default entries;
+
+fun make [] = empty
+  | make (e :: entries) = single e |> fold update_new entries;
 
 fun join f (tab1, tab2) =
   let
