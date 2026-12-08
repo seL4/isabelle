@@ -13,7 +13,7 @@ fun make_action ({timeout, ...} : Mirabelle.action_context) =
       (case Timing.timing (Mirabelle.can_apply timeout (Cooper.tac true [] [])) pre of
         ({cpu, ...}, true) => "succeeded (" ^ Time.toString cpu ^ " s)"
       | (_, false) => "failed")
-  in ("", {run = run, finalize = K ""}) end
+  in ("", {before_goal = NONE, run = run, finalize = K ""}) end
 
 val () = Mirabelle.register_action "presburger" make_action
 

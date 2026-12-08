@@ -291,7 +291,7 @@ fun make_action ({arguments, timeout, output_dir, ...} : Mirabelle.action_contex
       end
 
     fun finalize () = log_data (Synchronized.value data)
-  in (init_msg, {run = run, finalize = finalize}) end
+  in (init_msg, {before_goal = NONE, run = run, finalize = finalize}) end
 
 val () = Mirabelle.register_action "sledgehammer" make_action
 

@@ -177,7 +177,7 @@ fun make_action ({arguments, ...} : Mirabelle.action_context) =
             (Synchronized.value num_lost_facts) ^ "%"
       else
         ""
-  in ("", {run = run, finalize = finalize}) end
+  in ("", {before_goal = NONE, run = run, finalize = finalize}) end
 
 val () = Mirabelle.register_action "sledgehammer_filter" make_action
 

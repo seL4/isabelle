@@ -82,6 +82,10 @@ object Mirabelle {
                         action + " goal." + Library.format("%-9s", goal_name) + " " +
                           Library.format("%5sms", cpu_ms) + " " +
                           args.theory_name + " " + line + ":" + offset + "  "
+                      case List("mirabelle", action, "before_goal", goal_name, line, offset, ms) =>
+                        action + " before." + Library.format("%-7s", goal_name) + " " +
+                          Library.format("%5sms", ms) + " " +
+                          args.theory_name + " " + line + ":" + offset + "  "
                       case _ => ""
                     }
                   val body =

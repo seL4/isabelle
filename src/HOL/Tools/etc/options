@@ -77,6 +77,9 @@ option mirabelle_parallel_group_size : int = 0
 option mirabelle_parallel_group_full_gc : bool = false
   -- "perform a full garbage collection (ML_Heap.full_gc) between parallel groups of actions"
 
+option mirabelle_parallel_group_per_goal : bool = false
+  -- "parallel groups of actions do not span several goals (required by actions that run a function before each goal)"
+
 option mirabelle_actions : string = ""
   -- "Mirabelle actions (outer syntax, separated by semicolons)"
 

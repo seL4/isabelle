@@ -19,7 +19,7 @@ fun make_action ({timeout, ...} : Mirabelle.action_context) =
         "succeeded"
       else
         ""
-  in ("", {run = run, finalize = K ""}) end
+  in ("", {before_goal = NONE, run = run, finalize = K ""}) end
 
 val () = Mirabelle.register_action "try0" make_action
 

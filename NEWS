@@ -78,6 +78,10 @@ no class target syntax is applied.  Minor INCOMPATIBILITY.
     initializing the actions, e.g. to register custom actions or fact
     classifiers. Context-dependent registrations, such as fact classifiers,
     must be wrapped in Mirabelle.add_goal_setup to reach each goal.
+  - Actions can run a function before each goal (field "before_goal" of
+    Mirabelle.action). This requires the new system option
+    "mirabelle_parallel_group_per_goal", so that parallel groups of actions
+    do not span several goals. Minor INCOMPATIBILITY for custom actions.
 
 * Theory "HOL.Product_Type":
   - Renamed lemmas. The old names are still available as legacy bindings.

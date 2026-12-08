@@ -88,7 +88,7 @@ fun make_action ({timeout, ...} : Mirabelle.action_context) =
               (100.0 * Real.fromInt success / Real.fromInt calls) ^ "%"
         else ""
       end
-  in ("", {run = run, finalize = finalize}) end
+  in ("", {before_goal = NONE, run = run, finalize = finalize}) end
 val () = Mirabelle.register_action "isar_annotate" make_action
 
 end

@@ -21,7 +21,7 @@ fun make_action ({timeout, ...} : Mirabelle.action_context) =
         (if Mirabelle.can_apply timeout metis pre then "succeeded" else "failed")
         |> not (null names) ? suffix (":\n" ^ commas (map Thm_Name.short names))
       end
-  in ("", {run = run, finalize = K ""}) end
+  in ("", {before_goal = NONE, run = run, finalize = K ""}) end
 
 val () = Mirabelle.register_action "metis" make_action
 

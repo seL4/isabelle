@@ -14,7 +14,8 @@ sig
   type command =
     {theory_index: int, name: string, pos: Position.T, source: unit -> string,
      pre: Proof.state, post: Toplevel.state}
-  type action = {run: command -> string, finalize: unit -> string}
+  type action =
+    {before_goal: (command -> string) option, run: command -> string, finalize: unit -> string}
   val register_action: string -> (action_context -> string * action) -> unit
   val add_goal_setup: (Proof.context -> Proof.context) -> unit
 
@@ -70,9 +71,10 @@ type command =
 type action_context =
   {index: int, label: string, name: string, arguments: Properties.T, timeout: Time.time,
    output_dir: Path.T};
-type action = {run: command -> string, finalize: unit -> string};
+type action =
+  {before_goal: (command -> string) option, run: command -> string, finalize: unit -> string};
 
-val dry_run_action : action = {run = K "", finalize = K ""}
+val dry_run_action : action = {before_goal = NONE, run = K "", finalize = K ""}
 
 local
   val actions = Synchronized.var \<^unchecked_name>\<open>Mirabelle.actions\<close>
@@ -148,6 +150,20 @@ fun finalize_action ({finalize, ...} : action) context =
     else
       ()
   end
+
+fun apply_before_goal (command as {name, pos, pre, ...} : command) before_goal context =
+  let
+    val action_path = make_action_path context
+    val ({elapsed, ...}, s) =
+      Timing.timing run_action_function (fn () => before_goal command)
+    val export_name =
+      Path.binding0 (Path.basic "mirabelle" + action_path + Path.basic "before_goal" +
+        Path.basic name + Path.basic (string_of_int (the (Position.line_of pos))) +
+        Path.basic (string_of_int (the (Position.offset_of pos))) +
+        Path.basic (string_of_int (Time.toMilliseconds elapsed)));
+  in
+    if s <> "" then Export.export (Proof.theory_of pre) export_name [XML.Text s] else ()
+  end;
 
 fun apply_action print_command ({run, ...} : action) context
     (command as {pos, source, pre, ...} : command) =
@@ -229,6 +245,8 @@ fun run_actions actions qualifier loaded_theories =
     val mirabelle_parallel_group_size = Options.default_int \<^system_option>\<open>mirabelle_parallel_group_size\<close>;
     val mirabelle_parallel_group_full_gc =
       Options.default_bool \<^system_option>\<open>mirabelle_parallel_group_full_gc\<close>;
+    val mirabelle_parallel_group_per_goal =
+      Options.default_bool \<^system_option>\<open>mirabelle_parallel_group_per_goal\<close>;
     val check_theory = check_theories (space_explode "," mirabelle_theories);
     val mirabelle_subgoals = Options.default_string \<^system_option>\<open>mirabelle_subgoals\<close>;
     val considered_subgoals = space_explode "," mirabelle_subgoals;
@@ -237,12 +255,6 @@ fun run_actions actions qualifier loaded_theories =
     val mirabelle_ml_files = Options.default_string \<^system_option>\<open>mirabelle_ml_files\<close>;
     val mirabelle_share_common_data =
       Options.default_bool \<^system_option>\<open>mirabelle_share_common_data\<close>;
-
-    fun parallel_app (f : 'a -> unit) (xs : 'a list) : unit =
-      chop_groups mirabelle_parallel_group_size xs
-      |> app_index (fn (i, group) =>
-        (if i > 0 andalso mirabelle_parallel_group_full_gc then ML_Heap.full_gc () else ();
-         ignore (Par_List.map f group)))
 
     fun command_source span =
       let
@@ -308,38 +320,89 @@ fun run_actions actions qualifier loaded_theories =
         (initialize_action make_action context, context)
       end);
 
+    (* Functions to run before each goal must not run while actions are still running on
+       previous goals (e.g., because they change some global state); this requires parallel
+       groups that do not span several goals (trivially the case for groups of size 1). *)
+    val per_goal = mirabelle_parallel_group_per_goal orelse mirabelle_parallel_group_size <= 1;
+    val _ =
+      if per_goal then
+        ()
+      else
+        (case filter (fn ({before_goal, ...} : action, _) => is_some before_goal) contexts of
+          [] => ()
+        | xs =>
+            error ("Mirabelle actions " ^
+              commas_quote (map (Path.implode o make_action_path o snd) xs) ^
+              " run a function before each goal, which requires the system option \
+              \mirabelle_parallel_group_per_goal (or a parallel group size of 1)"));
+
     (* share common data of the loaded theories and the initialized actions *)
     val _ = if mirabelle_share_common_data then ML_Heap.share_common_data () else ();
+
+    (* parallel groups of (goal, action) pairs, each with the goal to run the before_goal
+       functions on before the group (if any: the first group of each goal, if per goal) *)
+    val groups =
+      let
+        (* selected goals *)
+        val goals =
+          loaded_theories
+          |> map_index I
+          |> maps make_commands
+          |> (if mirabelle_randomize <= 0 then
+                I
+              else
+                fst o MLCG.shuffle (MLCG.initialize mirabelle_randomize))
+          |> (fn xs => fold_map (fn x => fn i => ((i, x), i + 1)) xs 0)
+          |> (fn (indexed_commands, commands_length) =>
+            let
+              val stride =
+                if mirabelle_stride <= 0 then
+                  Integer.max 1 (commands_length div mirabelle_max_calls)
+                else
+                  mirabelle_stride
+            in
+              map_filter (fn (n, command) =>
+                let val (m, k) = Integer.div_mod (n + 1) stride in
+                  if k = 0 andalso (mirabelle_max_calls <= 0 orelse m <= mirabelle_max_calls) then
+                    SOME (setup_goal command)
+                  else
+                    NONE
+                end) indexed_commands
+            end);
+
+        fun pairs_of command = map (rpair command) contexts;
+      in
+        if per_goal then
+          goals |> maps (fn command =>
+            (case chop_groups mirabelle_parallel_group_size (pairs_of command) of
+              [] => []
+            | group :: groups => (SOME command, group) :: map (pair NONE) groups))
+        else
+          maps pairs_of goals
+          |> chop_groups mirabelle_parallel_group_size
+          |> map (pair NONE)
+      end;
+
+    local
+      val before_goals =
+        contexts |> map_filter (fn ({before_goal, ...} : action, context) =>
+          Option.map (rpair context) before_goal);
+
+      fun run_before_goal command = List.app (uncurry (apply_before_goal command)) before_goals;
+
+      fun apply ((action, context), command) =
+        apply_action mirabelle_print_command (if mirabelle_dry_run then dry_run_action else action)
+          context command;
+    in
+      fun run_group (i, (before_goal_command, group)) =
+        (if i > 0 andalso mirabelle_parallel_group_full_gc then ML_Heap.full_gc () else ();
+         Option.app run_before_goal before_goal_command;
+         (* Don't use multithreading for a dry run because of the high per-thread overhead. *)
+         if mirabelle_dry_run then List.app apply group else ignore (Par_List.map apply group));
+    end
   in
     (* run actions on all relevant goals *)
-    loaded_theories
-    |> map_index I
-    |> maps make_commands
-    |> (if mirabelle_randomize <= 0 then
-          I
-        else
-          fst o MLCG.shuffle (MLCG.initialize mirabelle_randomize))
-    |> (fn xs => fold_map (fn x => fn i => ((i, x), i + 1)) xs 0)
-    |> (fn (indexed_commands, commands_length) =>
-      let
-        val stride =
-          if mirabelle_stride <= 0 then
-            Integer.max 1 (commands_length div mirabelle_max_calls)
-          else
-            mirabelle_stride
-      in
-        maps (fn (n, command) =>
-        let val (m, k) = Integer.div_mod (n + 1) stride in
-          if k = 0 andalso (mirabelle_max_calls <= 0 orelse m <= mirabelle_max_calls) then
-            map (rpair (setup_goal command)) contexts
-          else
-            []
-        end) indexed_commands
-      end)
-    (* Don't use multithreading for a dry run because of the high per-thread overhead. *)
-    |> (if mirabelle_dry_run then List.app else parallel_app) (fn ((action, context), command) =>
-        apply_action mirabelle_print_command (if mirabelle_dry_run then dry_run_action else action)
-          context command);
+    app_index run_group groups;
 
     (* finalize actions *)
     List.app (uncurry finalize_action) contexts
