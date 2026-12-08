@@ -7,12 +7,13 @@ The pure logic behind Isabelle/Pure: types, terms, and proofs.
 signature BASIC_PURE_LOGIC =
 sig
   type thm_name = string * int
+  type type_inst = Pure_Term.T Pure_TVars.table
+  type term_inst = Pure_Term.t Pure_Vars.table
   datatype proof_name =
       Axiom of string
     | Oracle of string
     | Thm of {theory_name: string, thm_name: thm_name * Position.T, serial: serial}
-  type proof_const =
-    (proof_name * Pure_Term.t) * (Pure_Term.T Pure_TVars.table * Pure_Term.t Pure_Vars.table);
+  type proof_const = (proof_name * Pure_Term.t) * (type_inst * term_inst);
   datatype proof =
       Nop
     | Constp of proof_const
@@ -59,14 +60,14 @@ sig
   val subst_term_same:
     Pure_Term.T Same.operation -> (Var_Name.T * Pure_Term.T, Pure_Term.t) Same.function ->
       Pure_Term.t Same.operation
-  val instantiate_type_same: Pure_Term.T Pure_TVars.table -> Pure_Term.T Same.operation
-  val instantiate_type: Pure_Term.T Pure_TVars.table -> Pure_Term.T -> Pure_Term.T
-  val instantiate_term_same: Pure_Term.T Same.operation -> Pure_Term.t Pure_Vars.table ->
+  val instantiate_type_same: type_inst -> Pure_Term.T Same.operation
+  val instantiate_type: type_inst -> Pure_Term.T -> Pure_Term.T
+  val instantiate_term_same: Pure_Term.T Same.operation -> term_inst ->
     Pure_Term.t Same.operation
+  val instantiate_term: type_inst * term_inst -> Pure_Term.t -> Pure_Term.t
   exception BAD_INST of ((Var_Name.T * Pure_Term.T) * Pure_Term.t) list
   val map_insts_same: Pure_Term.T Same.operation -> Pure_Term.t Same.operation ->
-    Pure_Term.T Pure_TVars.table * Pure_Term.t Pure_Vars.table ->
-    Pure_Term.T Pure_TVars.table * Pure_Term.t Pure_Vars.table
+    type_inst * term_inst -> type_inst * term_inst
   val fold_proof: {hyps: bool} -> (Pure_Term.T -> 'a -> 'a) -> (Pure_Term.t -> 'a -> 'a) ->
     proof -> 'a -> 'a
   val fold_proof_types: {hyps: bool} -> (Pure_Term.T -> 'a -> 'a) -> proof -> 'a -> 'a
@@ -98,12 +99,15 @@ open Basic_Pure_Term;
 
 type thm_name = string * int;
 
+type type_inst = Pure_Term.T Pure_TVars.table;
+type term_inst = Pure_Term.t Pure_Vars.table;
+
 datatype proof_name =
     Axiom of string
   | Oracle of string
   | Thm of {theory_name: string, thm_name: thm_name * Position.T, serial: serial};
 
-type proof_const = (proof_name * t) * (T Pure_TVars.table * t Pure_Vars.table);
+type proof_const = (proof_name * t) * (type_inst * term_inst);
 
 datatype proof =
     Nop
@@ -235,7 +239,7 @@ fun subst_proof_bound arg body = Same.commit (subst_proof_bound_same arg 0) body
 fun subst_proof_boundp arg body = Same.commit (subst_proof_boundp_same arg 0 0) body;
 
 
-(* substitution of free or schematic variables *)
+(* substitution of variables *)
 
 fun subst_type_same tvar =
   let
@@ -270,6 +274,9 @@ fun subst_term_same typ var =
       | term (OFCLASS (T, c)) = OFCLASS (typ T, c);
   in term end;
 
+
+(* instantiation *)
+
 fun instantiate_type_same instT =
   if Pure_TVars.is_empty instT then Same.same
   else
@@ -280,6 +287,9 @@ val instantiate_type = Same.commit o instantiate_type_same;
 
 fun instantiate_term_same typ inst =
   subst_term_same typ (Same.function (Pure_Vars.lookup inst));
+
+fun instantiate_term (instT, inst) =
+  Same.commit (instantiate_term_same (instantiate_type_same instT) inst);
 
 
 (* fold types/terms within proof *)
