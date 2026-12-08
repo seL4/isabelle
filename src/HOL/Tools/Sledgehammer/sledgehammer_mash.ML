@@ -71,9 +71,10 @@ sig
 
   val mash_unlearn : Proof.context -> unit
   val mash_learn_proof : Proof.context -> params -> term -> thm list -> unit
-  val mash_learn_facts : Proof.context -> params -> string -> int -> bool -> Time.time ->
-    lazy_fact list -> string
-  val mash_learn : Proof.context -> params -> fact_override -> thm list -> bool -> unit
+  val mash_learn_facts : Proof.context -> (string -> unit) -> params -> string -> int -> bool ->
+    Time.time -> lazy_fact list -> string
+  val mash_learn : Proof.context -> (string -> unit) -> params -> fact_override -> thm list ->
+    bool -> unit
   val mash_can_suggest_facts : Proof.context -> bool
   val mash_can_suggest_facts_fast : Proof.context -> bool
 
@@ -1316,7 +1317,7 @@ fun sendback sub = Active.sendback_markup_command (sledgehammerN ^ " " ^ sub)
 val commit_timeout = seconds 30.0
 
 (* The timeout is understood in a very relaxed fashion. *)
-fun mash_learn_facts ctxt (params as {debug, verbose, ...}) prover auto_level run_prover
+fun mash_learn_facts ctxt output (params as {debug, verbose, ...}) prover auto_level run_prover
     learn_timeout facts =
   let
     val timer = Timer.startRealTimer ()
@@ -1382,11 +1383,11 @@ fun mash_learn_facts ctxt (params as {debug, verbose, ...}) prover auto_level ru
                 end
 
             fun commit last learns relearns flops =
-              (if debug andalso auto_level = 0 then writeln "Committing..." else ();
+              (if debug andalso auto_level = 0 then output "Committing..." else ();
                map_state ctxt (do_commit (rev learns) relearns flops);
                if not last andalso auto_level = 0 then
                  let val num_proofs = length learns + length relearns in
-                   writeln ("Learned " ^ string_of_int num_proofs ^ " " ^
+                   output ("Learned " ^ string_of_int num_proofs ^ " " ^
                      (if run_prover then "automatic" else "Isar") ^ " proof" ^
                      plural_s num_proofs ^ " in the last " ^ string_of_time commit_timeout)
                  end
@@ -1486,8 +1487,8 @@ fun mash_learn_facts ctxt (params as {debug, verbose, ...}) prover auto_level ru
       end)
   end
 
-fun mash_learn ctxt (params as {provers, timeout, induction_rules, ...}) fact_override chained
-    run_prover =
+fun mash_learn ctxt output (params as {provers, timeout, induction_rules, ...}) fact_override
+    chained run_prover =
   let
     val css = Sledgehammer_Fact.clasimpset_rule_table_of ctxt
     val facts =
@@ -1498,19 +1499,19 @@ fun mash_learn ctxt (params as {provers, timeout, induction_rules, ...}) fact_ov
     val prover = hd provers
 
     fun learn auto_level run_prover =
-      mash_learn_facts ctxt params prover auto_level run_prover one_year facts
-      |> writeln
+      mash_learn_facts ctxt output params prover auto_level run_prover one_year facts
+      |> output
   in
     if run_prover then
-      (writeln ("MaShing through " ^ string_of_int num_facts ^ " fact" ^
+      (output ("MaShing through " ^ string_of_int num_facts ^ " fact" ^
          plural_s num_facts ^ " for automatic proofs (" ^ quote prover ^ " timeout: " ^
          string_of_time timeout ^ ").\n\nCollecting Isar proofs first...");
        learn 1 false;
-       writeln "Now collecting automatic proofs\n\
+       output "Now collecting automatic proofs\n\
          \This may take several hours; you can safely stop the learning process at any point";
        learn 0 true)
     else
-      (writeln ("MaShing through " ^ string_of_int num_facts ^ " fact" ^
+      (output ("MaShing through " ^ string_of_int num_facts ^ " fact" ^
          plural_s num_facts ^ " for Isar proofs...");
        learn 0 false)
   end
@@ -1560,7 +1561,7 @@ fun relevant_facts ctxt (params as {verbose, learn, fact_filter, timeout, ...}) 
              else
                ());
             launch_thread timeout
-              (fn () => (true, mash_learn_facts ctxt params prover 2 false timeout facts))
+              (fn () => (true, mash_learn_facts ctxt writeln params prover 2 false timeout facts))
           end
         else
           ()
@@ -1582,7 +1583,7 @@ fun relevant_facts ctxt (params as {verbose, learn, fact_filter, timeout, ...}) 
                   0 => ()
                 | num_facts_to_learn =>
                   if num_facts_to_learn <= max_facts_to_learn_before_query then
-                    mash_learn_facts ctxt params prover 2 false timeout facts
+                    mash_learn_facts ctxt writeln params prover 2 false timeout facts
                     |> (fn "" => () | s => writeln (MaShN ^ ": " ^ s))
                   else
                     maybe_launch_thread true num_facts_to_learn)
