@@ -1503,7 +1503,7 @@ diff -ru jedit5.7.0/jEdit/org/jedit/options/OptionGroupPane.java jedit5.7.0-patc
  						else
 diff -ru jedit5.7.0/jEdit/org/gjt/sp/jedit/gui/FloatingWindowContainer.java jedit5.7.0-patched/jEdit/org/gjt/sp/jedit/gui/FloatingWindowContainer.java
 --- jedit5.7.0/jEdit/org/gjt/sp/jedit/gui/FloatingWindowContainer.java	2024-08-03 19:53:18.000000000 +0200
-+++ jedit5.7.0-patched/jEdit/org/gjt/sp/jedit/gui/FloatingWindowContainer.java	2025-05-20 15:21:47.892811800 +0200
++++ jedit5.7.0-patched/jEdit/org/gjt/sp/jedit/gui/FloatingWindowContainer.java	2026-12-15 11:25:14.704171417 +0100
 @@ -45,14 +45,15 @@
   * @version $Id: FloatingWindowContainer.java 25333 2020-05-10 09:40:02Z kpouer $
   * @since jEdit 4.0pre1
@@ -1539,7 +1539,15 @@ diff -ru jedit5.7.0/jEdit/org/gjt/sp/jedit/gui/FloatingWindowContainer.java jedi
  		KeyListener listener = dockableWindowManager.closeListener(dockableName);
  		addKeyListener(listener);
  		getContentPane().addKeyListener(listener);
-@@ -154,8 +154,11 @@
+@@ -112,6 +112,7 @@
+ 		this.entry = null;
+ 		entry.btn = null;
+ 		entry.container = null;
++		this.dockableWindowManager.removePropertyChangeListener(this);
+ 		// Note: entry.win must not be reset, to enable the dockable
+ 		// instance to be moved instead of recreated if it uses the
+ 		// MOVABLE attribute.
+@@ -154,8 +155,12 @@
  	@Override
  	public void dispose()
  	{
@@ -1550,6 +1558,7 @@ diff -ru jedit5.7.0/jEdit/org/gjt/sp/jedit/gui/FloatingWindowContainer.java jedi
 +			entry.container = null;
 +			entry.win = null;
 +		}
++		this.dockableWindowManager.removePropertyChangeListener(this);
  		super.dispose();
  	} //}}}
  
@@ -1932,3 +1941,17 @@ diff -Nru jedit5.7.0/jEdit/org/gjt/sp/jedit/gui/KeyEventWorkaround.java jedit5.7
  			case KeyEvent.VK_ALT_GRAPH:
  			case KeyEvent.VK_CONTROL:
  			case KeyEvent.VK_SHIFT:
+diff -Nru jedit5.7.0/jEdit/org/gjt/sp/jedit/textarea/JEditEmbeddedTextArea.java jedit5.7.0-patched/jEdit/org/gjt/sp/jedit/textarea/JEditEmbeddedTextArea.java
+--- jedit5.7.0/jEdit/org/gjt/sp/jedit/textarea/JEditEmbeddedTextArea.java	2024-08-03 19:53:18.000000000 +0200
++++ jedit5.7.0-patched/jEdit/org/gjt/sp/jedit/textarea/JEditEmbeddedTextArea.java	2026-12-15 11:25:14.716171539 +0100
+@@ -47,4 +47,10 @@
+ 		buffer.setMode(ModeProvider.instance.getMode("text"));
+ 		setBuffer(buffer);
+ 	} //}}}
++
++	@Override
++	public void dispose() {
++		super.dispose();
++		DisplayManager.bufferClosed(getBuffer());
++	}
+ }
