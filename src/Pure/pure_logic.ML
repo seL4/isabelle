@@ -7,12 +7,13 @@ The pure logic behind Isabelle/Pure: types, terms, and proofs.
 signature BASIC_PURE_LOGIC =
 sig
   type thm_name = string * int
+  type thm_proof_name = {theory_name: string, thm_name: thm_name * Position.T, serial: serial}
   type type_inst = Pure_Term.T Pure_TVars.table
   type term_inst = Pure_Term.t Pure_Vars.table
   datatype proof_name =
       Axiom of string
     | Oracle of string
-    | Thm of {theory_name: string, thm_name: thm_name * Position.T, serial: serial}
+    | Thm of thm_proof_name
   type proof_const = (proof_name * Pure_Term.t) * (type_inst * term_inst);
   datatype proof =
       Nop
@@ -98,6 +99,7 @@ open Basic_Pure_Term;
 (* datatypes *)
 
 type thm_name = string * int;
+type thm_proof_name = {theory_name: string, thm_name: thm_name * Position.T, serial: serial};
 
 type type_inst = Pure_Term.T Pure_TVars.table;
 type term_inst = Pure_Term.t Pure_Vars.table;
