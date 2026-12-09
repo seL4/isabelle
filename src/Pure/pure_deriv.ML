@@ -715,11 +715,11 @@ fun assumption_proof thy envir Bs Bi n visible prf =
     |> norm_proof_cache cache envir visible
   end;
 
-fun flatten_params_proof i j n (APP (APP (CONST0 "Pure.imp", A), B), k) =
-      Absp (Var_Name.H, A, flatten_params_proof (i + 1) j n (B, k))
-  | flatten_params_proof i j n (APP (CONST1 ("Pure.all", _), ABS (a, T, t)), k) =
-      Abst (a, T, flatten_params_proof i (j + 1) n (t, k))
-  | flatten_params_proof i j n (_, k) =
+fun flatten_params_proof i j n (APP (APP (CONST0 "Pure.imp", A), B)) k =
+      Absp (Var_Name.H, A, flatten_params_proof (i + 1) j n B k)
+  | flatten_params_proof i j n (APP (CONST1 ("Pure.all", _), ABS (a, T, t))) k =
+      Abst (a, T, flatten_params_proof i (j + 1) n t k)
+  | flatten_params_proof i j n _ k =
       Appps (Appts (BVp (k + i),
         map BV (j - 1 downto 0)), map BVp (remove (op =) (i - n) (i - 1 downto 0)));
 
@@ -731,13 +731,14 @@ fun bicompose_proof thy env smax flatten Bs As A oldAs n m visible rprf sprf =
 
     val lb = length Bs;
     val la = length As;
+    val bs = la - 1 downto 0;
 
     fun proof p q =
       Absps (map normt (Bs @ As))
         (Appp (Appps (q, map BVp (lb + la - 1 downto la)),
-          Appps (p, (if n > 0 then [mk_asm_prf (normt (the A)) n m] else []) @
-            map (if flatten then flatten_params_proof 0 0 n else BVp o snd)
-              (map normt oldAs ~~ (la - 1 downto 0)))));
+          Appps (p,
+            (if n > 0 then [mk_asm_prf (normt (the A)) n m] else []) @
+            (if flatten then map2 (flatten_params_proof 0 0 n o normt) oldAs bs else map BVp bs))));
   in
     if Envir.is_empty env then proof rprf sprf
     else proof (normp rprf) (if Envir.above env smax then sprf else normp sprf)
