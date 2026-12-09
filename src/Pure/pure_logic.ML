@@ -148,6 +148,47 @@ fun failure_term msg t = raise FAILURE (msg, [], [], [t], []);
 fun failure_proof msg prf = raise FAILURE (msg, [], [], [], [prf]);
 
 
+(* map arguments of Constp *)
+
+exception BAD_INST of ((Var_Name.T * T) * t) list;
+
+fun make_inst inst =
+  Pure_Vars.build (inst |> fold (Pure_Vars.insert Pure_Term.alpha_eq))
+    handle Pure_Vars.DUP _ => raise BAD_INST inst;
+
+fun map_insts_same typ term (instT, inst) =
+  let
+    val changed = Unsynchronized.ref false;
+    fun apply f x =
+      (case Same.catch f x of
+        NONE => NONE
+      | some => (changed := true; some));
+
+    val instT' =
+      (instT, instT) |-> Pure_TVars.fold (fn (v, T) =>
+        (case apply typ T of
+          NONE => I
+        | SOME T' => Pure_TVars.update (v, T')));
+
+    val vars' =
+      (inst, Pure_Vars.empty) |-> Pure_Vars.fold (fn ((v, T), _) =>
+        (case apply typ T of
+          NONE => I
+        | SOME T' => Pure_Vars.add ((v, T), (v, T'))));
+
+    val inst' =
+      if Pure_Vars.is_empty vars' then
+        (inst, inst) |-> Pure_Vars.fold (fn (v, t) =>
+          (case apply term t of
+            NONE => I
+          | SOME t' => Pure_Vars.update (v, t')))
+      else
+        build (inst |> Pure_Vars.fold_rev (fn (v, t) =>
+          cons (the_default v (Pure_Vars.lookup vars' v), the_default t (apply term t))))
+        |> make_inst;
+  in if ! changed then (instT', inst') else raise Same.SAME end;
+
+
 (* increment bound variables *)
 
 fun incr_bv_same inc =
@@ -179,6 +220,8 @@ fun incr_proof_bv_same incp inct =
         | proof plev tlev (Appt (p, t)) =
             (Appt (proof plev tlev p, Same.commit (term tlev) t)
               handle Same.SAME => Appt (p, term tlev t))
+        | proof _ tlev (Constp (a, insts)) =
+            Constp (a, map_insts_same Same.same (term tlev) insts)
         | proof _ _ _ = raise Same.SAME;
     in proof end;
 
@@ -218,6 +261,8 @@ fun subst_proof_bound_same arg =
       | proof lev (Appt (p, t)) =
           (Appt (proof lev p, Same.commit (term lev) t)
             handle Same.SAME => Appt (p, term lev t))
+      | proof lev (Constp (a, insts)) =
+          Constp (a, map_insts_same Same.same (term lev) insts)
       | proof _ _ = raise Same.SAME;
   in proof end;
 
@@ -315,44 +360,6 @@ fun fold_proof_types hyps typ =
 
 
 (* map types/terms within proof *)
-
-exception BAD_INST of ((Var_Name.T * T) * t) list;
-
-fun make_inst inst =
-  Pure_Vars.build (inst |> fold (Pure_Vars.insert Pure_Term.alpha_eq))
-    handle Pure_Vars.DUP _ => raise BAD_INST inst;
-
-fun map_insts_same typ term (instT, inst) =
-  let
-    val changed = Unsynchronized.ref false;
-    fun apply f x =
-      (case Same.catch f x of
-        NONE => NONE
-      | some => (changed := true; some));
-
-    val instT' =
-      (instT, instT) |-> Pure_TVars.fold (fn (v, T) =>
-        (case apply typ T of
-          NONE => I
-        | SOME T' => Pure_TVars.update (v, T')));
-
-    val vars' =
-      (inst, Pure_Vars.empty) |-> Pure_Vars.fold (fn ((v, T), _) =>
-        (case apply typ T of
-          NONE => I
-        | SOME T' => Pure_Vars.add ((v, T), (v, T'))));
-
-    val inst' =
-      if Pure_Vars.is_empty vars' then
-        (inst, inst) |-> Pure_Vars.fold (fn (v, t) =>
-          (case apply term t of
-            NONE => I
-          | SOME t' => Pure_Vars.update (v, t')))
-      else
-        build (inst |> Pure_Vars.fold_rev (fn (v, t) =>
-          cons (the_default v (Pure_Vars.lookup vars' v), the_default t (apply term t))))
-        |> make_inst;
-  in if ! changed then (instT', inst') else raise Same.SAME end;
 
 fun map_proof_same {hyps} typ term =
   let

@@ -429,6 +429,8 @@ fun forall_intr_proof thy T (v, x) prf =
       | proof i (Appp (p, q)) =
           (Appp (proof i p, Same.commit (proof i) q)
             handle Same.SAME => Appp (p, proof i q))
+      | proof i (Constp (a, insts)) =
+          Constp (a, Pure_Logic.map_insts_same Same.same (term i) insts)
       | proof _ _ = raise Same.SAME;
 
   in Abst (v, Z, Same.commit (proof 0) prf) end;
