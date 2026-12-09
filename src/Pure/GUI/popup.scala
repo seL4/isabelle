@@ -16,7 +16,7 @@ abstract class Popup(val root: JLayeredPane, val component: JComponent, point: P
 
   def size: Dimension
 
-  def show: Unit = {
+  def show(): Unit = {
     component.setLocation(screen.relative(root, size))
     component.setSize(size)
     component.setPreferredSize(size)
@@ -26,7 +26,7 @@ abstract class Popup(val root: JLayeredPane, val component: JComponent, point: P
     root.repaint(component.getBounds())
   }
 
-  def hide: Unit = {
+  def hide(): Unit = {
     val bounds = component.getBounds()
     root.remove(component)
     root.repaint(bounds)

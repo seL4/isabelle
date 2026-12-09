@@ -232,12 +232,12 @@ class Selection_Popup(
     }
 
   def show_popup(focus: Boolean = false): Unit = {
-    popup.show
+    popup.show()
     if (focus) list_view.requestFocus()
   }
 
   def hide_popup(): Unit = {
     shutdown(list_view.peer.isFocusOwner)
-    popup.hide
+    popup.hide()
   }
 }
