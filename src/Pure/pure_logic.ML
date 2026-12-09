@@ -84,6 +84,7 @@ sig
   val beta_norm_term: Pure_Term.t -> Pure_Term.t
   val beta_norm_prooft: proof -> proof
   val beta_norm_proof: proof -> proof
+  val beta_eq: Pure_Term.t * Pure_Term.t -> bool
   val proof_const: proof_name * Pure_Term.t -> proof_const
   val proof_const_typargs: proof_const -> ((Var_Name.T * Pure_Term.sort) * Pure_Term.T) list
   val proof_const_args: proof_const -> ((Var_Name.T * Pure_Term.T) * Pure_Term.t) list
@@ -456,6 +457,8 @@ val beta_norm_proof_same =
 val beta_norm_term = Same.commit beta_norm_term_same;
 val beta_norm_proof = Same.commit beta_norm_proof_same;
 val beta_norm_prooft = Same.commit beta_norm_prooft_same;
+
+fun beta_eq ts = Pure_Term.alpha_eq ts orelse Pure_Term.alpha_eq (apply2 beta_norm_term ts);
 
 
 (* proof constants *)

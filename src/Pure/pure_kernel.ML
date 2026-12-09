@@ -350,7 +350,7 @@ fun certify_proof' thy {check_oracle, check_thm, check_hyp} =
           in
             (case P of
               APP (APP (CONST0 "Pure.imp", A), B) =>
-                if Pure_Term.alpha_eq (A, Q) then B
+                if Pure_Logic.beta_eq (A, Q) then B
                 else
                   raise Pure_Logic.FAILURE ("Bad modus ponens: bad premise", [], [], [A, Q], [prf])
             | _ => Pure_Logic.failure_proof "Bad modus ponens: implication expected" prf)
