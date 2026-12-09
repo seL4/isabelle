@@ -12,19 +12,39 @@ sig
   val get_const_class: theory -> string -> Pure_Term.class option
   type cT
   type ct
-  exception FAILURE of string * theory list * cT list * ct list
+  type cproof
+  exception FAILURE of string * theory list * cT list * ct list * cproof list
   val failure: string -> 'a
   val failure_type: string -> cT -> 'a
   val failure_term: string -> ct -> 'a
+  val failure_proof: string -> cproof -> 'a
   val type_of: cT -> Pure_Term.T
   val term_of: ct -> Pure_Term.t
   val term_type_of: ct -> Pure_Term.T
   val term_ctype_of: ct -> cT
   val term_bounds_of: ct -> Pure_Term.T list
   val term_cbounds_of: ct -> cT list
+  val proof_of: cproof -> Pure_Logic.proof
+  val proof_prop_of: cproof -> Pure_Term.t
+  val proof_bounds_of: cproof -> Pure_Term.T list
+  val proof_pbounds_of: cproof -> Pure_Term.t list
+  val proof_hyps_of: cproof -> Pure_Termset.T
+  val proof_axioms_of: cproof -> Symset.T
+  val proof_oracles_of: cproof -> Symset.T
+  val proof_thms_of: cproof -> Pure_Logic.thm_name Inttab.table
   val certify_type: theory -> Pure_Term.T -> cT  (*exception Pure_Logic.FAILURE*)
   val certify_term': theory -> Pure_Term.T list -> Pure_Term.t -> ct  (*exception Pure_Logic.FAILURE*)
   val certify_term: theory -> Pure_Term.t -> ct  (*exception Pure_Logic.FAILURE*)
+  val certify_proof': theory ->
+    {check_hyp: Pure_Term.t -> bool,
+     check_oracle: string -> bool,
+     check_thm: Pure_Logic.thm_proof_name -> bool} ->
+    Pure_Term.T list -> Pure_Term.t list -> Pure_Logic.proof -> cproof  (*exception Pure_Logic.FAILURE*)
+  val certify_proof: theory ->
+    {check_hyp: Pure_Term.t -> bool,
+     check_oracle: string -> bool,
+     check_thm: Pure_Logic.thm_proof_name -> bool} ->
+    Pure_Logic.proof -> cproof  (*exception Pure_Logic.FAILURE*)
   val check_type_context: theory -> cT -> unit  (*exception FAILURE*)
   val check_term_context: theory -> ct -> unit  (*exception FAILURE*)
   val add_type: string * int -> theory -> theory  (*exception Pure_Logic.FAILURE*)
@@ -102,6 +122,7 @@ val get_class_const = lookup_thy' #const #classes;
 val get_const = lookup_thy #consts;
 val get_const_class = lookup_thy'' #class #consts;
 
+fun get_axiom_prop thy name = lookup_thy' #prop #axioms thy name;
 
 
 (** check entities **)
@@ -190,18 +211,37 @@ fun check_term thy =
 
 end;
 
+fun check_prop thy =
+  let val check_term = check_term thy in
+    fn bs => fn t =>
+      if check_term bs t = PROP then ()
+      else Pure_Logic.failure_term "term not of type prop" t
+  end;
+
 
 
 (** certified entities **)
 
 datatype cT = Ctyp of {cert: Context.theory_id, T: T};
 datatype ct = Cterm of {cert: Context.theory_id, bounds: T list, t: t, T: T};
+datatype cproof =
+  Cproof of {
+    cert: Context.theory_id,
+    proof: proof,
+    prop: Pure_Term.t,
+    bounds: T list,
+    pbounds: t list,
+    hyps: Pure_Termset.T,
+    axioms: Symset.T,
+    oracles: Symset.T,
+    thms: Pure_Logic.thm_name Inttab.table};
 
-exception FAILURE of string * Context.theory list * cT list * ct list;
+exception FAILURE of string * Context.theory list * cT list * ct list * cproof list;
 
-fun failure msg = raise FAILURE (msg, [], [], []);
-fun failure_type msg cT = raise FAILURE (msg, [], [cT], []);
-fun failure_term msg ct = raise FAILURE (msg, [], [], [ct]);
+fun failure msg = raise FAILURE (msg, [], [], [], []);
+fun failure_type msg cT = raise FAILURE (msg, [], [cT], [], []);
+fun failure_term msg ct = raise FAILURE (msg, [], [], [ct], []);
+fun failure_proof msg cproof = raise FAILURE (msg, [], [], [], [cproof]);
 
 fun type_of (Ctyp {T, ...}) = T;
 fun term_of (Cterm {t, ...}) = t;
@@ -209,6 +249,15 @@ fun term_type_of (Cterm {T, ...}) = T;
 fun term_ctype_of (Cterm {cert, T, ...}) = Ctyp {cert = cert, T = T};
 fun term_bounds_of (Cterm {bounds, ...}) = bounds;
 fun term_cbounds_of (Cterm {cert, bounds, ...}) = map (fn T => Ctyp {cert = cert, T = T}) bounds;
+
+fun proof_of (Cproof {proof, ...}) = proof;
+fun proof_prop_of (Cproof {prop, ...}) = prop;
+fun proof_bounds_of (Cproof {bounds, ...}) = bounds;
+fun proof_pbounds_of (Cproof {pbounds, ...}) = pbounds;
+fun proof_hyps_of (Cproof {hyps, ...}) = hyps;
+fun proof_axioms_of (Cproof {axioms, ...}) = axioms;
+fun proof_oracles_of (Cproof {oracles, ...}) = oracles;
+fun proof_thms_of (Cproof {thms, ...}) = thms;
 
 fun certify_type thy T =
   (check_type thy T; Ctyp {cert = Context.theory_id thy, T = T});
@@ -220,11 +269,119 @@ fun certify_term thy t = certify_term' thy [] t;
 
 fun check_type_context thy (cT as Ctyp {cert, ...}) =
   if Context.subthy_id (cert, Context.theory_id thy) then ()
-  else raise FAILURE ("Bad theory context for certified type", [thy], [cT], []);
+  else raise FAILURE ("Bad theory context for certified type", [thy], [cT], [], []);
 
 fun check_term_context thy (ct as Cterm {cert, ...}) =
   if Context.subthy_id (cert, Context.theory_id thy) then ()
-  else raise FAILURE ("Bad theory context for certified term", [thy], [], [ct]);
+  else raise FAILURE ("Bad theory context for certified term", [thy], [], [ct], []);
+
+fun certify_proof' thy {check_oracle, check_thm, check_hyp} =
+  let
+    val check_class = check_class thy;
+    val check_sort = check_sort thy;
+    val check_type = check_type thy;
+    val check_term = check_term thy;
+    val check_prop = check_prop thy;
+    val check_axiom = get_axiom_prop thy;
+
+    val seen_axioms = Unsynchronized.ref Symset.empty;
+    val seen_oracles = Unsynchronized.ref Symset.empty;
+    val seen_thms = Unsynchronized.ref (Inttab.empty: Pure_Logic.thm_name Inttab.table);
+    val seen_hyps = Unsynchronized.ref Pure_Termset.empty;
+
+    fun term_check bs ps prf =
+      (case prf of
+        Nop => ()
+      | Constp ((_, prop), (instT, inst)) =>
+         (check_prop bs prop;
+          Pure_TVars.fold (fn ((_, S), T) => fn () => (check_sort S; check_type T)) instT ();
+          Pure_Vars.fold (fn ((_, T), t) => fn () => (check_type T; ignore (check_term bs t))) inst ())
+      | BVp _ => ()
+      | Abst (_, T, p) => (check_type T; term_check (T :: bs) ps p)
+      | Absp (_, A, p) => (check_prop bs A; term_check bs (A :: ps) p)
+      | Appt (p, t) => (check_term bs t; term_check bs ps p)
+      | Appp (p, q) => (term_check bs ps p; term_check bs ps q)
+      | Hypp t => check_prop bs t
+      | OFCLASSp (T, c) => (check_type T; check_class c));
+
+    fun prop_check bs ps prf =
+      (case prf of
+        Nop => Pure_Logic.failure_proof "No proof" prf
+      | Constp ((proof_name, prop), insts) =>
+          (case proof_name of
+            Axiom name =>
+              (case check_axiom name of
+                SOME prop' =>
+                  if Pure_Term.alpha_eq (prop, prop')
+                  then Unsynchronized.change seen_axioms (Symset.insert name)
+                  else raise Pure_Logic.FAILURE ("Bad proposition of axiom", [], [], [prop'], [prf])
+              | NONE => Pure_Logic.failure_proof "Bad axiom" prf)
+          | Oracle name =>
+              if check_oracle name
+              then Unsynchronized.change seen_oracles (Symset.insert name)
+              else Pure_Logic.failure_proof "Bad oracle" prf
+          | Thm (thm as {thm_name = (name, _), serial, ...}) =>
+              if check_thm thm
+              then Unsynchronized.change seen_thms (Inttab.default (serial, name))
+              else Pure_Logic.failure_proof "Bad thm" prf;
+          Pure_Logic.instantiate_term insts prop)
+      | BVp i =>
+          (nth ps i handle General.Subscript =>
+            Pure_Logic.failure_proof "Loose bound variable" prf)
+      | Abst (x, T, p) => Pure_Logic.make_all (x, T) (prop_check (T :: bs) ps p)
+      | Absp (_, A, p) => Pure_Logic.make_imp A (prop_check bs (A :: ps) p)
+      | Appt (p, t) =>
+          let val T = check_term bs t in
+            (case prop_check bs ps p of
+              APP (CONST1 ("Pure.all", T'), P) =>
+                if T = T' then
+                  (case P of
+                    ABS (_, _, b) => Pure_Logic.subst_term_bound t b
+                  | _ => APP (P, t))
+                else
+                  raise Pure_Logic.FAILURE
+                    ("Bad spec rule: ill-typed argument", [], [T, T'], [], [prf])
+            | _ => Pure_Logic.failure_proof "Bad spec rule: all quantifier expected" prf)
+          end
+      | Appp (p, q) =>
+          let
+            val P = prop_check bs ps p;
+            val Q = prop_check bs ps q;
+          in
+            (case P of
+              APP (APP (CONST0 "Pure.imp", A), B) =>
+                if Pure_Term.alpha_eq (A, Q) then B
+                else
+                  raise Pure_Logic.FAILURE ("Bad modus ponens: bad premise", [], [], [A, Q], [prf])
+            | _ => Pure_Logic.failure_proof "Bad modus ponens: implication expected" prf)
+          end
+      | Hypp h =>
+          if check_hyp h then (Unsynchronized.change seen_hyps (Pure_Termset.insert h); h)
+          else Pure_Logic.failure_proof "Bad hypothesis" prf
+      | OFCLASSp _ => Pure_Logic.failure_proof "Pending OFCLASS proof" prf);
+  in
+    fn bs => fn ps => fn prf =>
+      let
+        val _ = List.app check_type bs;
+        val _ = List.app (ignore o check_term bs) ps;
+        val _ = term_check bs ps prf;
+        val prop = prop_check bs ps prf;
+      in
+        Cproof {
+          cert = Context.theory_id thy,
+          axioms = ! seen_axioms,
+          oracles = ! seen_oracles,
+          thms = ! seen_thms,
+          hyps = ! seen_hyps,
+          bounds = bs,
+          pbounds = ps,
+          proof = prf,
+          prop = prop
+        }
+      end
+  end;
+
+fun certify_proof thy ops = certify_proof' thy ops [] [];
 
 
 
@@ -303,7 +460,7 @@ fun add_class name = map_thy (fn (types, classes, consts, axioms) =>
 (* axioms *)
 
 fun get_axiom thy name =
-  lookup_thy' #prop #axioms thy name
+  get_axiom_prop thy name
   |> Option.map (fn t => Cterm {cert = Context.theory_id thy, bounds = [], t = t, T = PROP});
 
 fun check_axiom thy (name, cprop) =
