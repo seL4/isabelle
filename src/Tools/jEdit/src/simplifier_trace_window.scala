@@ -16,7 +16,8 @@ import scala.swing.{BorderPanel, Component, Dimension, Frame}
 import scala.util.matching.Regex
 
 import java.awt.BorderLayout
-import java.awt.event.{ComponentEvent, ComponentAdapter}
+import java.awt.event.{ComponentEvent, ComponentAdapter, WindowEvent, WindowAdapter}
+import javax.swing.WindowConstants
 
 import org.gjt.sp.jedit.View
 
@@ -169,4 +170,17 @@ class Simplifier_Trace_Window(
   private val controls = Wrap_Panel(pretty_text_area.search_zoom_components)
 
   peer.add(controls.peer, BorderLayout.NORTH)
+
+
+  /* dispose */
+
+  peer.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE)
+  peer.addWindowListener(new WindowAdapter {
+    override def windowClosed(e: WindowEvent): Unit = pretty_text_area.dispose()
+  })
+
+  override def dispose(): Unit = {
+    pretty_text_area.dispose()
+    super.dispose()
+  }
 }
