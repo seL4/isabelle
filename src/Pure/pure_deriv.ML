@@ -453,7 +453,8 @@ val thy0 =
 
 val [reflexive_axiom, symmetric_axiom, transitive_axiom, equal_intr_axiom, equal_elim_axiom,
   abstract_rule_axiom, combination_axiom] =
-    Theory.equality_axioms |> map (fn (b, t) => proof_axiom thy0 (Sign.full_name thy0 b) t);
+    Theory.equality_axioms |> map (fn (b, t) =>
+      proof_axiom thy0 (Sign.full_name thy0 b) (Logic.varify_global t));
 
 in
 
