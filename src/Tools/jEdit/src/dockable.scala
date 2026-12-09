@@ -43,4 +43,6 @@ extends JPanel(new BorderLayout) with DefaultFocusComponent {
     exit()
     super.removeNotify()
   }
+
+  def dispose(): Unit = {}
 }

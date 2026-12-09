@@ -124,6 +124,8 @@ class Simplifier_Trace_Dockable(view: View, position: String) extends Dockable(v
     output.exit()
   }
 
+  override def dispose(): Unit = { output.dispose() }
+
 
   /* controls */
 

@@ -298,4 +298,6 @@ class Debugger_Dockable(view: View, position: String) extends Dockable(view, pos
     debugger.exit(dockable)
     jEdit.propertiesChanged()
   }
+
+  override def dispose(): Unit = { output.dispose() }
 }

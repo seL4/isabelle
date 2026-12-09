@@ -142,4 +142,6 @@ class Sledgehammer_Dockable(view: View, position: String) extends Dockable(view,
     PIDE.session.global_options -= main
     output.exit()
   }
+
+  override def dispose(): Unit = { output.dispose() }
 }

@@ -93,4 +93,6 @@ class Info_Dockable(view: View, position: String) extends Dockable(view, positio
     PIDE.session.global_options -= main
     output.exit()
   }
+
+  override def dispose(): Unit = { output.dispose() }
 }

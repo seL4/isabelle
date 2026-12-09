@@ -184,4 +184,6 @@ class Output_Area(
     delay_resize.revoke()
     delay_shown.revoke()
   }
+
+  def dispose(): Unit = { pretty_text_area.dispose() }
 }

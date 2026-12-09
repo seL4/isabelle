@@ -129,4 +129,6 @@ class State_Dockable(view: View, position: String) extends Dockable(view, positi
     PIDE.session.commands_changed -= main
     output.exit()
   }
+
+  override def dispose(): Unit = { output.dispose() }
 }

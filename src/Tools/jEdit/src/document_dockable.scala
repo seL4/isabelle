@@ -397,4 +397,6 @@ class Document_Dockable(view: View, position: String) extends Dockable(view, pos
     output.exit()
     JEdit_Editor.document_exit(dockable)
   }
+
+  override def dispose(): Unit = { output.dispose() }
 }

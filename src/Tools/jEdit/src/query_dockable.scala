@@ -326,5 +326,7 @@ class Query_Dockable(view: View, position: String) extends Dockable(view, positi
     PIDE.session.global_options -= main
     delay_resize.revoke()
   }
+
+  override def dispose(): Unit = { operations.foreach(_.pretty_text_area.dispose()) }
 }
 

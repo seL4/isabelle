@@ -113,4 +113,6 @@ class Output_Dockable(view: View, position: String) extends Dockable(view, posit
     PIDE.session.caret_focus -= main
     output.exit()
   }
+
+  override def dispose(): Unit = { output.dispose() }
 }
