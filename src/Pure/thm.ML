@@ -1700,7 +1700,7 @@ fun combination th1 th2 =
             let
               val thy = Context.certificate_theory cert handle ERROR msg =>
                 raise CONTEXT (msg, [], [], [th1, th2], NONE);
-            in Pure_Deriv.combination_proof thy fT U f g t u p q end;
+            in Pure_Deriv.combination_proof thy tT U f g t u p q end;
           fun proof p q = Proofterm.combination_proof f g t u p q;
         in
           Thm (deriv_rule2 pure_proof proof der1 der2,
