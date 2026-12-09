@@ -205,7 +205,7 @@ fun check_term thy =
                 else err_appl "Type mismatch in application" T1 U tm
             | _ => err_appl "Function type is expected in application" T U tm)
           end
-      | type_check _ (OFCLASS (_, c)) = (check_class c; PROP);
+      | type_check _ (OFCLASS (T, c)) = (check_type T; check_class c; PROP);
 
   in fn bs => fn t => (List.app check_type bs; type_check bs t) end;
 
