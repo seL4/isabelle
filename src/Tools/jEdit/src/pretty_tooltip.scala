@@ -288,7 +288,10 @@ class Pretty_Tooltip private(
     pretty_text_area.update(rendering.snapshot, results, output)
   }
 
-  private def hide_popup(): Unit = popup.hide()
+  private def hide_popup(): Unit = {
+    pretty_text_area.dispose()
+    popup.hide()
+  }
 
   private def request_focus(): Unit = pretty_text_area.requestFocus()
 }
