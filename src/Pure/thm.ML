@@ -1402,7 +1402,8 @@ fun forall_intr
   let
     fun check_result a ts =
       if occs x ts tpairs then
-        raise THM ("forall_intr: variable " ^ quote a ^ " free in assumptions", 0, [th])
+        raise THM ("forall_intr: variable " ^ quote (Term.string_of_vname' a) ^
+          " free in assumptions", 0, [th])
       else
         let
           val cert = join_certificate1 (ct, th);
@@ -1411,7 +1412,7 @@ fun forall_intr
               val thy = Context.certificate_theory cert handle ERROR msg =>
                 raise CONTEXT (msg, [], [ct], [th], NONE);
             in Pure_Deriv.forall_intr_proof thy T (a, x) p end;
-          fun proof p = Proofterm.forall_intr_proof (a, x) NONE p;
+          fun proof p = Proofterm.forall_intr_proof (#1 a, x) NONE p;
         in
           Thm (deriv_rule1 pure_proof proof der,
            {cert = cert,
@@ -1421,12 +1422,12 @@ fun forall_intr
             shyps = Sorts.union sorts shyps,
             hyps = hyps,
             tpairs = tpairs,
-            prop = Logic.all_const T $ Abs (a, T, abstract_over (x, prop))})
+            prop = Logic.all_const T $ Abs (#1 a, T, abstract_over (x, prop))})
         end;
   in
     (case x of
-      Free (a, _) => check_result a hyps
-    | Var ((a, _), _) => check_result a []
+      Free (a, _) => check_result (a, ~1) hyps
+    | Var (a, _) => check_result a []
     | _ => raise THM ("forall_intr: not a variable", 0, [th]))
   end;
 
@@ -1641,7 +1642,8 @@ fun abstract_rule b
       | _ => raise THM ("abstract_rule: premise not an equality", 0, [th]));
     fun check_result a ts =
       if occs x ts tpairs then
-        raise THM ("abstract_rule: variable " ^ quote a ^ " free in assumptions", 0, [th])
+        raise THM ("abstract_rule: variable " ^ quote (Term.string_of_vname' a) ^
+          " free in assumptions", 0, [th])
       else
         let
           val cert = join_certificate1 (ct, th);
@@ -1651,7 +1653,7 @@ fun abstract_rule b
             let
               val thy = Context.certificate_theory cert handle ERROR msg =>
                 raise CONTEXT (msg, [], [ct], [th], NONE);
-            in Pure_Deriv.abstract_rule_proof thy T U (b, x) f g p end;
+            in Pure_Deriv.abstract_rule_proof thy T U ((b, ~1), x) f g p end;
           fun proof p = Proofterm.abstract_rule_proof (b, x) p
         in
           Thm (deriv_rule1 pure_proof proof der,
@@ -1666,8 +1668,8 @@ fun abstract_rule b
         end;
   in
     (case x of
-      Free (a, _) => check_result a hyps
-    | Var ((a, _), _) => check_result a []
+      Free (a, _) => check_result (a, ~1) hyps
+    | Var (a, _) => check_result a []
     | _ => raise THM ("abstract_rule: not a variable", 0, [th]))
   end;
 

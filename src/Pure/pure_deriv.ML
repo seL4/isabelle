@@ -38,7 +38,7 @@ sig
   val trivial_proof: theory -> term -> Pure_Logic.proof
   val implies_intr_proof': Pure_Term.t -> Pure_Logic.proof -> Pure_Logic.proof
   val implies_intr_proof: theory -> term -> Pure_Logic.proof -> Pure_Logic.proof
-  val forall_intr_proof: theory -> typ -> string * term -> Pure_Logic.proof -> Pure_Logic.proof
+  val forall_intr_proof: theory -> typ -> Var_Name.T * term -> Pure_Logic.proof -> Pure_Logic.proof
   val forall_elim_proof: theory -> term -> Pure_Logic.proof -> Pure_Logic.proof
   val of_class_proof: typ * class -> Pure_Logic.proof
   val reflexive_proof: theory -> typ -> term -> Pure_Logic.proof
@@ -49,7 +49,7 @@ sig
     Pure_Logic.proof -> Pure_Logic.proof -> Pure_Logic.proof
   val equal_elim_proof: theory -> term -> term ->
     Pure_Logic.proof -> Pure_Logic.proof -> Pure_Logic.proof
-  val abstract_rule_proof: theory -> typ -> typ -> string * term -> term -> term ->
+  val abstract_rule_proof: theory -> typ -> typ -> Var_Name.T * term -> term -> term ->
     Pure_Logic.proof -> Pure_Logic.proof
   val combination_proof: theory -> typ -> typ -> term -> term -> term -> term ->
     Pure_Logic.proof -> Pure_Logic.proof -> Pure_Logic.proof
@@ -403,7 +403,7 @@ fun implies_intr_proof' h prf =
 
 fun implies_intr_proof thy = implies_intr_proof' o pure_term_of thy;
 
-fun forall_intr_proof thy T (a, x) prf =
+fun forall_intr_proof thy T (v, x) prf =
   let
     val {pure_type, pure_term} = pure_term_cache thy;
     val Z = pure_type T;
@@ -431,7 +431,7 @@ fun forall_intr_proof thy T (a, x) prf =
             handle Same.SAME => Appp (p, proof i q))
       | proof _ _ = raise Same.SAME;
 
-  in Abst ((a, 0), Z, Same.commit (proof 0) prf) end;
+  in Abst (v, Z, Same.commit (proof 0) prf) end;
 
 fun forall_elim_proof thy t p = Appt (p, pure_term_of thy t);
 
