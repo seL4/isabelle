@@ -1332,8 +1332,8 @@ fun mash_learn_facts ctxt output (params as {debug, verbose, ...}) prover auto_l
       in
         if no_new_facts andalso not run_prover then
           if auto_level < 2 then
-            "No new " ^ (if run_prover then "automatic" else "Isar") ^ " proofs to learn" ^
-            (if auto_level = 0 andalso not run_prover then
+            "No new Isar proofs to learn" ^
+            (if auto_level = 0 then
                "\n\nHint: Try " ^ sendback learn_proverN ^ " to learn from an automatic prover"
              else
                "")
