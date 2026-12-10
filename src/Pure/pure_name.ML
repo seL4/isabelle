@@ -60,7 +60,7 @@ structure Var_Set = Set(Var_Table.Key);
 
 type thm = string * int;  (*base name for vector, selected field index*)
 
-val thm_ord = prod_ord string_ord int_ord;
+val thm_ord = pointer_eq_ord (prod_ord string_ord int_ord);
 
 val H: thm = ("H", 0);
 
