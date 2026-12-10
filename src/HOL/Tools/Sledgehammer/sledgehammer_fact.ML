@@ -104,24 +104,33 @@ val may_be_induction =
 (* TODO: get rid of *)
 fun normalize_vars t =
   let
-    fun normT (Type (s, Ts)) = fold_map normT Ts #>> curry Type s
-      | normT (TVar (z as (_, S))) =
-        (fn ((knownT, nT), accum) =>
-            (case find_index (equal z) knownT of
-              ~1 => (TVar ((Name.uu, nT), S), ((z :: knownT, nT + 1), accum))
-            | j => (TVar ((Name.uu, nT - j - 1), S), ((knownT, nT), accum))))
-      | normT (T as TFree _) = pair T
+    fun normT (Type (s, Ts)) st =
+        let val (Ts', st) = fold_map normT Ts st in (Type (s, Ts'), st) end
+      | normT (TVar (z as (_, S))) (st as ((knownT, nT), accum)) =
+        (case find_index (equal z) knownT of
+          ~1 => (TVar ((Name.uu, nT), S), ((z :: knownT, nT + 1), accum))
+        | j => (TVar ((Name.uu, nT - j - 1), S), st))
+      | normT (T as TFree _) st = (T, st)
 
-    fun norm (t $ u) = norm t ##>> norm u #>> op $
-      | norm (Const (s, T)) = normT T #>> curry Const s
-      | norm (Var (z as (_, T))) = normT T
-        #> (fn (T, (accumT, (known, n))) =>
+    fun norm (t $ u) st =
+        let
+          val (t', st) = norm t st
+          val (u', st) = norm u st
+        in (t' $ u', st) end
+      | norm (Const (s, T)) st = let val (T', st) = normT T st in (Const (s, T'), st) end
+      | norm (Var (z as (_, T))) st =
+        let val (T', st as (accumT, (known, n))) = normT T st in
           (case find_index (equal z) known of
-            ~1 => (Var ((Name.uu, n), T), (accumT, (z :: known, n + 1)))
-          | j => (Var ((Name.uu, n - j - 1), T), (accumT, (known, n)))))
-      | norm (Abs (_, T, t)) = norm t ##>> normT T #>> (fn (t, T) => Abs (Name.uu, T, t))
-      | norm (Bound j) = pair (Bound j)
-      | norm (Free (s, T)) = normT T #>> curry Free s
+            ~1 => (Var ((Name.uu, n), T'), (accumT, (z :: known, n + 1)))
+          | j => (Var ((Name.uu, n - j - 1), T'), st))
+        end
+      | norm (Abs (_, T, t)) st =
+        let
+          val (t', st) = norm t st
+          val (T', st) = normT T st
+        in (Abs (Name.uu, T', t'), st) end
+      | norm (t as Bound _) st = (t, st)
+      | norm (Free (s, T)) st = let val (T', st) = normT T st in (Free (s, T'), st) end
   in fst (norm t (([], 0), ([], 0))) end
 
 fun status_of_thm css name th =
