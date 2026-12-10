@@ -1588,11 +1588,11 @@ fun relevant_facts ctxt (params as {verbose, learn, fact_filter, timeout, ...}) 
             NONE => maybe_launch_thread false (length facts)
           | SOME {access_G, xtabs = ((num_facts0, _), _), ...} =>
             let
-              val is_in_access_G = is_fact_in_graph access_G o snd
+              fun count_unlearned (_, th) n = if is_fact_in_graph access_G th then n else n + 1
               val min_num_facts_to_learn = length facts - num_facts0
             in
               if min_num_facts_to_learn <= max_facts_to_learn_before_query then
-                (case length (filter_out is_in_access_G facts) of
+                (case fold count_unlearned facts 0 of
                   0 => ()
                 | num_facts_to_learn =>
                   if num_facts_to_learn <= max_facts_to_learn_before_query then
