@@ -43,7 +43,7 @@ fun typ_ord TU =
     | (TFree (a, S), TFree (b, S')) =>
         (case fast_string_ord (a, b) of EQUAL => sort_ord (S, S') | ord => ord)
     | (TVar (xi, S), TVar (yj, S')) =>
-        (case Var_Name.ord (xi, yj) of EQUAL => sort_ord (S, S') | ord => ord)
+        (case Pure_Name.fast_var_ord (xi, yj) of EQUAL => sort_ord (S, S') | ord => ord)
     | (T, U) => int_ord (cons_nr T, cons_nr U));
 
 end;
@@ -75,7 +75,7 @@ fun atoms_ord tu =
         (case atoms_ord (t1, u1) of EQUAL => atoms_ord (t2, u2) | ord => ord)
     | (Const (a, _), Const (b, _)) => fast_string_ord (a, b)
     | (Free (x, _), Free (y, _)) => fast_string_ord (x, y)
-    | (Var (xi, _), Var (yj, _)) => Var_Name.ord (xi, yj)
+    | (Var (xi, _), Var (yj, _)) => Pure_Name.fast_var_ord (xi, yj)
     | (Bound i, Bound j) => int_ord (i, j)
     | _ => EQUAL);
 
@@ -312,7 +312,7 @@ struct
 structure Term_Items = Pure_Items
 (
   type key = indexname * typ;
-  val ord = pointer_eq_ord (prod_ord Var_Name.ord Term_Ord.typ_ord);
+  val ord = pointer_eq_ord (prod_ord Pure_Name.fast_var_ord Term_Ord.typ_ord);
 );
 open Term_Items;
 
@@ -353,7 +353,7 @@ sig
 end =
 struct
 
-structure Term_Items = Pure_Items(type key = indexname val ord = Var_Name.ord);
+structure Term_Items = Pure_Items(type key = indexname val ord = Pure_Name.fast_var_ord);
 open Term_Items;
 
 val add_tvar_namesT = fold_atyps (fn TVar (xi, _) => add_set xi | _ => I);

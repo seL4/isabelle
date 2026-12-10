@@ -38,7 +38,7 @@ sig
   val trivial_proof: theory -> term -> Pure_Logic.proof
   val implies_intr_proof': Pure_Term.t -> Pure_Logic.proof -> Pure_Logic.proof
   val implies_intr_proof: theory -> term -> Pure_Logic.proof -> Pure_Logic.proof
-  val forall_intr_proof: theory -> typ -> Var_Name.T * term -> Pure_Logic.proof -> Pure_Logic.proof
+  val forall_intr_proof: theory -> typ -> Pure_Name.var * term -> Pure_Logic.proof -> Pure_Logic.proof
   val forall_elim_proof: theory -> term -> Pure_Logic.proof -> Pure_Logic.proof
   val of_class_proof: typ * class -> Pure_Logic.proof
   val reflexive_proof: theory -> typ -> term -> Pure_Logic.proof
@@ -49,15 +49,15 @@ sig
     Pure_Logic.proof -> Pure_Logic.proof -> Pure_Logic.proof
   val equal_elim_proof: theory -> term -> term ->
     Pure_Logic.proof -> Pure_Logic.proof -> Pure_Logic.proof
-  val abstract_rule_proof: theory -> typ -> typ -> Var_Name.T * term -> term -> term ->
+  val abstract_rule_proof: theory -> typ -> typ -> Pure_Name.var * term -> term -> term ->
     Pure_Logic.proof -> Pure_Logic.proof
   val combination_proof: theory -> typ -> typ -> term -> term -> term -> term ->
     Pure_Logic.proof -> Pure_Logic.proof -> Pure_Logic.proof
   val generalize_proof: Names.set * Names.set -> int -> Pure_Logic.proof -> Pure_Logic.proof
   val instantiate_proof: theory ->
-    ((Var_Name.T * sort) * typ) list * ((Var_Name.T * typ) * term) list ->
+    ((Pure_Name.var * sort) * typ) list * ((Pure_Name.var * typ) * term) list ->
     Pure_Logic.proof -> Pure_Logic.proof
-  val varifyT_proof: ((string * sort) * (Var_Name.T * sort)) list ->
+  val varifyT_proof: ((string * sort) * (Pure_Name.var * sort)) list ->
     Pure_Logic.proof -> Pure_Logic.proof
   val legacy_freezeT_proof: term -> Pure_Logic.proof -> Pure_Logic.proof
   val rotate_proof: theory -> term list -> term -> (string * typ) list ->
@@ -387,7 +387,7 @@ fun assume_proof thy A =
   Hypp (pure_term_of thy A);
 
 fun trivial_proof thy A =
-  Absp (Var_Name.H, pure_term_of thy A, BVp 0);
+  Absp (Pure_Name.H, pure_term_of thy A, BVp 0);
 
 fun implies_intr_proof' h prf =
   let
@@ -399,7 +399,7 @@ fun implies_intr_proof' h prf =
           (Appp (proof lev p, Same.commit (proof lev) q)
             handle Same.SAME => Appp (p, proof lev q))
       | proof _ _ = raise Same.SAME;
-  in Absp (Var_Name.H, h, Same.commit (proof 0) prf) end;
+  in Absp (Pure_Name.H, h, Same.commit (proof 0) prf) end;
 
 fun implies_intr_proof thy = implies_intr_proof' o pure_term_of thy;
 
@@ -684,7 +684,7 @@ fun lift_proof thy gprop inc prems prf =
       if b then (i - 1, j, Appp (p, BVp i)) else (i, j - 1, Appt (p, BV j));
 
     fun lift Ts bs i j (Const ("Pure.imp", _) $ A $ B) =
-          Absp (Var_Name.H, Same.commit (term Ts 0) (pure_term A), lift Ts (true :: bs) (i + 1) j B)
+          Absp (Pure_Name.H, Same.commit (term Ts 0) (pure_term A), lift Ts (true :: bs) (i + 1) j B)
       | lift Ts bs i j (Const ("Pure.all", _) $ Abs (a, T, t)) =
           let val T' = pure_type T
           in Abst ((a, 0), T', lift (T' :: Ts) (false :: bs) i (j + 1) t) end
@@ -699,7 +699,7 @@ fun lift_proof thy gprop inc prems prf =
 fun mk_asm_prf C i m =
   let
     fun imp _ i 0 = BVp i
-      | imp (APP (APP (CONST0 "Pure.imp", A), B)) i m = Absp (Var_Name.H, A, imp B (i + 1) (m - 1))
+      | imp (APP (APP (CONST0 "Pure.imp", A), B)) i m = Absp (Pure_Name.H, A, imp B (i + 1) (m - 1))
       | imp _ i _ = BVp i;
     fun all (APP (CONST1 ("Pure.all", _), ABS (a, T, t))) = Abst (a, T, all t)
       | all t = imp t (~ i) m
@@ -716,7 +716,7 @@ fun assumption_proof thy envir Bs Bi n visible prf =
   end;
 
 fun flatten_params_proof i j n (APP (APP (CONST0 "Pure.imp", A), B)) k =
-      Absp (Var_Name.H, A, flatten_params_proof (i + 1) j n B k)
+      Absp (Pure_Name.H, A, flatten_params_proof (i + 1) j n B k)
   | flatten_params_proof i j n (APP (CONST1 ("Pure.all", _), ABS (a, T, t))) k =
       Abst (a, T, flatten_params_proof i (j + 1) n t k)
   | flatten_params_proof i j n _ k =

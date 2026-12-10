@@ -8,7 +8,7 @@ signature BASIC_PURE_TERM =
 sig
   type class = string
   type sort = string list
-  type TV = Var_Name.T * sort
+  type TV = Pure_Name.var * sort
   datatype T =
       TV of TV
     | FUN of T * T
@@ -16,14 +16,14 @@ sig
     | CON0 of string
     | CON1 of string * T
     | CONN of string * T list
-  type FV = Var_Name.T * T
+  type FV = Pure_Name.var * T
   datatype t =
       FV of FV
     | BV of int
     | CONST0 of string
     | CONST1 of string * T
     | CONSTN of string * T list
-    | ABS of Var_Name.T * T * t
+    | ABS of Pure_Name.var * T * t
     | APP of t * t
     | OFCLASS of T * class
   val FUNs: T list * T -> T
@@ -78,7 +78,7 @@ struct
 
 type class = string;
 type sort = string list;
-type TV = Var_Name.T * sort;
+type TV = Pure_Name.var * sort;
 
 datatype T =  (* type *)
     TV of TV
@@ -88,7 +88,7 @@ datatype T =  (* type *)
   | CON1 of string * T         (*type constructor: 1 type argument*)
   | CONN of string * T list    (*type constructor: >= 2 type arguments*)
 
-type FV = Var_Name.T * T;
+type FV = Pure_Name.var * T;
 
 datatype t =  (* term *)
     FV of FV
@@ -96,7 +96,7 @@ datatype t =  (* term *)
   | CONST0 of string           (*monomorphic term constant*)
   | CONST1 of string * T       (*polymorphic term constant: 1 type argument*)
   | CONSTN of string * T list  (*polymorphic term constant: >= 2 type arguments*)
-  | ABS of Var_Name.T * T * t
+  | ABS of Pure_Name.var * T * t
   | APP of t * t
   | OFCLASS of T * class
 
@@ -279,7 +279,7 @@ fun type_ord TU =
   else
     (case TU of
       (TV (a, A), TV (b, B)) =>
-        (case Var_Name.ord (a, b) of EQUAL => sort_ord (A, B) | ord => ord)
+        (case Pure_Name.fast_var_ord (a, b) of EQUAL => sort_ord (A, B) | ord => ord)
     | (FUN (T, T'), FUN (U, U')) =>
         (case type_ord (T, U) of EQUAL => type_ord (T', U') | ord => ord)
     | (PROP, PROP) => EQUAL
@@ -325,7 +325,7 @@ fun atoms_ord tu =
     | (CONST0 a, CONST0 b) => fast_string_ord (a, b)
     | (CONST1 (a, _), CONST1 (b, _)) => fast_string_ord (a, b)
     | (CONSTN (a, _), CONSTN (b, _)) => fast_string_ord (a, b)
-    | (FV (a, _), FV (b, _)) => Var_Name.ord (a, b)
+    | (FV (a, _), FV (b, _)) => Pure_Name.fast_var_ord (a, b)
     | (BV i, BV j) => int_ord (i, j)
     | (OFCLASS (_, a), OFCLASS (_, b)) => fast_string_ord (a, b)
     | _ => EQUAL);
@@ -377,7 +377,7 @@ struct
 structure Pure_Items = Pure_Items
 (
   type key = Pure_Term.TV;
-  val ord = pointer_eq_ord (prod_ord Var_Name.ord Pure_Term.sort_ord);
+  val ord = pointer_eq_ord (prod_ord Pure_Name.fast_var_ord Pure_Term.sort_ord);
 );
 open Pure_Items;
 
@@ -397,7 +397,7 @@ struct
 structure Pure_Items = Pure_Items
 (
   type key = Pure_Term.FV;
-  val ord = pointer_eq_ord (prod_ord Var_Name.ord Pure_Term.type_ord);
+  val ord = pointer_eq_ord (prod_ord Pure_Name.fast_var_ord Pure_Term.type_ord);
 );
 open Pure_Items;
 

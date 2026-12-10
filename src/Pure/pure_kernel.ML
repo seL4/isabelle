@@ -31,19 +31,19 @@ sig
   val proof_hyps_of: cproof -> Pure_Termset.T
   val proof_axioms_of: cproof -> Symset.T
   val proof_oracles_of: cproof -> Symset.T
-  val proof_thms_of: cproof -> Pure_Logic.thm_name Inttab.table
+  val proof_thms_of: cproof -> Pure_Name.thm Inttab.table
   val certify_type: theory -> Pure_Term.T -> cT  (*exception Pure_Logic.FAILURE*)
   val certify_term': theory -> Pure_Term.T list -> Pure_Term.t -> ct  (*exception Pure_Logic.FAILURE*)
   val certify_term: theory -> Pure_Term.t -> ct  (*exception Pure_Logic.FAILURE*)
   val certify_proof': theory ->
     {check_hyp: Pure_Term.t -> bool,
      check_oracle: string -> bool,
-     check_thm: Pure_Logic.thm_proof_name -> bool} ->
+     check_thm: Pure_Logic.thm_name -> bool} ->
     Pure_Term.T list -> Pure_Term.t list -> Pure_Logic.proof -> cproof  (*exception Pure_Logic.FAILURE*)
   val certify_proof: theory ->
     {check_hyp: Pure_Term.t -> bool,
      check_oracle: string -> bool,
-     check_thm: Pure_Logic.thm_proof_name -> bool} ->
+     check_thm: Pure_Logic.thm_name -> bool} ->
     Pure_Logic.proof -> cproof  (*exception Pure_Logic.FAILURE*)
   val check_type_context: theory -> cT -> unit  (*exception FAILURE*)
   val check_term_context: theory -> ct -> unit  (*exception FAILURE*)
@@ -234,7 +234,7 @@ datatype cproof =
     hyps: Pure_Termset.T,
     axioms: Symset.T,
     oracles: Symset.T,
-    thms: Pure_Logic.thm_name Inttab.table};
+    thms: Pure_Name.thm Inttab.table};
 
 exception FAILURE of string * Context.theory list * cT list * ct list * cproof list;
 
@@ -286,7 +286,7 @@ fun certify_proof' thy {check_oracle, check_thm, check_hyp} =
 
     val seen_axioms = Unsynchronized.ref Symset.empty;
     val seen_oracles = Unsynchronized.ref Symset.empty;
-    val seen_thms = Unsynchronized.ref (Inttab.empty: Pure_Logic.thm_name Inttab.table);
+    val seen_thms = Unsynchronized.ref (Inttab.empty: Pure_Name.thm Inttab.table);
     val seen_hyps = Unsynchronized.ref Pure_Termset.empty;
 
     fun term_check bs ps prf =

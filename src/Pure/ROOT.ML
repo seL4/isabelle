@@ -108,7 +108,7 @@ ML_file "ML/ml_profiling.ML";
 
 subsection "The pure logic behind Isabelle/Pure";
 
-ML_file "var_name.ML";
+ML_file "pure_name.ML";
 ML_file "pure_items.ML";
 ML_file "pure_term.ML";
 ML_file "pure_logic.ML";
