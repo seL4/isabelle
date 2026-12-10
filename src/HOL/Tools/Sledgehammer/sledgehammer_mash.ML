@@ -173,12 +173,15 @@ fun scaled_avg_of f xs =
     | (sum, n) => Real.ceil (100000000.0 * sum) div n)
   end
 
-fun avg [] = 0.0
-  | avg xs = fold (curry (op +)) xs 0.0 / Real.fromInt (length xs)
-
 fun normalize_scores _ [] = []
   | normalize_scores max_facts xs =
-    map (apsnd (curry (op *) (1.0 / avg (map snd (take max_facts xs))))) xs
+    let
+      fun add (_, score) (sum, n) = (sum + score, n + 1)
+      val (sum, n) = fold add (take max_facts xs) (0.0, 0)
+      val avg = if n = 0 then 0.0 else sum / Real.fromInt n
+    in
+      map (apsnd (curry (op *) (1.0 / avg))) xs
+    end
 
 in
 
