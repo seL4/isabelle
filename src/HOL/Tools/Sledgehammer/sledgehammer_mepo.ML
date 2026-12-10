@@ -420,9 +420,13 @@ fun relevance_filter ctxt thres0 decay max_facts
     val thy = Proof_Context.theory_of ctxt
     val const_tab = fold (count_fact_consts thy fudge) facts Symtab.empty
     val add_pconsts = add_pconsts_in_term thy
-    val chained_ts =
-      facts |> map_filter (try (fn ((_, (Chained, _)), th) => Thm.prop_of th))
-    val chained_const_tab = Symtab.empty |> fold add_pconsts chained_ts
+    val chained_const_tab =
+      let
+        fun add_chained_pconsts ((_, (Chained, _)), th) = add_pconsts (Thm.prop_of th)
+          | add_chained_pconsts _ = I
+      in
+        fold add_chained_pconsts facts Symtab.empty
+      end
     val goal_const_tab =
       Symtab.empty
       |> fold add_pconsts hyp_ts
