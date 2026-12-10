@@ -162,8 +162,16 @@ fun str_of_mash_algorithm MaSh_NB = "nb"
   | str_of_mash_algorithm MaSh_NB_Ext = "nb_ext"
   | str_of_mash_algorithm MaSh_kNN_Ext = "knn_ext"
 
-fun scaled_avg [] = 0
-  | scaled_avg xs = Real.ceil (100000000.0 * fold (curry (op +)) xs 0.0) div length xs
+local
+
+fun scaled_avg_of f xs =
+  let
+    fun add x (sum, n) = (case f x of SOME y => (sum + y, n + 1) | NONE => (sum, n))
+  in
+    (case fold add xs (0.0, 0) of
+      (_, 0) => 0
+    | (sum, n) => Real.ceil (100000000.0 * sum) div n)
+  end
 
 fun avg [] = 0.0
   | avg xs = fold (curry (op +)) xs 0.0 / Real.fromInt (length xs)
@@ -171,6 +179,8 @@ fun avg [] = 0.0
 fun normalize_scores _ [] = []
   | normalize_scores max_facts xs =
     map (apsnd (curry (op *) (1.0 / avg (map snd (take max_facts xs))))) xs
+
+in
 
 fun mesh_facts maybe_distinct _ max_facts [(_, (sels, unks))] =
     map fst (take max_facts sels) @ take (max_facts - length sels) unks
@@ -184,12 +194,14 @@ fun mesh_facts maybe_distinct _ max_facts [(_, (sels, unks))] =
           SOME (_, score) => SOME (global_weight * score)
         | NONE => if member fact_eq unks fact then NONE else SOME 0.0)
 
-      fun weight_of fact = mess |> map_filter (score_in fact) |> scaled_avg
+      fun weight_of fact = scaled_avg_of (score_in fact) mess
     in
       fold (union fact_eq o map fst o take max_facts o fst o snd) mess []
       |> map (`weight_of) |> sort (int_ord o apply2 fst o swap)
       |> take max_facts |> map snd
     end
+
+end
 
 fun smooth_weight_of_fact rank = Math.pow (1.3, 15.5 - 0.2 * Real.fromInt rank) + 15.0 (* FUDGE *)
 fun steep_weight_of_fact rank = Math.pow (0.62, log2 (Real.fromInt (rank + 1))) (* FUDGE *)
