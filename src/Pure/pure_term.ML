@@ -129,7 +129,7 @@ fun mk_type T = CONST1 ("Pure.type", T);
 
 (* quasi-abstract views *)
 
-fun unnamed_tvar i : TV = (("", i), []);
+fun unnamed_tvar i : TV = (Pure_Name.unnamed_var i, []);
 val unnamed_tvar0 = unnamed_tvar 0;
 
 fun make_type ("fun", [A, B]) = FUN (A, B)

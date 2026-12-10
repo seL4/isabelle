@@ -30,6 +30,7 @@ sig
   val fast_var_ord: var ord
   structure Var_Table: TABLE
   structure Var_Set: SET
+  val unnamed_var: int -> var
   type thm = string * int
   val thm_ord: thm ord
   structure Thm_Table: TABLE
@@ -56,6 +57,8 @@ fun fast_var_ord (a: var, b: var) =
 
 structure Var_Table = Table(type key = var val ord = fast_var_ord);
 structure Var_Set = Set(Var_Table.Key);
+
+fun unnamed_var i : var = ("", i);
 
 
 (* thm: global or local facts *)
