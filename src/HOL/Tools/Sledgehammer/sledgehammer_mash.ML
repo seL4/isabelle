@@ -834,7 +834,7 @@ fun type_feature_of s = "t" ^ s
 fun class_feature_of s = "s" ^ s
 val local_feature = "local"
 
-fun crude_thm_ord ctxt =
+fun gen_crude_thm_ord ctxt thm_of nickname_of =
   let
     val ancestor_lengths =
       fold (fn thy => Symtab.update (Context.theory_base_name thy, length (Context.ancestors_of thy)))
@@ -854,11 +854,11 @@ fun crude_thm_ord ctxt =
         | _ => string_ord (apply2 (Context.theory_id_name {long = false}) p))
   in
     fn p =>
-      (case crude_theory_ord (apply2 Thm.theory_id p) of
+      (case crude_theory_ord (apply2 (Thm.theory_id o thm_of) p) of
         EQUAL =>
         (* The hack below is necessary because of odd dependencies that are not reflected in the theory
            comparison. *)
-        let val q = apply2 nickname_of_thm p in
+        let val q = apply2 nickname_of p in
           (* Hack to put "xxx_def" before "xxxI" and "xxxE" *)
           (case bool_ord (apply2 (String.isSuffix "_def") (swap q)) of
             EQUAL => string_ord q
@@ -866,6 +866,8 @@ fun crude_thm_ord ctxt =
         end
       | ord => ord)
   end;
+
+fun crude_thm_ord ctxt = gen_crude_thm_ord ctxt I nickname_of_thm
 
 val thm_less_eq = Context.subthy_id o apply2 Thm.theory_id
 fun thm_less p = thm_less_eq p andalso not (thm_less_eq (swap p))
@@ -1507,7 +1509,9 @@ fun mash_learn ctxt output (params as {provers, timeout, induction_rules, ...}) 
     val facts =
       nearly_all_facts ctxt (induction_rules = SOME Instantiate) fact_override
         Keyword.empty_keywords css chained [] \<^prop>\<open>True\<close>
-      |> sort (crude_thm_ord ctxt o apply2 snd o swap)
+      |> map (fn fact as (_, th) => (nickname_of_thm th, fact))
+      |> sort (gen_crude_thm_ord ctxt (snd o snd) fst o swap)
+      |> map snd
     val num_facts = length facts
     val prover = hd provers
 
