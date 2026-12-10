@@ -457,14 +457,14 @@ fun relevance_filter ctxt thres0 decay max_facts
                 else
                   apsnd (cons (ax, old_weight))
 
+              fun invalidate_if_dirty (ax as (_, consts), old_weight) =
+                (ax, if exists is_dirty consts then NONE else SOME old_weight)
+
               val (hopeful_rejects, hopeless_rejects) =
                 ([], [])
                 |> fold classify rejects
                 |> fold classify hopeless
-                |>> append (more_rejects
-                            |> map (fn (ax as (_, consts), old_weight) =>
-                                       (ax, if exists is_dirty consts then NONE
-                                            else SOME old_weight)))
+                |>> fold_rev (cons o invalidate_if_dirty) more_rejects
               val thres = 1.0 - (1.0 - thres) * Math.pow (decay, Real.fromInt (length accepts))
               val remaining_max = remaining_max - length accepts
             in
