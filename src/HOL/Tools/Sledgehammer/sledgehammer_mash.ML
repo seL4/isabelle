@@ -188,7 +188,7 @@ fun mesh_facts maybe_distinct _ max_facts [(_, (sels, unks))] =
     in
       fold (union fact_eq o map fst o take max_facts o fst o snd) mess []
       |> map (`weight_of) |> sort (int_ord o apply2 fst o swap)
-      |> map snd |> take max_facts
+      |> take max_facts |> map snd
     end
 
 fun smooth_weight_of_fact rank = Math.pow (1.3, 15.5 - 0.2 * Real.fromInt rank) + 15.0 (* FUDGE *)
