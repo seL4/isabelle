@@ -180,11 +180,9 @@ fun mesh_facts maybe_distinct _ max_facts [(_, (sels, unks))] =
       val mess = mess |> map (apsnd (apfst (normalize_scores max_facts)))
 
       fun score_in fact (global_weight, (sels, unks)) =
-        let val score_at = try (nth sels) #> Option.map (fn (_, score) => global_weight * score) in
-          (case find_index (curry fact_eq fact o fst) sels of
-            ~1 => if member fact_eq unks fact then NONE else SOME 0.0
-          | rank => score_at rank)
-        end
+        (case find_first (curry fact_eq fact o fst) sels of
+          SOME (_, score) => SOME (global_weight * score)
+        | NONE => if member fact_eq unks fact then NONE else SOME 0.0)
 
       fun weight_of fact = mess |> map_filter (score_in fact) |> scaled_avg
     in
