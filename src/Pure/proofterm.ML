@@ -1087,11 +1087,11 @@ fun assumption_proof Bs Bi n prf =
 
 (* composition of object rule with proof state *)
 
-fun flatten_params_proof i j n (Const ("Pure.imp", _) $ A $ B, k) =
-      AbsP ("H", NONE (*A*), flatten_params_proof (i+1) j n (B, k))
-  | flatten_params_proof i j n (Const ("Pure.all", _) $ Abs (a, T, t), k) =
-      Abst (a, NONE (*T*), flatten_params_proof i (j+1) n (t, k))
-  | flatten_params_proof i j n (_, k) = proof_combP (proof_combt (PBound (k+i),
+fun flatten_params_proof i j n (Const ("Pure.imp", _) $ A $ B) k =
+      AbsP ("H", NONE (*A*), flatten_params_proof (i+1) j n B k)
+  | flatten_params_proof i j n (Const ("Pure.all", _) $ Abs (a, T, t)) k =
+      Abst (a, NONE (*T*), flatten_params_proof i (j+1) n t k)
+  | flatten_params_proof i j n _ k = proof_combP (proof_combt (PBound (k+i),
       map Bound (j-1 downto 0)), map PBound (remove (op =) (i-n) (i-1 downto 0)));
 
 fun bicompose_proof env smax flatten Bs As A oldAs n m rprf sprf =
@@ -1101,13 +1101,14 @@ fun bicompose_proof env smax flatten Bs As A oldAs n m rprf sprf =
 
     val lb = length Bs;
     val la = length As;
+    val bs = la - 1 downto 0;
 
     fun proof p =
       mk_AbsP (map normt (Bs @ As)) (proof_combP (sprf,
         map PBound (lb + la - 1 downto la)) %%
-          proof_combP (p, (if n>0 then [mk_asm_prf (the A) n m] else []) @
-            map (if flatten then flatten_params_proof 0 0 n else PBound o snd)
-              (oldAs ~~ (la - 1 downto 0))));
+          proof_combP (p,
+            (if n > 0 then [mk_asm_prf (the A) n m] else []) @
+            (if flatten then map2 (flatten_params_proof 0 0 n) oldAs bs else map PBound bs)));
   in
     if Envir.is_empty env then proof rprf
     else if Envir.above env smax
