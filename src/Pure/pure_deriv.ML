@@ -733,15 +733,17 @@ fun bicompose_proof thy env smax flatten Bs As A oldAs n m visible rprf sprf =
     val la = length As;
     val bs = la - 1 downto 0;
 
-    fun proof p q =
+    fun proof p =
       Absps (map normt (Bs @ As))
-        (Appp (Appps (q, map BVp (lb + la - 1 downto la)),
+        (Appp (Appps (sprf, map BVp (lb + la - 1 downto la)),
           Appps (p,
-            (if n > 0 then [mk_asm_prf (normt (the A)) n m] else []) @
-            (if flatten then map2 (flatten_params_proof 0 0 n o normt) oldAs bs else map BVp bs))));
+            (if n > 0 then [mk_asm_prf (pure_term (the A)) n m] else []) @
+            (if flatten then map2 (flatten_params_proof 0 0 n o pure_term) oldAs bs else map BVp bs))));
   in
-    if Envir.is_empty env then proof rprf sprf
-    else proof (normp rprf) (if Envir.above env smax then sprf else normp sprf)
+    if Envir.is_empty env then proof rprf
+    else if Envir.above env smax
+    then proof (normp rprf)
+    else normp (proof rprf)
   end;
 
 
