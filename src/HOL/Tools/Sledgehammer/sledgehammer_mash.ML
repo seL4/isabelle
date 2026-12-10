@@ -1419,9 +1419,9 @@ fun mash_learn_facts ctxt output (params as {debug, verbose, ...}) prover auto_l
               else
                 let
                   val new_facts = facts
+                    |> filter_out is_in_access_G
                     |> sort (crude_thm_ord ctxt o apply2 snd)
                     |> map (pair []) (* ignore parents *)
-                    |> filter_out (is_in_access_G o snd)
                   val (learns, (num_nontrivial, _, _)) =
                     ([], (0, next_commit_time (), false))
                     |> fold learn_new_fact new_facts
