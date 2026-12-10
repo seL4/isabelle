@@ -32,6 +32,8 @@ sig
   structure Var_Set: SET
   type thm = string * int
   val thm_ord: thm ord
+  structure Thm_Table: TABLE
+  structure Thm_Set: SET
   val H: thm
 end;
 
@@ -61,6 +63,9 @@ structure Var_Set = Set(Var_Table.Key);
 type thm = string * int;  (*base name for vector, selected field index*)
 
 val thm_ord = pointer_eq_ord (prod_ord string_ord int_ord);
+
+structure Thm_Table = Table(type key = thm val ord = thm_ord);
+structure Thm_Set = Set(Thm_Table.Key);
 
 val H: thm = ("H", 0);
 

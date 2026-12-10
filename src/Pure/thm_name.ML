@@ -42,8 +42,8 @@ struct
 type T = Pure_Name.thm;
 val ord = Pure_Name.thm_ord;
 
-structure Set = Set(type key = T val ord = ord);
-structure Table = Table(Set.Key);
+structure Set = Pure_Name.Thm_Set;
+structure Table = Pure_Name.Thm_Table;
 
 val empty: T = ("", 0);
 fun is_empty ((a, _): T) = a = "";
