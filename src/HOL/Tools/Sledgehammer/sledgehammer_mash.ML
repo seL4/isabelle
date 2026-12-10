@@ -1410,14 +1410,13 @@ fun mash_learn_facts ctxt output (params as {debug, verbose, ...}) prover auto_l
                  ())
 
             fun learn_new_fact _ (accum as (_, (_, _, true))) = accum
-              | learn_new_fact (parents, ((_, stature as (_, status)), th))
+              | learn_new_fact (name, ((_, stature as (_, status)), th))
                   (learns, (num_nontrivial, next_commit, _)) =
                 let
-                  val name = nickname_of_thm th
                   val feats = features_of ctxt (Thm.theory_base_name th) stature [Thm.prop_of th]
                   val deps = these (deps_of status th)
                   val num_nontrivial = num_nontrivial |> not (null deps) ? Integer.add 1
-                  val learns = (name, parents, feats, deps) :: learns
+                  val learns = (name, [] (* ignore parents *), feats, deps) :: learns
                   val (learns, next_commit) =
                     if Timer.checkRealTimer timer > next_commit then
                       (commit false learns [] []; ([], next_commit_time ()))
@@ -1433,10 +1432,13 @@ fun mash_learn_facts ctxt output (params as {debug, verbose, ...}) prover auto_l
                 (0, 0)
               else
                 let
+                  fun named_if_new (fact as (_, th)) =
+                    let val name = nickname_of_thm th in
+                      if Graph.defined access_G name then NONE else SOME (name, fact)
+                    end
                   val new_facts = facts
-                    |> filter_out is_in_access_G
-                    |> sort (crude_thm_ord ctxt o apply2 snd)
-                    |> map (pair []) (* ignore parents *)
+                    |> map_filter named_if_new
+                    |> sort (gen_crude_thm_ord ctxt (snd o snd) fst)
                   val (learns, (num_nontrivial, _, _)) =
                     ([], (0, next_commit_time (), false))
                     |> fold learn_new_fact new_facts
