@@ -445,9 +445,7 @@ fun relevance_filter ctxt thres0 decay max_facts
             let
               val (accepts, more_rejects) =
                 take_most_relevant ctxt max_facts remaining_max fudge candidates
-              val sps = maps (snd o fst) accepts
-              val rel_const_tab' =
-                rel_const_tab |> fold add_pconst_to_table sps
+              val rel_const_tab' = fold (fold add_pconst_to_table o snd o fst) accepts rel_const_tab
 
               fun is_dirty (s, _) = Symtab.lookup rel_const_tab' s <> Symtab.lookup rel_const_tab s
 
