@@ -323,7 +323,7 @@ fun run_actions actions qualifier loaded_theories =
     (* Functions to run before each goal must not run while actions are still running on
        previous goals (e.g., because they change some global state); this requires parallel
        groups that do not span several goals (trivially the case for groups of size 1). *)
-    val per_goal = mirabelle_parallel_group_per_goal orelse mirabelle_parallel_group_size <= 1;
+    val per_goal = mirabelle_parallel_group_per_goal orelse mirabelle_parallel_group_size = 1;
     val _ =
       if per_goal then
         ()
@@ -371,15 +371,21 @@ fun run_actions actions qualifier loaded_theories =
             end);
 
         fun pairs_of command = map (rpair command) contexts;
+
+        (* a group size of 0 (or less) means unbounded groups *)
+        fun chop_parallel_groups [] = []
+          | chop_parallel_groups pairs =
+              if mirabelle_parallel_group_size <= 0 then [pairs]
+              else chop_groups mirabelle_parallel_group_size pairs;
       in
         if per_goal then
           goals |> maps (fn command =>
-            (case chop_groups mirabelle_parallel_group_size (pairs_of command) of
+            (case chop_parallel_groups (pairs_of command) of
               [] => []
             | group :: groups => (SOME command, group) :: map (pair NONE) groups))
         else
           maps pairs_of goals
-          |> chop_groups mirabelle_parallel_group_size
+          |> chop_parallel_groups
           |> map (pair NONE)
       end;
 
