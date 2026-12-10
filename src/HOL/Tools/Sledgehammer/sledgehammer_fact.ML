@@ -104,33 +104,54 @@ val may_be_induction =
 (* TODO: get rid of *)
 fun normalize_vars t =
   let
-    fun normT (Type (s, Ts)) st =
-        let val (Ts', st) = fold_map normT Ts st in (Type (s, Ts'), st) end
-      | normT (TVar (z as (_, S))) (st as ((knownT, nT), accum)) =
-        (case find_index (equal z) knownT of
-          ~1 => (TVar ((Name.uu, nT), S), ((z :: knownT, nT + 1), accum))
-        | j => (TVar ((Name.uu, nT - j - 1), S), st))
-      | normT (T as TFree _) st = (T, st)
+    fun renameT T xi xi' S = if xi' = xi then T else TVar (xi', S)
 
-    fun norm (t $ u) st =
-        let
-          val (t', st) = norm t st
-          val (u', st) = norm u st
-        in (t' $ u', st) end
-      | norm (Const (s, T)) st = let val (T', st) = normT T st in (Const (s, T'), st) end
-      | norm (Var (z as (_, T))) st =
-        let val (T', st as (accumT, (known, n))) = normT T st in
-          (case find_index (equal z) known of
-            ~1 => (Var ((Name.uu, n), T'), (accumT, (z :: known, n + 1)))
-          | j => (Var ((Name.uu, n - j - 1), T'), st))
+    fun normT (T as Type (s, Ts)) st =
+        let val (Ts', st) = normTs Ts st in
+          (if pointer_eq (Ts', Ts) then T else Type (s, Ts'), st)
         end
-      | norm (Abs (_, T, t)) st =
+      | normT (T as TVar (z as (xi, S))) (st as ((knownT, nT), accum)) =
+        (case find_index (equal z) knownT of
+          ~1 => (renameT T xi (Name.uu, nT) S, ((z :: knownT, nT + 1), accum))
+        | j => (renameT T xi (Name.uu, nT - j - 1) S, st))
+      | normT (T as TFree _) st = (T, st)
+    and normTs (Ts as T :: Us) st =
         let
-          val (t', st) = norm t st
           val (T', st) = normT T st
-        in (Abs (Name.uu, T', t'), st) end
+          val (Us', st) = normTs Us st
+        in (if pointer_eq (T', T) andalso pointer_eq (Us', Us) then Ts else T' :: Us', st) end
+      | normTs [] st = ([], st)
+
+    fun norm (t as t1 $ t2) st =
+        let
+          val (t1', st) = norm t1 st
+          val (t2', st) = norm t2 st
+        in (if pointer_eq (t1', t1) andalso pointer_eq (t2', t2) then t else t1' $ t2', st) end
+      | norm (t as Const (s, T)) st =
+        let val (T', st) = normT T st in (if pointer_eq (T', T) then t else Const (s, T'), st) end
+      | norm (t as Var (z as (xi, T))) st =
+        let
+          val (T', st as (accumT, (known, n))) = normT T st
+          fun rename xi' = if xi' = xi andalso pointer_eq (T', T) then t else Var (xi', T')
+        in
+          (case find_index (equal z) known of
+            ~1 => (rename (Name.uu, n), (accumT, (z :: known, n + 1)))
+          | j => (rename (Name.uu, n - j - 1), st))
+        end
+      | norm (t as Abs (x, T, u)) st =
+        let
+          val (u', st) = norm u st
+          val (T', st) = normT T st
+        in
+          (if x = Name.uu andalso pointer_eq (u', u) andalso pointer_eq (T', T) then
+             t
+           else
+             Abs (Name.uu, T', u'),
+           st)
+        end
       | norm (t as Bound _) st = (t, st)
-      | norm (Free (s, T)) st = let val (T', st) = normT T st in (Free (s, T'), st) end
+      | norm (t as Free (s, T)) st =
+        let val (T', st) = normT T st in (if pointer_eq (T', T) then t else Free (s, T'), st) end
   in fst (norm t (([], 0), ([], 0))) end
 
 fun status_of_thm css name th =
