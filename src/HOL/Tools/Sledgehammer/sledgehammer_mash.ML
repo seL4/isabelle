@@ -1141,7 +1141,7 @@ fun attach_parents_to_facts _ [] = []
       |> drop (length old_facts)
     end
 
-fun is_fact_in_graph access_G = can (Graph.get_node access_G) o nickname_of_thm
+fun is_fact_in_graph access_G = Graph.defined access_G o nickname_of_thm
 
 val chained_feature_factor = 0.5 (* FUDGE *)
 val extra_feature_factor = 0.1 (* FUDGE *)
