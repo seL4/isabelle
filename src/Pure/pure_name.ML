@@ -67,4 +67,3 @@ val H: thm = ("H", 0);
 end;
 
 structure Vartab = Pure_Name.Var_Table;
-structure Var_Graph = Graph(Vartab.Key);
