@@ -104,55 +104,61 @@ val may_be_induction =
 (* TODO: get rid of *)
 fun normalize_vars t =
   let
-    fun renameT T xi xi' S = if xi' = xi then T else TVar (xi', S)
+    (* variables are numbered in the order of their first occurrence *)
+    local
+      val knownT = Unsynchronized.ref ([] : (indexname * sort) list)
+      val nT = Unsynchronized.ref 0
+      val known = Unsynchronized.ref ([] : (indexname * typ) list)
+      val n = Unsynchronized.ref 0
 
-    fun normT (T as Type (s, Ts)) st =
-        let val (Ts', st) = normTs Ts st in
-          (if pointer_eq (Ts', Ts) then T else Type (s, Ts'), st)
-        end
-      | normT (T as TVar (z as (xi, S))) (st as ((knownT, nT), accum)) =
-        (case find_index (equal z) knownT of
-          ~1 => (renameT T xi (Name.uu, nT) S, ((z :: knownT, nT + 1), accum))
-        | j => (renameT T xi (Name.uu, nT - j - 1) S, st))
-      | normT (T as TFree _) st = (T, st)
-    and normTs (Ts as T :: Us) st =
-        let
-          val (T', st) = normT T st
-          val (Us', st) = normTs Us st
-        in (if pointer_eq (T', T) andalso pointer_eq (Us', Us) then Ts else T' :: Us', st) end
-      | normTs [] st = ([], st)
+      fun index_of known n z =
+        (case find_index (equal z) (! known) of
+          ~1 => (known := z :: ! known; n := ! n + 1; ! n - 1)
+        | j => ! n - j - 1)
+    in
+      fun indexT z = index_of knownT nT z
+      fun index z = index_of known n z
+    end
 
-    fun norm (t as t1 $ t2) st =
+    (* The order of the "val" bindings below determines the numbering of the variables. *)
+    fun normT (T as Type (s, Ts)) =
+        let val Ts' = normTs Ts in if pointer_eq (Ts', Ts) then T else Type (s, Ts') end
+      | normT (T as TVar (z as (xi, S))) =
+        let val xi' = (Name.uu, indexT z) in if xi' = xi then T else TVar (xi', S) end
+      | normT (T as TFree _) = T
+    and normTs (Ts as T :: Us) =
         let
-          val (t1', st) = norm t1 st
-          val (t2', st) = norm t2 st
-        in (if pointer_eq (t1', t1) andalso pointer_eq (t2', t2) then t else t1' $ t2', st) end
-      | norm (t as Const (s, T)) st =
-        let val (T', st) = normT T st in (if pointer_eq (T', T) then t else Const (s, T'), st) end
-      | norm (t as Var (z as (xi, T))) st =
+          val T' = normT T
+          val Us' = normTs Us
+        in if pointer_eq (T', T) andalso pointer_eq (Us', Us) then Ts else T' :: Us' end
+      | normTs [] = []
+
+    fun norm (t as t1 $ t2) =
         let
-          val (T', st as (accumT, (known, n))) = normT T st
-          fun rename xi' = if xi' = xi andalso pointer_eq (T', T) then t else Var (xi', T')
+          val t1' = norm t1
+          val t2' = norm t2
+        in if pointer_eq (t1', t1) andalso pointer_eq (t2', t2) then t else t1' $ t2' end
+      | norm (t as Const (s, T)) =
+        let val T' = normT T in if pointer_eq (T', T) then t else Const (s, T') end
+      | norm (t as Var (z as (xi, T))) =
+        let
+          val T' = normT T
+          val xi' = (Name.uu, index z)
+        in if xi' = xi andalso pointer_eq (T', T) then t else Var (xi', T') end
+      | norm (t as Abs (x, T, u)) =
+        let
+          val u' = norm u
+          val T' = normT T
         in
-          (case find_index (equal z) known of
-            ~1 => (rename (Name.uu, n), (accumT, (z :: known, n + 1)))
-          | j => (rename (Name.uu, n - j - 1), st))
+          if x = Name.uu andalso pointer_eq (u', u) andalso pointer_eq (T', T) then
+            t
+          else
+            Abs (Name.uu, T', u')
         end
-      | norm (t as Abs (x, T, u)) st =
-        let
-          val (u', st) = norm u st
-          val (T', st) = normT T st
-        in
-          (if x = Name.uu andalso pointer_eq (u', u) andalso pointer_eq (T', T) then
-             t
-           else
-             Abs (Name.uu, T', u'),
-           st)
-        end
-      | norm (t as Bound _) st = (t, st)
-      | norm (t as Free (s, T)) st =
-        let val (T', st) = normT T st in (if pointer_eq (T', T) then t else Free (s, T'), st) end
-  in fst (norm t (([], 0), ([], 0))) end
+      | norm (t as Bound _) = t
+      | norm (t as Free (s, T)) =
+        let val T' = normT T in if pointer_eq (T', T) then t else Free (s, T') end
+  in norm t end
 
 fun status_of_thm css name th =
   if Termtab.is_empty css then
