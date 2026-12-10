@@ -343,11 +343,14 @@ fun fact_weight fudge stature const_tab rel_const_tab chained_const_tab
       0.0
     else
       let
-        val irrel = irrel |> filter_out (pconst_mem swap rel)
-        val rel_weight = 0.0 |> fold (curry (op +) o rel_pconst_weight fudge const_tab) rel
-        val irrel_weight =
-          ~ (stature_bonus fudge stature)
-          |> fold (curry (op +) o irrel_pconst_weight fudge const_tab chained_const_tab) irrel
+        fun add_rel_weight c weight = rel_pconst_weight fudge const_tab c + weight
+        fun add_irrel_weight c weight =
+          if pconst_mem swap rel c then
+            weight
+          else
+            irrel_pconst_weight fudge const_tab chained_const_tab c + weight
+        val rel_weight = fold add_rel_weight rel 0.0
+        val irrel_weight = fold add_irrel_weight irrel (~ (stature_bonus fudge stature))
         val res = rel_weight / (rel_weight + irrel_weight)
       in
         if Real.isFinite res then res else 0.0
