@@ -451,15 +451,20 @@ fun relevance_filter ctxt thres0 decay max_facts
 
               fun is_dirty (s, _) = Symtab.lookup rel_const_tab' s <> Symtab.lookup rel_const_tab s
 
+              fun classify (ax as (_, consts), old_weight) =
+                if exists is_dirty consts then
+                  apfst (cons (ax, NONE))
+                else
+                  apsnd (cons (ax, old_weight))
+
               val (hopeful_rejects, hopeless_rejects) =
-                 (rejects @ hopeless, ([], []))
-                 |-> fold (fn (ax as (_, consts), old_weight) =>
-                   if exists is_dirty consts then apfst (cons (ax, NONE))
-                   else apsnd (cons (ax, old_weight)))
-                 |>> append (more_rejects
-                             |> map (fn (ax as (_, consts), old_weight) =>
-                                        (ax, if exists is_dirty consts then NONE
-                                             else SOME old_weight)))
+                ([], [])
+                |> fold classify rejects
+                |> fold classify hopeless
+                |>> append (more_rejects
+                            |> map (fn (ax as (_, consts), old_weight) =>
+                                       (ax, if exists is_dirty consts then NONE
+                                            else SOME old_weight)))
               val thres = 1.0 - (1.0 - thres) * Math.pow (decay, Real.fromInt (length accepts))
               val remaining_max = remaining_max - length accepts
             in
