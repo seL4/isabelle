@@ -73,5 +73,3 @@ structure Thm_Set = Set(Thm_Table.Key);
 val H: thm = ("H", 0);
 
 end;
-
-structure Vartab = Pure_Name.Var_Table;

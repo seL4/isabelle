@@ -344,6 +344,8 @@ val add_free_names = fold_aterms (fn Free (x, _) => add_set x | _ => I);
 end;
 
 
+structure Vartab = Pure_Name.Var_Table;
+
 structure Indexnames:
 sig
   include PURE_ITEMS
@@ -353,7 +355,7 @@ sig
 end =
 struct
 
-structure Term_Items = Pure_Items(type key = indexname val ord = Pure_Name.fast_var_ord);
+structure Term_Items = Pure_Items(Vartab.Key);
 open Term_Items;
 
 val add_tvar_namesT = fold_atyps (fn TVar (xi, _) => add_set xi | _ => I);
