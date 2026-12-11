@@ -362,12 +362,18 @@ fun type_check context tm =
 
 fun err msg = raise TYPE (msg, [], []);
 
+fun check_free x =
+  if Long_Name.is_qualified x
+  then err ("Malformed variable: " ^ quote x) else ();
+
+fun check_var (x, i) =
+  if Long_Name.is_qualified x orelse i < 0
+  then err ("Malformed variable: " ^ quote (Term.string_of_vname (x, i))) else ();
+
 fun check_vars (t $ u) = (check_vars t; check_vars u)
   | check_vars (Abs (_, _, t)) = check_vars t
-  | check_vars (Free (x, _)) =
-      if Long_Name.is_qualified x then err ("Malformed variable: " ^ quote x) else ()
-  | check_vars (Var (xi as (_, i), _)) =
-      if i < 0 then err ("Malformed variable: " ^ quote (Term.string_of_vname xi)) else ()
+  | check_vars (Free (x, _)) = check_free x
+  | check_vars (Var (xi, _)) = check_var xi
   | check_vars _ = ();
 
 in
