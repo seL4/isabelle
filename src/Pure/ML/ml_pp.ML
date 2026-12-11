@@ -106,17 +106,14 @@ fun prt_apps name = Pretty.enum "," (name ^ " (") ")";
 fun prt_pure_type (dp: FixedInt.int) T =
   if dp <= 0 then Pretty.dots
   else
-    (case Pure_Term.strip_FUNs T of
-      ([], FUN _) => raise Match
-    | ([a], b) => prt_app "FUN" (Pretty.from_ML (ML_system_pretty ((a, b), dp - 1)))
-    | (a as _ :: _, b) => prt_app "FUNs" (Pretty.from_ML (ML_system_pretty ((a, b), dp - 1)))
-    | (_, TV (a, [])) => prt_app "TV" (prt_tvar (dp - 1) a)
-    | (_, TV (a, b)) =>
-        prt_apps "TV" [prt_tvar (dp - 1) a, Pretty.from_ML (ML_system_pretty (b, dp - 1))]
-    | (_, PROP) => Pretty.str "PROP"
-    | (_, CON0 a) => prt_app "CON0" (Pretty.from_ML (ML_system_pretty (a, dp - 1)))
-    | (_, CON1 a) => prt_app "CON1" (Pretty.from_ML (ML_system_pretty (a, dp - 1)))
-    | (_, CONN a) => prt_app "CONN" (Pretty.from_ML (ML_system_pretty (a, dp - 1))));
+    (case T of
+      FUN (a, b) => prt_app "FUN" (Pretty.from_ML (ML_system_pretty ((a, b), dp - 1)))
+    | TV (a, []) => prt_app "TV" (prt_tvar (dp - 1) a)
+    | TV (a, b) => prt_apps "TV" [prt_tvar (dp - 1) a, Pretty.from_ML (ML_system_pretty (b, dp - 1))]
+    | PROP => Pretty.str "PROP"
+    | CON0 a => prt_app "CON0" (Pretty.from_ML (ML_system_pretty (a, dp - 1)))
+    | CON1 a => prt_app "CON1" (Pretty.from_ML (ML_system_pretty (a, dp - 1)))
+    | CONN a => prt_app "CONN" (Pretty.from_ML (ML_system_pretty (a, dp - 1))));
 
 fun prt_pure_term (dp: FixedInt.int) t =
   if dp <= 0 then Pretty.dots
