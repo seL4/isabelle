@@ -24,6 +24,7 @@ sig
   val build: ('a table -> 'a table) -> 'a table
   val is_empty: 'a table -> bool
   val map: (key -> 'a -> 'b) -> 'a table -> 'b table
+  val app: (key * 'a -> unit) -> 'a table -> unit
   val fold: (key * 'b -> 'a -> 'a) -> 'b table -> 'a -> 'a
   val fold_rev: (key * 'b -> 'a -> 'a) -> 'b table -> 'a -> 'a
   val rebuild: (key * 'a -> key * 'b) -> 'a table -> 'b table
@@ -167,7 +168,7 @@ fun is_empty Empty = true
   | is_empty _ = false;
 
 
-(* map and fold combinators *)
+(* map / app / fold combinators *)
 
 fun map_table f =
   let
@@ -183,6 +184,17 @@ fun map_table f =
           Branch3 (map left, apply e1, map mid, apply e2, map right)
       | map (Size (m, arg)) = Size (m, map arg);
   in map end;
+
+fun app f =
+  let
+    fun apply Empty = ()
+      | apply (Leaf1 e) = f e
+      | apply (Leaf2 (e1, e2)) = (f e1; f e2)
+      | apply (Leaf3 (e1, e2, e3)) = (f e1; f e2; f e3)
+      | apply (Branch2 (left, e, right)) = (apply left; f e; apply right)
+      | apply (Branch3 (left, e1, mid, e2, right)) = (apply left; f e1; apply mid; f e2; apply right)
+      | apply (Size (_, arg)) = apply arg;
+  in apply end;
 
 fun fold_table f =
   let

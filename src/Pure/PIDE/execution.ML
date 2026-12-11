@@ -220,7 +220,7 @@ fun purge exec_ids =
     let
       val execs' = fold Inttab.delete_safe exec_ids execs;
       val () =
-        (execs', ()) |-> Inttab.fold (fn (exec_id, (groups, _)) => fn () =>
+        execs' |> Inttab.app (fn (exec_id, (groups, _)) =>
           if Inttab.defined execs' exec_id then ()
           else groups |> List.app (fn group =>
             if Task_Queue.is_canceled group then ()
