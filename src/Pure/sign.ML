@@ -194,7 +194,7 @@ val syntax_of = #syn o rep_sg;
 
 val tsig_of = #tsig o rep_sg;
 
-val classes_of = #2 o #classes o Type.rep_tsig o tsig_of;
+val classes_of = Type.classes_of o tsig_of;
 val all_classes = Sorts.all_classes o classes_of;
 val super_classes = Sorts.super_classes o classes_of;
 val minimize_sort = Sorts.minimize_sort o classes_of;

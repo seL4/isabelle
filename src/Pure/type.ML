@@ -31,6 +31,7 @@ sig
   val change_ignore: tsig -> tsig
   val empty_tsig: tsig
   val class_space: tsig -> Name_Space.T
+  val classes_of: tsig -> Sorts.algebra
   val defaultS: tsig -> sort
   val logical_types: tsig -> string list
   val eq_sort: tsig -> sort * sort -> bool
@@ -213,19 +214,20 @@ val empty_tsig =
 (* classes and sorts *)
 
 val class_space = #1 o #classes o rep_tsig;
+val classes_of = #2 o #classes o rep_tsig;
 
 fun defaultS (TSig {default, ...}) = default;
 fun logical_types (TSig {log_types, ...}) = log_types;
 
-fun eq_sort (TSig {classes, ...}) = Sorts.sort_eq (#2 classes);
-fun subsort (TSig {classes, ...}) = Sorts.sort_le (#2 classes);
-fun of_sort (TSig {classes, ...}) = Sorts.of_sort (#2 classes);
-fun inter_sort (TSig {classes, ...}) = Sorts.inter_sort (#2 classes);
+val eq_sort = Sorts.sort_eq o classes_of;
+val subsort = Sorts.sort_le o classes_of;
+val of_sort = Sorts.of_sort o classes_of;
+val inter_sort = Sorts.inter_sort o classes_of;
 
-fun cert_class (TSig {classes, ...}) = Sorts.cert_class (#2 classes);
-fun cert_sort (TSig {classes, ...}) = Sorts.cert_sort (#2 classes);
+val cert_class = Sorts.cert_class o classes_of;
+val cert_sort = Sorts.cert_sort o classes_of;
 
-fun minimize_sort (TSig {classes, ...}) = Sorts.minimize_sort (#2 classes);
+val minimize_sort = Sorts.minimize_sort o classes_of;
 
 fun witness_sorts (TSig {classes, log_types, ...}) =
   Sorts.witness_sorts (#2 classes) log_types;
@@ -314,8 +316,8 @@ fun arity_number tsig a =
   | _ => error (undecl_type a));
 
 fun arity_sorts _ tsig a [] = replicate (arity_number tsig a) []
-  | arity_sorts context (TSig {classes, ...}) a S =
-      Sorts.mg_domain (#2 classes) a S
+  | arity_sorts context tsig a S =
+      Sorts.mg_domain (classes_of tsig) a S
         handle Sorts.CLASS_ERROR err => error (Sorts.class_error context err);
 
 
@@ -519,8 +521,10 @@ fun devar tye (T as TVar v) =
   | devar _ T = T;
 
 (*order-sorted unification*)
-fun unify (TSig {classes = (_, classes), ...}) TU (tyenv, maxidx) =
+fun unify tsig TU (tyenv, maxidx) =
   let
+    val classes = classes_of tsig;
+
     val tyvar_count = Unsynchronized.ref maxidx;
     fun gen_tyvar S = TVar ((Name.aT, Unsynchronized.inc tyvar_count), S);
 
