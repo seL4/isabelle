@@ -57,6 +57,8 @@ sig
     xstring * Position.T -> (string * Position.report list) * decl
   val the_decl: tsig -> string * Position.T -> decl
   val certify_typ_same: mode -> tsig -> typ Same.operation
+  val is_certified_type: tsig -> typ -> bool
+  val all_certified_types: tsig -> term -> bool
   val certify_typ: mode -> tsig -> typ -> typ
   val certify_types: mode -> tsig -> term -> term
   val arity_number: tsig -> string -> int
@@ -304,8 +306,30 @@ fun certify_typ_same (Mode {normalize, logical}) tsig =
         (TFrees.build (fold2 (fn v => fn T => TFrees.add ((v, []), Same.commit typ T)) vs args));
   in typ end;
 
-val certify_typ = Same.commit oo certify_typ_same;
-val certify_types = Term.map_types oo certify_typ_same;
+fun is_certified_type tsig =  (*already normalized/logical type*)
+  let
+    val sort = forall (Sorts.is_class (classes_of tsig));
+    val tycon = lookup_type tsig;
+    fun typ (Type (c, args)) =
+          (case tycon c of
+            SOME (Logical_Type n) => length args = n andalso forall typ args
+          | _ => false)
+      | typ (TFree (_, S)) = sort S
+      | typ (TVar ((_, i), S)) = i >= 0 andalso sort S;
+  in typ end;
+
+fun all_certified_types tsig t =
+  let val is_certified = is_certified_type tsig
+  in fold_types (fn T => fn () => if is_certified T then () else raise Match) t (); true end
+  handle Match => false;
+
+fun certify_typ mode tsig T =
+  if is_certified_type tsig T then T
+  else Same.commit (certify_typ_same mode tsig) T;
+
+fun certify_types mode tsig t =
+  if all_certified_types tsig t then t
+  else Term.map_types (certify_typ_same mode tsig) t;
 
 
 (* type arities *)

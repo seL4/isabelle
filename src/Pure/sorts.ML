@@ -30,6 +30,7 @@ sig
   val arities_of: algebra -> (class * sort list) list Symtab.table
   val all_classes: algebra -> class list
   val super_classes: algebra -> class -> class list
+  val is_class: algebra -> class -> bool
   val cert_class: algebra -> class -> class
   val cert_sort: algebra -> sort -> sort
   val class_less: algebra -> class * class -> bool
@@ -137,8 +138,10 @@ fun all_classes (Algebra {classes, ...}) = Graph.all_preds classes (Graph.maxima
 
 val super_classes = Graph.immediate_succs o classes_of;
 
-fun cert_class (Algebra {classes, ...}) c =
-  if Graph.defined classes c then c
+fun is_class (Algebra {classes, ...}) = Graph.defined classes;
+
+fun cert_class algebra c =
+  if is_class algebra c then c
   else raise TYPE ("Undeclared class: " ^ quote c, [], []);
 
 fun cert_sort algebra S = (List.app (ignore o cert_class algebra) S; S);
