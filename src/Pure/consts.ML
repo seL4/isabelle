@@ -166,7 +166,14 @@ fun certify {normalize} context tsig consts =
       raise TYPE (msg ^ " " ^ quote c ^ " :: " ^
         Syntax.string_of_typ (Syntax.init_pretty context) T, [], []);
 
-    fun err_const const = err "Illegal type for constant" const;
+    fun check_const (c, T) U =
+      if Type.raw_instance (T, U) then ()
+      else err "Illegal type for constant" (c, T);
+
+    fun check_term (Const (c, T)) = check_const (c, T) (type_scheme consts c)
+      | check_term (Abs (_, _, t)) = check_term t
+      | check_term (t $ u) = (check_term t; check_term u)
+      | check_term _ = ();
 
     val need_expandT = not o Type.is_certified_type tsig;
     val need_expand =
@@ -192,31 +199,23 @@ fun certify {normalize} context tsig consts =
             let
               val T' = expand_typ T;
               val ({T = U, ...}, abbr) = the_entry consts c;
+              val _ = check_const (c, T') U;
               fun expand u =
                 Term.betapplys (Envir.expand_atom T' (U, u) handle TYPE _ =>
                   err "Illegal type for abbreviation" (c, T'), args');
             in
-              if not (Type.raw_instance (T', U)) then err_const (c, T')
-              else
-                (case abbr of
-                  SOME {rhs, normal_rhs, internal} =>
-                    if normalize then expand normal_rhs
-                    else if internal then expand rhs
-                    else comb head
-                | _ => comb head)
+              (case abbr of
+                SOME {rhs, normal_rhs, internal} =>
+                  if normalize then expand normal_rhs
+                  else if internal then expand rhs
+                  else comb head
+              | _ => comb head)
             end
         | Abs (x, T, t) => comb (Abs (x, expand_typ T, expand_term t))
         | Free (x, T) => comb (Free (x, expand_typ T))
         | Var (xi, T) => comb (Var (xi, expand_typ T))
         | _ => comb head)
       end;
-
-    fun check_term (Const (c, T)) =
-          if not (Type.raw_instance (T, type_scheme consts c)) then err_const (c, T) else ()
-      | check_term (Abs (_, _, t)) = check_term t
-      | check_term (t $ u) = (check_term t; check_term u)
-      | check_term _ = ();
-
   in fn tm => if need_expand tm then expand_term tm else (check_term tm; tm) end;
 
 
