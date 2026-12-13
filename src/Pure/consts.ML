@@ -168,11 +168,17 @@ fun certify {normalize} context tsig consts =
 
     fun err_const const = err "Illegal type for constant" const;
 
+    val need_expandT = not o Type.is_certified_type tsig;
     val need_expand =
-      Term.exists_Const (fn (c, _) =>
-        (case get_entry consts c of
-          SOME (_, SOME {internal, ...}) => normalize orelse internal
-        | _ => false));
+      Term.exists_subterm
+        (fn Const (c, T) =>
+            (case get_entry consts c of
+              SOME (_, SOME {internal, ...}) => normalize orelse internal
+            | _ => false) orelse need_expandT T
+          | Free (_, T) => need_expandT T
+          | Var (_, T) => need_expandT T
+          | Abs (_, T, _) => need_expandT T
+          | _ => false);
 
     val expand_typ = Type.certify_typ Type.mode_default tsig;
     fun expand_term tm =
@@ -205,26 +211,13 @@ fun certify {normalize} context tsig consts =
         | _ => comb head)
       end;
 
-    val typ = Type.certify_typ_same Type.mode_default tsig;
-    fun term (Const (c, T)) =
-          let
-            val (T', same) = Same.commit_id typ T;
-            val U = type_scheme consts c;
-          in
-            if not (Type.raw_instance (T', U)) then err_const (c, T)
-            else if same then raise Same.SAME else Const (c, T')
-          end
-      | term (Free (x, T)) = Free (x, typ T)
-      | term (Var (xi, T)) = Var (xi, typ T)
-      | term (Bound _) = raise Same.SAME
-      | term (Abs (x, T, t)) =
-          (Abs (x, typ T, Same.commit term t)
-            handle Same.SAME => Abs (x, T, term t))
-      | term (t $ u) =
-          (term t $ Same.commit term u
-            handle Same.SAME => t $ term u);
+    fun check_term (Const (c, T)) =
+          if not (Type.raw_instance (T, type_scheme consts c)) then err_const (c, T) else ()
+      | check_term (Abs (_, _, t)) = check_term t
+      | check_term (t $ u) = (check_term t; check_term u)
+      | check_term _ = ();
 
-  in fn tm => if need_expand tm then expand_term tm else Same.commit term tm end;
+  in fn tm => if need_expand tm then expand_term tm else (check_term tm; tm) end;
 
 
 (* typargs -- view actual const type as instance of declaration *)
