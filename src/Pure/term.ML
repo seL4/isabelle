@@ -121,6 +121,7 @@ end;
 signature TERM =
 sig
   include PERVASIVE_TERM
+  val unnamed_tvar: int -> indexname * sort
   val get_type_name: typ -> string
   val get_type_args: typ -> typ list
   val map_atyps_same: typ Same.operation -> typ Same.operation
@@ -263,6 +264,8 @@ fun S --> T = Type("fun",[S,T]);
 
 (*handy for multiple args: [T1,...,Tn]--->T  gives  T1-->(T2--> ... -->T)*)
 val op ---> = Library.foldr (op -->);
+
+fun unnamed_tvar i = ((("", i: int), []: sort));
 
 
 (** Discriminators **)

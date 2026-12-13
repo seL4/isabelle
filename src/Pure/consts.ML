@@ -49,7 +49,7 @@ struct
 
 (* datatype T *)
 
-type decl = {T: typ, typargs: int list list};
+type decl = {T0: typ, T: typ, typargs: int list list};
 type abbrev = {rhs: term, normal_rhs: term, internal: bool};
 
 datatype T = Consts of
@@ -121,6 +121,7 @@ fun the_abbreviation consts c =
   | _ => raise TYPE ("Not an abbreviated constant: " ^ quote c, [], []));
 
 fun the_decl consts = #1 o the_entry consts;
+val type_scheme0 = #T0 oo the_decl;
 val type_scheme = #T oo the_decl;
 val type_arguments = #typargs oo the_decl;
 
@@ -170,7 +171,7 @@ fun certify {normalize} context tsig consts =
       if Type.raw_instance (T, U) then ()
       else err "Illegal type for constant" (c, T);
 
-    fun check_term (Const (c, T)) = check_const (c, T) (type_scheme consts c)
+    fun check_term (Const (c, T)) = check_const (c, T) (type_scheme0 consts c)
       | check_term (Abs (_, _, t)) = check_term t
       | check_term (t $ u) = (check_term t; check_term u)
       | check_term _ = ();
@@ -198,8 +199,8 @@ fun certify {normalize} context tsig consts =
           Const (c, T) =>
             let
               val T' = expand_typ T;
-              val ({T = U, ...}, abbr) = the_entry consts c;
-              val _ = check_const (c, T') U;
+              val ({T0 = U0, T = U, ...}, abbr) = the_entry consts c;
+              val _ = check_const (c, T') U0;
               fun expand u =
                 Term.betapplys (Envir.expand_atom T' (U, u) handle TYPE _ =>
                   err "Illegal type for abbreviation" (c, T'), args');
@@ -276,7 +277,11 @@ fun hide fully c = map_consts (fn (decls, constraints, rev_abbrevs) =>
 fun declare context (b, declT) =
   map_consts (fn (decls, constraints, rev_abbrevs) =>
     let
-      val decl = {T = declT, typargs = typargs_of declT};
+      val unnamed_tvars =
+        TVars.build (TVars.add_tvarsT declT)
+        |> TVars.rebuild (fn (v, n) => (v, TVar (Term.unnamed_tvar (n - 1))));
+      val T0 = Term_Subst.instantiateT unnamed_tvars declT;
+      val decl = {T0 = T0, T = declT, typargs = typargs_of declT};
       val _ = Binding.check b;
       val (_, decls') = decls |> Name_Space.define context true (b, (decl, NONE));
     in (decls', constraints, rev_abbrevs) end);
@@ -325,7 +330,7 @@ fun abbreviate context tsig mode (b, raw_rhs) consts =
   in
     consts |> map_consts (fn (decls, constraints, rev_abbrevs) =>
       let
-        val decl = {T = T, typargs = typargs_of T};
+        val decl = {T0 = T, T = T, typargs = typargs_of T};
         val abbr = {rhs = rhs, normal_rhs = normal_rhs, internal = internal};
         val _ = Binding.check b;
         val (_, decls') = decls
