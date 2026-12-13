@@ -335,7 +335,7 @@ val certify_typ = certify_typ_mode Type.mode_default;
 
 local
 
-fun type_check context tm =
+fun type_check context =
   let
     fun err_appl bs t T u U =
       let
@@ -345,20 +345,20 @@ fun type_check context tm =
         val msg = Type.appl_error (Syntax.init_pretty context) t' T u' U;
       in raise TYPE (msg, [T, U], [t', u']) end;
 
-    fun typ_of (_, Const (_, T)) = T
-      | typ_of (_, Free  (_, T)) = T
-      | typ_of (_, Var (_, T)) = T
-      | typ_of (bs, Bound i) = snd (nth bs i handle General.Subscript =>
+    fun term _ (Const (_, T)) = T
+      | term _ (Free  (_, T)) = T
+      | term _ (Var (_, T)) = T
+      | term bs (Bound i) = snd (nth bs i handle General.Subscript =>
           raise TYPE ("Loose bound variable: B." ^ string_of_int i, [], [Bound i]))
-      | typ_of (bs, Abs (x, T, body)) = T --> typ_of ((x, T) :: bs, body)
-      | typ_of (bs, t $ u) =
-          let val T = typ_of (bs, t) and U = typ_of (bs, u) in
+      | term bs (Abs (x, T, body)) = T --> term ((x, T) :: bs) body
+      | term bs (t $ u) =
+          let val T = term bs t and U = term bs u in
             (case T of
               Type ("fun", [T1, T2]) =>
                 if T1 = U then T2 else err_appl bs t T u U
             | _ => err_appl bs t T u U)
           end;
-  in typ_of ([], tm) end;
+  in term [] end;
 
 fun err msg = raise TYPE (msg, [], []);
 
