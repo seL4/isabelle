@@ -194,9 +194,9 @@ fun certify {normalize} context tsig consts =
               val ({T = U, ...}, abbr) = the_entry consts c;
               fun expand u =
                 Term.betapplys (Envir.expand_atom T' (U, u) handle TYPE _ =>
-                  err "Illegal type for abbreviation" (c, T), args');
+                  err "Illegal type for abbreviation" (c, T'), args');
             in
-              if not (Type.raw_instance (T', U)) then err_const (c, T)
+              if not (Type.raw_instance (T', U)) then err_const (c, T')
               else
                 (case abbr of
                   SOME {rhs, normal_rhs, internal} =>
