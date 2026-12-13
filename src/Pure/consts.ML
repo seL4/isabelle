@@ -209,7 +209,7 @@ fun certify {normalize} context tsig consts =
                   if normalize then expand normal_rhs
                   else if internal then expand rhs
                   else comb head
-              | _ => comb head)
+              | NONE => comb head)
             end
         | Abs (x, T, t) => comb (Abs (x, expand_typ T, expand_term t))
         | Free (x, T) => comb (Free (x, expand_typ T))
