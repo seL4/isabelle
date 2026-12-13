@@ -168,7 +168,7 @@ fun certify {normalize} context tsig consts =
         Syntax.string_of_typ (Syntax.init_pretty context) T, [], []);
 
     fun check_const (c, T) U =
-      if Type.raw_instance (T, U) then ()
+      if Type.can_raw_match (U, T) then ()
       else err "Illegal type for constant" (c, T);
 
     fun check_term (Const (c, T)) = check_const (c, T) (type_scheme0 consts c)

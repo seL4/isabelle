@@ -86,6 +86,7 @@ sig
   val raw_matches: typ list * typ list -> tyenv -> tyenv
   val could_match: typ * typ -> bool
   val could_matches: typ list * typ list -> bool
+  val can_raw_match: typ * typ -> bool
   val raw_instance: typ * typ -> bool
   val raw_equiv: typ * typ -> bool
   exception TUNIFY
