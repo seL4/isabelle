@@ -335,6 +335,16 @@ val certify_typ = certify_typ_mode Type.mode_default;
 
 local
 
+fun err msg = raise TYPE (msg, [], []);
+
+fun check_free x =
+  if Long_Name.is_qualified x
+  then err ("Malformed variable: " ^ quote x) else ();
+
+fun check_var (x, i) =
+  if Long_Name.is_qualified x orelse i < 0
+  then err ("Malformed variable: " ^ quote (Term.string_of_vname (x, i))) else ();
+
 fun type_check context =
   let
     fun err_appl bs t T u U =
@@ -346,8 +356,8 @@ fun type_check context =
       in raise TYPE (msg, [T, U], [t', u']) end;
 
     fun term _ (Const (_, T)) = T
-      | term _ (Free  (_, T)) = T
-      | term _ (Var (_, T)) = T
+      | term _ (Free (x, T)) = (check_free x; T)
+      | term _ (Var (xi, T)) = (check_var xi; T)
       | term bs (Bound i) = snd (nth bs i handle General.Subscript =>
           raise TYPE ("Loose bound variable: B." ^ string_of_int i, [], [Bound i]))
       | term bs (Abs (x, T, body)) = T --> term ((x, T) :: bs) body
@@ -360,22 +370,6 @@ fun type_check context =
           end;
   in term [] end;
 
-fun err msg = raise TYPE (msg, [], []);
-
-fun check_free x =
-  if Long_Name.is_qualified x
-  then err ("Malformed variable: " ^ quote x) else ();
-
-fun check_var (x, i) =
-  if Long_Name.is_qualified x orelse i < 0
-  then err ("Malformed variable: " ^ quote (Term.string_of_vname (x, i))) else ();
-
-fun check_vars (t $ u) = (check_vars t; check_vars u)
-  | check_vars (Abs (_, _, t)) = check_vars t
-  | check_vars (Free (x, _)) = check_free x
-  | check_vars (Var (xi, _)) = check_var xi
-  | check_vars _ = ();
-
 in
 
 fun certify_flags {prop, normalize} context consts thy tm =
@@ -383,7 +377,6 @@ fun certify_flags {prop, normalize} context consts thy tm =
     val tsig = tsig_of thy;
     fun check_term t =
       let
-        val _ = check_vars t;
         val t' = Type.certify_types Type.mode_default tsig t;
         val T = type_check context t';
         val t'' = Consts.certify {normalize = normalize} context tsig consts t';
