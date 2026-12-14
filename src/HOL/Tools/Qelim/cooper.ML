@@ -324,6 +324,10 @@ fun linearize_conv ctxt vs ct = case Thm.term_of ct of
     val (dt',tt') = (Thm.term_of d', Thm.term_of t')
   in if is_number dt' andalso is_number tt'
      then Conv.fconv_rule (Conv.arg_conv (Simplifier.rewrite (put_simpset presburger_ss ctxt))) th
+     else if dt' aconv zero
+     then
+       Conv.fconv_rule (Conv.arg_conv (Conv.rewr_conv @{thm dvd_0_left_iff [THEN eq_reflection]}
+         then_conv linearize_conv ctxt vs)) th
      else
      let
        val dth =

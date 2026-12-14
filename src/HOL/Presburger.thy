@@ -465,6 +465,9 @@ method_setup presburger = \<open>
   end
 \<close> "Cooper's algorithm for Presburger arithmetic"
 
+lemma "\<exists>x::int. 0 dvd x"
+  by presburger
+
 declare mod_eq_0_iff_dvd [presburger]
 declare mod_by_Suc_0 [presburger] 
 declare mod_0 [presburger]
