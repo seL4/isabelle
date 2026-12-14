@@ -29,7 +29,8 @@ sig
   val intern: T -> xstring -> string
   val intern_syntax: T -> xstring -> string
   val check_const: Context.generic -> T -> xstring * Position.T list -> term * Position.report list
-  val certify: {normalize: bool} -> Context.generic -> Type.tsig -> T -> term -> term  (*exception TYPE*)
+  val certify_term: {prop: bool, normalize: bool} -> Context.generic -> Type.tsig -> T ->
+    term -> term * typ  (*exception TYPE*)
   val typargs: T -> string * typ -> typ list
   val instance: T -> string * typ list -> typ
   val dummy_types: T -> term -> term
@@ -161,20 +162,55 @@ fun check_const context consts (xname, ps) =
 
 (* certify *)
 
-fun certify {normalize} context tsig consts =
+local
+
+fun err msg = raise TYPE (msg, [], []);
+
+fun err_appl context bs t T u U =
   let
-    fun err msg (c, T) =
-      raise TYPE (msg ^ " " ^ quote c ^ " :: " ^
-        Syntax.string_of_typ (Syntax.init_pretty context) T, [], []);
+    val xs = map Free bs;           (*we do not rename here*)
+    val t' = subst_bounds (xs, t);
+    val u' = subst_bounds (xs, u);
+    val msg = Type.appl_error (Syntax.init_pretty context) t' T u' U;
+  in raise TYPE (msg, [T, U], [t', u']) end;
 
-    fun check_const (c, T) U =
-      if Type.can_raw_match (U, T) then ()
-      else err "Illegal type for constant" (c, T);
+fun err_const context msg (c, T) =
+  raise TYPE (msg ^ " " ^ quote c ^ " :: " ^
+    Syntax.string_of_typ (Syntax.init_pretty context) T, [], []);
 
-    fun check_term (Const (c, T)) = check_const (c, T) (type_scheme0 consts c)
-      | check_term (Abs (_, _, t)) = check_term t
-      | check_term (t $ u) = (check_term t; check_term u)
-      | check_term _ = ();
+fun check_free x =
+  if Long_Name.is_qualified x
+  then err ("Malformed variable: " ^ quote x) else ();
+
+fun check_var (x, i) =
+  if Long_Name.is_qualified x orelse i < 0
+  then err ("Malformed variable: " ^ quote (Term.string_of_vname (x, i))) else ();
+
+in
+
+fun certify_term {prop, normalize} context tsig consts =
+  let
+    fun check_const (c, T) =
+      if Type.can_raw_match (type_scheme0 consts c, T) then ()
+      else err_const context "Illegal type for constant" (c, T);
+
+    fun type_check _ (Const (c, T)) = (check_const (c, T); T)
+      | type_check _ (Free (x, T)) = (check_free x; T)
+      | type_check _ (Var (xi, T)) = (check_var xi; T)
+      | type_check bs (Bound i) = snd (nth bs i handle General.Subscript =>
+          raise TYPE ("Loose bound variable: B." ^ string_of_int i, [], [Bound i]))
+      | type_check bs (Abs (x, T, body)) = T --> type_check ((x, T) :: bs) body
+      | type_check bs (t $ u) =
+          let val T = type_check bs t and U = type_check bs u in
+            (case T of
+              Type ("fun", [T1, T2]) =>
+                if T1 = U then T2 else err_appl context bs t T u U
+            | _ => err_appl context bs t T u U)
+          end;
+
+    fun check_term t =
+      let val T = type_check [] t
+      in if prop andalso T <> propT then err "Term not of type prop" else (t, T) end;
 
     val need_expandT = not o Type.is_certified_type tsig;
     val need_expand =
@@ -188,7 +224,6 @@ fun certify {normalize} context tsig consts =
           | Abs (_, T, _) => need_expandT T
           | _ => false);
 
-    val expand_typ = Type.certify_typ Type.mode_default tsig;
     fun expand_term tm =
       let
         val (head, args) = Term.strip_comb tm;
@@ -198,12 +233,10 @@ fun certify {normalize} context tsig consts =
         (case head of
           Const (c, T) =>
             let
-              val T' = expand_typ T;
-              val ({T0 = U0, T = U, ...}, abbr) = the_entry consts c;
-              val _ = check_const (c, T') U0;
+              val ({T = U, ...}, abbr) = the_entry consts c;
               fun expand u =
-                Term.betapplys (Envir.expand_atom T' (U, u) handle TYPE _ =>
-                  err "Illegal type for abbreviation" (c, T'), args');
+                Term.betapplys (Envir.expand_atom T (U, u) handle TYPE _ =>
+                  err_const context "Illegal type for abbreviation" (c, T), args');
             in
               (case abbr of
                 SOME {rhs, normal_rhs, internal} =>
@@ -212,12 +245,21 @@ fun certify {normalize} context tsig consts =
                   else comb head
               | NONE => comb head)
             end
-        | Abs (x, T, t) => comb (Abs (x, expand_typ T, expand_term t))
-        | Free (x, T) => comb (Free (x, expand_typ T))
-        | Var (xi, T) => comb (Var (xi, expand_typ T))
+        | Abs (x, T, t) => comb (Abs (x, T, expand_term t))
         | _ => comb head)
       end;
-  in fn tm => if need_expand tm then expand_term tm else (check_term tm; tm) end;
+  in
+    fn t =>
+      if need_expand t then
+        t
+        |> Type.certify_types Type.mode_default tsig
+        |> check_term |> #1
+        |> expand_term
+        |> check_term
+      else check_term t
+  end;
+
+end;
 
 
 (* typargs -- view actual const type as instance of declaration *)
@@ -316,8 +358,8 @@ in
 
 fun abbreviate context tsig mode (b, raw_rhs) consts =
   let
-    val cert_term = certify {normalize = false} context tsig consts;
-    val expand_term = certify {normalize = true} context tsig consts;
+    val cert_term = #1 o certify_term {prop = false, normalize = false} context tsig consts;
+    val expand_term = #1 o certify_term {prop = false, normalize = true} context tsig consts;
     val internal = mode = Print_Mode.internal;
 
     val _ = Term.exists_subterm Term.is_Var raw_rhs andalso

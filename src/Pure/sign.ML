@@ -333,55 +333,9 @@ val certify_typ = certify_typ_mode Type.mode_default;
 
 (* certify term/prop *)
 
-local
-
-fun err msg = raise TYPE (msg, [], []);
-
-fun check_free x =
-  if Long_Name.is_qualified x
-  then err ("Malformed variable: " ^ quote x) else ();
-
-fun check_var (x, i) =
-  if Long_Name.is_qualified x orelse i < 0
-  then err ("Malformed variable: " ^ quote (Term.string_of_vname (x, i))) else ();
-
-fun type_check context =
+fun certify_flags flags context consts thy tm =
   let
-    fun err_appl bs t T u U =
-      let
-        val xs = map Free bs;           (*we do not rename here*)
-        val t' = subst_bounds (xs, t);
-        val u' = subst_bounds (xs, u);
-        val msg = Type.appl_error (Syntax.init_pretty context) t' T u' U;
-      in raise TYPE (msg, [T, U], [t', u']) end;
-
-    fun term _ (Const (_, T)) = T
-      | term _ (Free (x, T)) = (check_free x; T)
-      | term _ (Var (xi, T)) = (check_var xi; T)
-      | term bs (Bound i) = snd (nth bs i handle General.Subscript =>
-          raise TYPE ("Loose bound variable: B." ^ string_of_int i, [], [Bound i]))
-      | term bs (Abs (x, T, body)) = T --> term ((x, T) :: bs) body
-      | term bs (t $ u) =
-          let val T = term bs t and U = term bs u in
-            (case T of
-              Type ("fun", [T1, T2]) =>
-                if T1 = U then T2 else err_appl bs t T u U
-            | _ => err_appl bs t T u U)
-          end;
-  in term [] end;
-
-in
-
-fun certify_flags {prop, normalize} context consts thy tm =
-  let
-    val tsig = tsig_of thy;
-    fun check_term t =
-      let
-        val t' = Type.certify_types Type.mode_default tsig t;
-        val T = type_check context t';
-        val t'' = Consts.certify {normalize = normalize} context tsig consts t';
-      in if prop andalso T <> propT then err "Term not of type prop" else (t'', T) end;
-
+    val check_term = Consts.certify_term flags context (tsig_of thy) consts;
     val (tm1, ty1) = check_term tm;
     val tm' = Soft_Type_System.global_purge thy tm1;
     val (tm2, ty2) = if tm1 = tm' then (tm1, ty1) else check_term tm';
@@ -397,8 +351,6 @@ val cert_term = #1 oo certify_term;
 
 fun cert_prop thy =
   #1 o certify_flags {prop = true, normalize = true} (Context.Theory thy) (consts_of thy) thy;
-
-end;
 
 
 (* specifications *)
