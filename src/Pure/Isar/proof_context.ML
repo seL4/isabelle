@@ -704,9 +704,10 @@ val read_term_abbrev    = read_term_mode mode_abbrev;
 
 local
 
-fun certify_consts ctxt =
+fun certify_consts ctxt t =
   Consts.certify {normalize = not (abbrev_mode ctxt)}
-    (Context.Proof ctxt) (tsig_of ctxt) (consts_of ctxt);
+    (Context.Proof ctxt) (tsig_of ctxt) (consts_of ctxt) t
+  handle TYPE (msg, _, _) => error msg;
 
 fun expand_binds ctxt =
   let
