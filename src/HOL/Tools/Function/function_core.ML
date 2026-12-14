@@ -516,7 +516,7 @@ fun define_function defname (fname, mixfix) domT ranT G default lthy =
 fun define_recursion_relation (R_binding, R_type) qglrs clauses RCss lthy =
   let
     val R = Free (Binding.name_of R_binding, R_type)
-    fun mk_RIntro (ClauseContext {qs, gs, lhs, ...}, (oqs, _, _, _)) (rcfix, rcassm, rcarg) =
+    fun mk_RIntro (ClauseContext {qs, gs, lhs, ...}) (oqs, _, _, _) (rcfix, rcassm, rcarg) =
       HOLogic.mk_Trueprop (R $ rcarg $ lhs)
       |> fold_rev (curry Logic.mk_implies o Thm.prop_of) rcassm
       |> fold_rev (curry Logic.mk_implies) gs
@@ -524,7 +524,7 @@ fun define_recursion_relation (R_binding, R_type) qglrs clauses RCss lthy =
       |> fold_rev mk_forall_rename (map fst oqs ~~ qs)
       (* "!!qs xs. CS ==> G => (r, lhs) : R" *)
 
-    val R_intross = map2 (map o mk_RIntro) (clauses ~~ qglrs) RCss
+    val R_intross = @{map 3} (map oo mk_RIntro) clauses qglrs RCss
 
     val ((R, RIntro_thms, R_elim, _), lthy) =
       inductive_def ((R_binding, R_type), NoSyn) (flat R_intross) lthy

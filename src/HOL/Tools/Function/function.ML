@@ -50,7 +50,7 @@ val simp_attribs =
 val psimp_attribs =
   @{attributes [nitpick_psimp]}
 
-fun note_derived (a, atts) (fname, thms) =
+fun note_derived (a, atts) fname thms =
   Local_Theory.note ((derived_name fname a, atts), thms) #> apfst snd
 
 fun add_simps fnames post sort extra_qualify label mod_binding moreatts simps lthy =
@@ -75,10 +75,11 @@ fun prepare_function prep {verbose} fixspec eqns config lthy =
     val fixes = map (apfst (apfst Binding.name_of)) fixes0
     val spec = map (fn (bnd, prop) => (bnd, [prop])) spec0
     val (eqs, post, sort_cont, cnames) = get_preproc lthy config ctxt' fixes spec
-    val props0 = map snd spec0
-    fun varify (ps,prop) =
-      Term.subst_bounds (rev (map (fn (a,T) => Var((a,0),T)) ps), Term.strip_all_body prop)
-    val input_eqns = map varify (map Term.strip_all_vars props0 ~~ props0)
+    fun varify prop =
+      let val ps = Term.strip_all_vars prop in
+        Term.subst_bounds (rev (map (fn (a,T) => Var((a,0),T)) ps), Term.strip_all_body prop)
+      end
+    val input_eqns = map (varify o snd) spec0
     val fnames = map (fst o fst) fixes0
     val defname = Binding.conglomerate fnames;
 
@@ -114,10 +115,10 @@ fun prepare_function prep {verbose} fixspec eqns config lthy =
           ||>> (apfst snd o
             Local_Theory.note
               ((Binding.concealed (derived_name defname "termination"), []), [termination]))
-          ||>> fold_map (note_derived ("cases", [Attrib.case_names cnames]))
-            (fnames ~~ map single cases)
-          ||>> fold_map (note_derived ("pelims", [Attrib.consumes 1, Attrib.constraints 1]))
-            (fnames ~~ pelims)
+          ||>> @{fold_map 2} (note_derived ("cases", [Attrib.case_names cnames]))
+            fnames (map single cases)
+          ||>> @{fold_map 2} (note_derived ("pelims", [Attrib.consumes 1, Attrib.constraints 1]))
+            fnames pelims
           ||> (case domintros of NONE => I | SOME thms =>
                 Local_Theory.note ((derived_name defname "domintros", []), thms) #> snd)
 
@@ -201,8 +202,8 @@ fun prepare_termination_proof prep_binding prep_term raw_term_opt lthy =
         ||> Code.declare_default_eqns (map (rpair true) tsimps)
         ||>> Local_Theory.note
           ((prep_binding (derived_name defname "induct"), [Attrib.case_names case_names]), tinduct)
-        ||>> fold_map (note_derived ("elims", [Attrib.consumes 1, Attrib.constraints 1]))
-          (map prep_binding fnames ~~ telims)
+        ||>> @{fold_map 2} (note_derived ("elims", [Attrib.consumes 1, Attrib.constraints 1]))
+          (map prep_binding fnames) telims
         |-> (fn ((simps,(_,inducts)), elims) => fn lthy2 =>
           let val info' = { is_partial=false, defname=defname, fnames=fnames, add_simps=add_simps,
             case_names=case_names, fs=fs, R=R, dom=dom, psimps=psimps, pinducts=pinducts,
