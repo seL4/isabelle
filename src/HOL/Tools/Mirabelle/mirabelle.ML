@@ -270,7 +270,7 @@ fun run_actions actions qualifier loaded_theories =
         |> fold add (Command_Span.content span)
         |> snd
         |> Buffer.content
-        |> String.translate_str (fn "\n" => " " | s => s)
+        |> String.map (fn #"\n" => #" " | c => c)
       end;
 
     fun make_commands (thy_index, (thy, segments)) =
