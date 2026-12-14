@@ -381,8 +381,7 @@ fun unify ctxt q =
            \<^cterm>\<open>0::int\<close>)))
    in Thm.equal_elim (Thm.symmetric th) TrueI end;
   val notz =
-    let val tab = fold Inttab.update
-          (ds ~~ (map (fn x => nzprop (l div x)) ds)) Inttab.empty
+    let val tab = fold (fn x => Inttab.update (x, nzprop (l div x))) ds Inttab.empty
     in
       fn ct => the (Inttab.lookup tab (ct |> Thm.term_of |> dest_number))
         handle Option.Option =>
@@ -473,7 +472,7 @@ let
            (Thm.apply (Thm.apply dvdc (Numeral.mk_cnumber \<^ctyp>\<open>int\<close> x)) cd))
    in Thm.equal_elim (Thm.symmetric th) TrueI end;
  val dvd =
-   let val tab = fold Inttab.update (ds ~~ (map divprop ds)) Inttab.empty in
+   let val tab = fold (fn d => Inttab.update (d, divprop d)) ds Inttab.empty in
      fn ct => the (Inttab.lookup tab (Thm.term_of ct |> dest_number))
        handle Option.Option =>
         (writeln ("dvd: Theorems-Table contains no entry for" ^
@@ -522,12 +521,12 @@ let
                          asetdisj,infDconj, infDdisj]),cppi)
  val cpth =
   let
-   val sths = map (fn (tl,t0) =>
+   val sths = map2 (fn tl => fn t0 =>
                       if tl = Thm.term_of t0
                       then Thm.instantiate' [SOME \<^ctyp>\<open>int\<close>] [SOME t0] refl
                       else provelin ctxt ((HOLogic.eq_const iT)$tl$(Thm.term_of t0)
                                  |> HOLogic.mk_Trueprop))
-                   (sl ~~ s0)
+                   sl s0
    val csl = distinct (op aconvc) (map (Thm.cprop_of #> Thm.dest_arg #> Thm.dest_arg1) sths)
    val S = mkISet csl
    val inStab = fold (fn ct => fn tab => Termtab.update (Thm.term_of ct, provein ct S) tab)
@@ -535,15 +534,16 @@ let
    val eqelem_th = Thm.instantiate' [SOME \<^ctyp>\<open>int\<close>] [NONE,NONE, SOME S] eqelem_imp_imp
    val inS =
      let
-      val tab = fold Termtab.update
-        (map (fn eq =>
-                let val (s,t) = Thm.cprop_of eq |> Thm.dest_arg |> Thm.dest_binop
-                    val th =
-                      if s aconvc t
-                      then the (Termtab.lookup inStab (Thm.term_of s))
-                      else FWD (Thm.instantiate' [] [SOME s, SOME t] eqelem_th)
-                        [eq, the (Termtab.lookup inStab (Thm.term_of s))]
-                 in (Thm.term_of t, th) end) sths) Termtab.empty
+      fun entry eq =
+        let
+          val (s,t) = Thm.cprop_of eq |> Thm.dest_arg |> Thm.dest_binop
+          val th =
+            if s aconvc t
+            then the (Termtab.lookup inStab (Thm.term_of s))
+            else FWD (Thm.instantiate' [] [SOME s, SOME t] eqelem_th)
+              [eq, the (Termtab.lookup inStab (Thm.term_of s))]
+        in (Thm.term_of t, th) end
+      val tab = fold (Termtab.update o entry) sths Termtab.empty
         in
           fn ct => the (Termtab.lookup tab (Thm.term_of ct))
             handle Option.Option =>
