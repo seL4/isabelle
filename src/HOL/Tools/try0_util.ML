@@ -8,7 +8,7 @@ General-purpose functions used by Try0.
 
 signature TRY0_UTIL =
 sig
-  val string_of_xref : Proof.context -> Try0.xref -> string
+  val print_xref : Proof.context -> Try0.xref -> string
 
   datatype facts_config =
     No_Args
@@ -24,7 +24,7 @@ end
 
 structure Try0_Util : TRY0_UTIL = struct
 
-fun string_of_xref ctxt ((xref, srcs) : Try0.xref) =
+fun print_xref ctxt ((xref, srcs) : Try0.xref) =
   let
     val attribs = enclose "[" "]" (commas (map (implode_space o map Token.unparse) srcs))
     val opt_attribs = if null srcs then "" else attribs
@@ -114,7 +114,7 @@ fun accumulate_listed_class ctxt (facts : Try0.xref Try0.facts) {class : string,
     NONE => (method_args, unsupported)
   | SOME {usings = [], directs = []} => (method_args, unsupported)
   | SOME {usings, directs} =>
-      (method_args ^ " " ^ prefix ^ implode_space (map (string_of_xref ctxt) (usings @ directs)),
+      (method_args ^ " " ^ prefix ^ implode_space (map (print_xref ctxt) (usings @ directs)),
        unsupported))
 
 fun accumulate_unlisted_class (facts : Try0.xref Try0.facts) (class : string)
@@ -133,7 +133,7 @@ fun mk_method_args_and_usings _ No_Args (facts : Try0.xref Try0.facts) : string 
       let val {usings, directs} = flatten_facts facts in ("", directs @ usings) end
   | mk_method_args_and_usings ctxt Direct_Args facts =
       let val {usings, directs} = flatten_facts facts in
-        (implode_space ("" :: map (string_of_xref ctxt) directs), usings)
+        (implode_space ("" :: map (print_xref ctxt) directs), usings)
       end
   | mk_method_args_and_usings ctxt (Prefixed_Args class_prefixes) facts =
       let
@@ -186,7 +186,7 @@ fun apply_raw_named_method (name : string) all_goals (facts_config: facts_config
             command_clause
           else
             Pretty.str "using" ::
-              fold_rev (cons o Pretty.str o string_of_xref ctxt) usings command_clause
+              fold_rev (cons o Pretty.str o print_xref ctxt) usings command_clause
       in
         using_command_clause
         |> Pretty.block o Pretty.breaks

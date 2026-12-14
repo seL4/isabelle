@@ -90,7 +90,7 @@ fun dest_facts ctxt ({unclassified, classified} : Try0.xref Try0.facts) :
     (string * string * string) list =
   let
     fun add_fact class kind xref =
-      cons (class, kind, collapse_whitespace (Try0_Util.string_of_xref ctxt xref))
+      cons (class, kind, collapse_whitespace (Try0_Util.print_xref ctxt xref))
     fun add_usings_directs class {usings, directs} =
       fold_rev (add_fact class "using") usings o fold_rev (add_fact class "direct") directs
   in
