@@ -300,10 +300,15 @@ fun lin (vs as _::_) (Const (\<^const_name>\<open>Not\<close>, _) $ (Const (\<^c
   | lin vs fm = fm;
 
 fun lint_conv ctxt vs ct =
-let val t = Thm.term_of ct
-in (provelin ctxt ((HOLogic.eq_const iT)$t$(lint vs t) |> HOLogic.mk_Trueprop))
-             RS eq_reflection
-end;
+  let
+    val t = Thm.term_of ct
+    val t' = lint vs t
+  in
+    if t' aconv t then
+      Thm.reflexive ct
+    else
+      provelin ctxt ((HOLogic.eq_const iT)$t$t' |> HOLogic.mk_Trueprop) RS eq_reflection
+  end;
 
 fun is_intrel_type T = T = \<^typ>\<open>int => int => bool\<close>;
 
@@ -341,10 +346,16 @@ fun linearize_conv ctxt vs ct = case Thm.term_of ct of
      end
   end
 | Const (\<^const_name>\<open>Not\<close>,_)$(Const(\<^const_name>\<open>Rings.dvd\<close>,_)$_$_) => Conv.arg_conv (linearize_conv ctxt vs) ct
-| t => if is_intrel t
-      then (provelin ctxt ((HOLogic.eq_const bT)$t$(lin vs t) |> HOLogic.mk_Trueprop))
-       RS eq_reflection
-      else Thm.reflexive ct;
+| t =>
+  if is_intrel t then
+    let val t' = lin vs t in
+      if t' aconv t then
+        Thm.reflexive ct
+      else
+        provelin ctxt ((HOLogic.eq_const bT)$t$t' |> HOLogic.mk_Trueprop) RS eq_reflection
+    end
+  else
+    Thm.reflexive ct;
 
 val dvdc = \<^cterm>\<open>(dvd) :: int => _\<close>;
 
@@ -372,9 +383,15 @@ fun unify ctxt q =
   val (cs,ds) = h ([],[]) p
   val l = Integer.lcms (union (op =) cs ds)
   fun cv k ct =
-    let val (tm as b$s$t) = Thm.term_of ct
-    in ((HOLogic.eq_const bT)$tm$(b$(linear_cmul k s)$(linear_cmul k t))
-         |> HOLogic.mk_Trueprop |> provelin ctxt) RS eq_reflection end
+    let
+      val (tm as b$s$t) = Thm.term_of ct
+      val tm' = b$(linear_cmul k s)$(linear_cmul k t)
+    in
+      if tm' aconv tm then
+        Thm.reflexive ct
+      else
+        ((HOLogic.eq_const bT)$tm$tm' |> HOLogic.mk_Trueprop |> provelin ctxt) RS eq_reflection
+    end
   fun nzprop x =
    let
     val th =
