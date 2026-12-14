@@ -64,8 +64,11 @@ fun del ts = Thm.declaration_attribute (fn th => fn context =>
      (Simplifier.simpset_map (Context.proof_of context) (Simplifier.del_simp th) ss,
       subtract (op aconv) ts' ts)))
 
-fun simp_thms_conv ctxt =
-  Simplifier.rewrite (put_simpset HOL_basic_ss ctxt |> Simplifier.add_simps @{thms simp_thms});
+val simp_thms_ss =
+  HOL_basic_ss
+  |> Simplifier.simpset_map \<^context> (Simplifier.add_simps @{thms simp_thms});
+
+fun simp_thms_conv ctxt = Simplifier.rewrite (put_simpset simp_thms_ss ctxt);
 val FWD = Drule.implies_elim_list;
 
 val true_tm = \<^cterm>\<open>True\<close>;
