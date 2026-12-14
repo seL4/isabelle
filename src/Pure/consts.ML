@@ -212,6 +212,8 @@ fun certify_term {prop, normalize} context tsig consts =
       let val T = type_check [] t
       in if prop andalso T <> propT then err "Term not of type prop" else (t, T) end;
 
+    val certify_types = Term.map_types (Type.certify_typ_same Type.mode_default tsig);
+
     val need_expandT = not o Type.is_certified_type tsig;
     val need_expand =
       Term.exists_subterm
@@ -252,7 +254,7 @@ fun certify_term {prop, normalize} context tsig consts =
     fn t =>
       if need_expand t then
         t
-        |> Type.certify_types Type.mode_default tsig
+        |> certify_types
         |> check_term |> #1
         |> expand_term
         |> check_term

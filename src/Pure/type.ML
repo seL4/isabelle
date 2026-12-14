@@ -58,9 +58,7 @@ sig
   val the_decl: tsig -> string * Position.T -> decl
   val certify_typ_same: mode -> tsig -> typ Same.operation
   val is_certified_type: tsig -> typ -> bool
-  val all_certified_types: tsig -> term -> bool
   val certify_typ: mode -> tsig -> typ -> typ
-  val certify_types: mode -> tsig -> term -> term
   val arity_number: tsig -> string -> int
   val arity_sorts: Context.generic -> tsig -> string -> sort -> sort list
 
@@ -319,18 +317,9 @@ fun is_certified_type tsig =  (*already normalized/logical type*)
       | typ (TVar ((_, i), S)) = i >= 0 andalso sort S;
   in typ end;
 
-fun all_certified_types tsig t =
-  let val is_certified = is_certified_type tsig
-  in fold_types (fn T => fn () => if is_certified T then () else raise Match) t (); true end
-  handle Match => false;
-
 fun certify_typ mode tsig T =
   if is_certified_type tsig T then T
   else Same.commit (certify_typ_same mode tsig) T;
-
-fun certify_types mode tsig t =
-  if all_certified_types tsig t then t
-  else Term.map_types (certify_typ_same mode tsig) t;
 
 
 (* type arities *)
