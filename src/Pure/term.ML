@@ -199,7 +199,7 @@ struct
 
 (*Indexnames can be quickly renamed by adding an offset to the integer part,
   for resolution.*)
-type indexname = Var_Name.T;
+type indexname = Pure_Name.var;
 
 (*Types are classified by sorts.*)
 type class = string;
@@ -616,8 +616,8 @@ val strip_sorts = map_types strip_sortsT_same;
 
 (* variables *)
 
-fun eq_tvar ((xi, S: sort), (xi', S')) = Var_Name.eq (xi, xi') andalso S = S';
-fun eq_var ((xi, T: typ), (xi', T')) = Var_Name.eq (xi, xi') andalso T = T';
+fun eq_tvar ((xi, S: sort), (xi', S')) = Pure_Name.eq_var (xi, xi') andalso S = S';
+fun eq_var ((xi, T: typ), (xi', T')) = Pure_Name.eq_var (xi, xi') andalso T = T';
 
 
 (* alpha equivalence *)

@@ -9,7 +9,7 @@ Systematic naming of individual theorems, as selections from multi-facts.
 
 signature THM_NAME =
 sig
-  type T = string * int
+  type T = Pure_Name.thm
   val ord: T ord
   structure Set: SET
   structure Table: TABLE
@@ -39,11 +39,11 @@ struct
 
 (* type T *)
 
-type T = Pure_Logic.thm_name;
-val ord = prod_ord string_ord int_ord;
+type T = Pure_Name.thm;
+val ord = Pure_Name.thm_ord;
 
-structure Set = Set(type key = T val ord = ord);
-structure Table = Table(Set.Key);
+structure Set = Pure_Name.Thm_Set;
+structure Table = Pure_Name.Thm_Table;
 
 val empty: T = ("", 0);
 fun is_empty ((a, _): T) = a = "";
