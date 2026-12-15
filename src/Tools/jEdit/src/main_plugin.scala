@@ -502,6 +502,7 @@ class Main_Plugin extends EBPlugin {
 
     exit_mode_provider()
     JEdit_Lib.jedit_text_areas().foreach(Completion_Popup.Text_Area.exit)
+    JEdit_Lib.jedit_views().foreach(Isabelle_Navigator.exit)
 
     if (startup_failure.isEmpty) {
       val save_options =
