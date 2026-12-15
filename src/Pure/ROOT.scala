@@ -1,6 +1,6 @@
 /*  Title:      Pure/ROOT.scala
     Author:     Makarius
-    UUID:       19c6473d-aac3-42c8-bb89-3a2ea9b2b75e
+    UUID:       b08e2436-a028-449d-98b0-2227fe0efe3d
 
 Root of isabelle package.
 */
