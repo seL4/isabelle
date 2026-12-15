@@ -128,7 +128,7 @@ fun analyze_eqs ctxt defname fs eqs =
 
 fun define_projections fixes mutual fsum lthy =
   let
-    fun def ((MutualPart {i=i, i'=i', fname, fT, cargTs, f_def, ...}), (_, mixfix)) lthy =
+    fun def (MutualPart {i=i, i'=i', fname, fT, cargTs, f_def, ...}) (_, mixfix) lthy =
       let
         val def_binding = Thm.make_def_binding (Config.get lthy function_internals) fname
         val ((f, (_, f_defthm)), lthy') =
@@ -140,7 +140,7 @@ fun define_projections fixes mutual fsum lthy =
       end
 
     val Mutual {n, n', fsum_name, fsum_type, ST, RST, parts, fqgars, qglrs, ...} = mutual
-    val (parts', lthy') = fold_map def (parts ~~ fixes) lthy
+    val (parts', lthy') = @{fold_map 2} def parts fixes lthy
   in
     (Mutual {n = n, n' = n', fsum_name = fsum_name, fsum_type = fsum_type, ST = ST,
       RST = RST, parts = parts', fqgars = fqgars, qglrs = qglrs, fsum = SOME fsum}, lthy')

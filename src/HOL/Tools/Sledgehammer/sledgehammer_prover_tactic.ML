@@ -86,11 +86,11 @@ fun string_of_tactic_outcome (outcome : atp_failure option) : string =
 
 val class_width = fold (Integer.max o size) Try0.native_classes 0
 
-fun dest_facts ({unclassified, classified} : Try0.xref Try0.facts) :
+fun dest_facts ctxt ({unclassified, classified} : Try0.xref Try0.facts) :
     (string * string * string) list =
   let
     fun add_fact class kind xref =
-      cons (class, kind, collapse_whitespace (Try0_Util.string_of_xref xref))
+      cons (class, kind, collapse_whitespace (Try0_Util.print_xref ctxt xref))
     fun add_usings_directs class {usings, directs} =
       fold_rev (add_fact class "using") usings o fold_rev (add_fact class "direct") directs
   in
@@ -105,11 +105,11 @@ fun add_column (width : int) (str : string) : Bytes.T -> Bytes.T =
   else
     Bytes.add (StringCvt.padRight #" " (width + 1) str)
 
-fun add_fact_lines (input_facts : Try0.xref Try0.facts) (output_facts : Try0.xref Try0.facts)
+fun add_fact_lines ctxt (input_facts : Try0.xref Try0.facts) (output_facts : Try0.xref Try0.facts)
     (bytes : Bytes.T) : Bytes.T =
   let
-    val inputs = dest_facts input_facts
-    val outputs = dest_facts output_facts
+    val inputs = dest_facts ctxt input_facts
+    val outputs = dest_facts ctxt output_facts
     fun make_names facts = Symtab.build (fold (fn (_, _, name) => Symtab.insert_set name) facts)
     val input_names = make_names inputs
     val output_names = make_names outputs
@@ -161,7 +161,7 @@ fun write_fact_classification_log (ctxt : Proof.context) (prover : string) (mode
   in
     Bytes.empty
     |> add_slice_line
-    |> add_fact_lines input_facts output_facts
+    |> add_fact_lines ctxt input_facts output_facts
     |> Bytes.write (dir + Path.ext "log" (Path.basic file_name))
   end
 

@@ -25,6 +25,7 @@ val keep_probsK = "keep_probs" (*=BOOL: keep temporary problem files created by 
 val keep_proofsK = "keep_proofs" (*=BOOL: keep temporary proof files created by ATPs*)
 val keep_statesK = "keep_states" (*=BOOL: keep the proof state of each goal in a file*)
 val log_classificationsK = "log_classifications" (*=BOOL: log tactic provers' fact classifications*)
+val learn_mash_before_goalK = "learn_mash_before_goal" (*=BOOL: run "sledgehammer learn_isar" before each goal*)
 
 (*defaults used in this Mirabelle action*)
 val check_trivial_default = false
@@ -33,6 +34,7 @@ val keep_probs_default = false
 val keep_proofs_default = false
 val keep_states_default = false
 val log_classifications_default = false
+val learn_mash_before_goal_default = false
 
 datatype sh_data = ShData of {
   calls: int,
@@ -242,6 +244,36 @@ fun run_sledgehammer params output_dir keep_probs keep_proofs keep_states log_cl
 
 end
 
+(* MaSh learns as if "sledgehammer learn_isar" had been written before the goal. Several actions
+   with learn_mash_before_goal share MaSh's state; their before_goal functions run one after the
+   other on the same goal (cf. Mirabelle.action), and only the first one learns. *)
+local
+  val last_learned_goal =
+    Synchronized.var \<^unchecked_name>\<open>Mirabelle_Sledgehammer.last_learned_goal\<close>
+      (NONE : (int * int * int) option)
+in
+
+fun learn_mash_before_goal ({theory_index, pos, pre, ...} : Mirabelle.command) =
+  let
+    val goal = SOME (theory_index, the (Position.line_of pos), the (Position.offset_of pos))
+    val first = Synchronized.change_result last_learned_goal (fn last => (last <> goal, goal))
+  in
+    if first then
+      let
+        val output = Synchronized.var "output" Buffer.empty
+        fun add_message message buf =
+          Buffer.add message (if Buffer.is_empty buf then buf else Buffer.add "\n" buf)
+      in
+        Sledgehammer_Commands.hammer_away [] (SOME (Synchronized.change output o add_message))
+          Sledgehammer_MaSh.learn_isarN NONE Sledgehammer_Fact.no_fact_override pre;
+        Buffer.content (Synchronized.value output)
+      end
+    else
+      ""
+  end
+
+end
+
 val try0 = not o null o Try0.try0 (SOME (Time.fromSeconds 5)) Try0.empty_facts
 
 fun make_action ({arguments, timeout, output_dir, ...} : Mirabelle.action_context) =
@@ -291,7 +323,14 @@ fun make_action ({arguments, timeout, output_dir, ...} : Mirabelle.action_contex
       end
 
     fun finalize () = log_data (Synchronized.value data)
-  in (init_msg, {before_goal = NONE, run = run, finalize = finalize}) end
+    val learn_mash_before_goal' =
+      Mirabelle.get_bool_argument arguments
+        (learn_mash_before_goalK, learn_mash_before_goal_default)
+  in
+    (init_msg,
+     {before_goal = if learn_mash_before_goal' then SOME learn_mash_before_goal else NONE,
+      run = run, finalize = finalize})
+  end
 
 val () = Mirabelle.register_action "sledgehammer" make_action
 

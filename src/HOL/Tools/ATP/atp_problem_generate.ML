@@ -1800,13 +1800,15 @@ fun firstorderize_fact thy ctrss type_enc uncurried_aliases completish sym_tab =
       #> filter_type_args_in_iterm thy ctrss type_enc
   in update_iformula (formula_map do_iterm) end
 
+local
+
 (** Helper facts **)
 
 val not_ffalse = @{lemma "\<not> fFalse" by (unfold fFalse_def) fast}
 val ftrue = @{lemma "fTrue" by (unfold fTrue_def) fast}
 
 (* The Boolean indicates that a fairly sound type encoding is needed. *)
-fun helper_table with_combs =
+fun make_helper_table with_combs =
   (if with_combs then
     [(("COMBI", false), [(Non_Rec_Def, @{thm Meson.COMBI_def})]),
      (("COMBK", false), [(Non_Rec_Def, @{thm Meson.COMBK_def})]),
@@ -1850,6 +1852,16 @@ fun helper_table with_combs =
    (("fEx", false), [(General, @{lemma "\<not> P x \<or> fEx P" by (auto simp: fEx_def)})]),
    (("fChoice", true), [(General, @{thm fChoice_iff_Ex})])]
   |> map (apsnd (map (apsnd zero_var_indexes)))
+
+val helper_table_with_combs = make_helper_table true
+val helper_table_without_combs = make_helper_table false
+
+in
+
+fun helper_table with_combs =
+  if with_combs then helper_table_with_combs else helper_table_without_combs
+
+end
 
 val () =
   let

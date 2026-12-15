@@ -153,8 +153,8 @@ fun mk_ineqs R thesisn (IndScheme {T, cases, branches}) =
     fun mk_pres bdx args =
       let
         val SchemeBranch { xs, ws, Cs, ... } = nth branches bdx
-        fun replace (x, v) t = betapply (lambda (Free x) t, v)
-        val Cs' = map (fold replace (xs ~~ args)) Cs
+        fun replace x v t = betapply (lambda (Free x) t, v)
+        val Cs' = map (fold2 replace xs args) Cs
         val cse =
           HOLogic.mk_Trueprop thesis
           |> fold_rev (curry Logic.mk_implies) Cs'
@@ -246,8 +246,8 @@ fun mk_induct_rule ctxt R x complete_thms wf_thm ineqss
         fun prove_case (cidx, SchemeCase {qs, gs, lhs, rs, ...}) ineq_press =
           let
             val case_hyps =
-              map (Thm.assume o Thm.cterm_of ctxt o HOLogic.mk_Trueprop o HOLogic.mk_eq)
-                (fxs ~~ lhs)
+              map2 (Thm.assume o Thm.cterm_of ctxt o HOLogic.mk_Trueprop oo curry HOLogic.mk_eq)
+                fxs lhs
 
             val cqs = map (Thm.cterm_of ctxt o Free) qs
             val ags = map (Thm.assume o Thm.cterm_of ctxt) gs

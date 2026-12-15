@@ -8,7 +8,7 @@ General-purpose functions used by Try0.
 
 signature TRY0_UTIL =
 sig
-  val string_of_xref : Try0.xref -> string
+  val print_xref : Proof.context -> Try0.xref -> string
 
   datatype facts_config =
     No_Args
@@ -24,13 +24,18 @@ end
 
 structure Try0_Util : TRY0_UTIL = struct
 
-fun string_of_xref ((xref, args) : Try0.xref) =
-  (case xref of
-    Facts.Fact literal => literal |> Symbol_Pos.explode0 |> Symbol_Pos.implode |> cartouche
-  | _ =>
-      Facts.string_of_ref xref) ^
-  (if null args then ""
-   else enclose "[" "]" (commas (map (Pretty.pure_string_of o Token.pretty_src \<^context>) args)))
+fun print_xref ctxt ((xref, srcs) : Try0.xref) =
+  let
+    val attribs = enclose "[" "]" (commas (map (implode_space o map Token.unparse) srcs))
+    val opt_attribs = if null srcs then "" else attribs
+  in
+    (case xref of
+      Facts.Fact literal =>
+      cartouche (Symbol_Pos.implode (Symbol_Pos.explode0 literal)) ^ opt_attribs
+    | Facts.Named (("", _), NONE) => enclose "[" "]" attribs
+    | Facts.Named ((name, _), sel) =>
+      Thy_Header.print_name' ctxt name ^ Facts.string_of_selection sel ^ opt_attribs)
+  end
 
 datatype facts_config =
   No_Args
@@ -102,14 +107,14 @@ fun all_classified_xrefs (facts : Try0.xref Try0.facts) : Try0.xref Try0.usings_
 fun flatten_facts (facts : Try0.xref Try0.facts) : Try0.xref Try0.usings_directs =
   Try0.union_usings_directs (#unclassified facts) (all_classified_xrefs facts)
 
-fun accumulate_listed_class (facts : Try0.xref Try0.facts) {class : string, prefix : string}
+fun accumulate_listed_class ctxt (facts : Try0.xref Try0.facts) {class : string, prefix : string}
     (method_args : string, unsupported : Try0.xref Try0.usings_directs)
     : string * Try0.xref Try0.usings_directs =
   (case Try0.lookup_facts_class class facts of
     NONE => (method_args, unsupported)
   | SOME {usings = [], directs = []} => (method_args, unsupported)
   | SOME {usings, directs} =>
-      (method_args ^ " " ^ prefix ^ implode_space (map string_of_xref (usings @ directs)),
+      (method_args ^ " " ^ prefix ^ implode_space (map (print_xref ctxt) (usings @ directs)),
        unsupported))
 
 fun accumulate_unlisted_class (facts : Try0.xref Try0.facts) (class : string)
@@ -124,13 +129,13 @@ fun accumulate_unlisted_class (facts : Try0.xref Try0.facts) (class : string)
     (method_args, unsupported)
   end
 
-fun mk_method_args_and_usings No_Args (facts : Try0.xref Try0.facts) : string * Try0.xref list =
+fun mk_method_args_and_usings _ No_Args (facts : Try0.xref Try0.facts) : string * Try0.xref list =
       let val {usings, directs} = flatten_facts facts in ("", directs @ usings) end
-  | mk_method_args_and_usings Direct_Args facts =
+  | mk_method_args_and_usings ctxt Direct_Args facts =
       let val {usings, directs} = flatten_facts facts in
-        (implode_space ("" :: map string_of_xref directs), usings)
+        (implode_space ("" :: map (print_xref ctxt) directs), usings)
       end
-  | mk_method_args_and_usings (Prefixed_Args class_prefixes) facts =
+  | mk_method_args_and_usings ctxt (Prefixed_Args class_prefixes) facts =
       let
         val listed_classes = map #class class_prefixes
         val unlisted_classes_in_canonical_order =
@@ -138,7 +143,7 @@ fun mk_method_args_and_usings No_Args (facts : Try0.xref Try0.facts) : string * 
 
         val (method_args, unsupported) =
           ("", Try0.empty_usings_directs)
-          |> fold (accumulate_listed_class facts) class_prefixes
+          |> fold (accumulate_listed_class ctxt facts) class_prefixes
           |> fold (accumulate_unlisted_class facts) unlisted_classes_in_canonical_order
 
         val {usings, directs} = Try0.union_usings_directs (#unclassified facts) unsupported
@@ -153,7 +158,7 @@ fun apply_raw_named_method (name : string) all_goals (facts_config: facts_config
     val state = Proof.map_contexts silence_methods state
     val ctxt = Proof.context_of state
 
-    val (method_args, usings) = mk_method_args_and_usings facts_config facts
+    val (method_args, usings) = mk_method_args_and_usings ctxt facts_config facts
 
     val text =
       name ^ method_args
@@ -181,7 +186,7 @@ fun apply_raw_named_method (name : string) all_goals (facts_config: facts_config
             command_clause
           else
             Pretty.str "using" ::
-              fold_rev (cons o Pretty.str o string_of_xref) usings command_clause
+              fold_rev (cons o Pretty.str o print_xref ctxt) usings command_clause
       in
         using_command_clause
         |> Pretty.block o Pretty.breaks

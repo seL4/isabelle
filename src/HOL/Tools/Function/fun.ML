@@ -99,11 +99,8 @@ fun further_checks ctxt origs tss =
      | (eqs, []) => warn_missing (map (Syntax.string_of_term ctxt) eqs)
      | (eqs, rest) => warn_missing (map (Syntax.string_of_term ctxt) eqs
          @ ["(" ^ string_of_int (length rest) ^ " more)"])
-
-    val _ = (origs ~~ tss')
-      |> map (fn (t, ts) => if null ts then fail_redundant t else ())
   in
-    ()
+    ListPair.appEq (fn (t, ts) => if null ts then fail_redundant t else ()) (origs, tss')
   end
 
 fun sequential_preproc (config as FunctionConfig {sequential, ...}) ctxt fixes spec =

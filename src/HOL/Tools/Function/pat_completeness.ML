@@ -57,7 +57,7 @@ fun transform_pat _ _ _ ([] , _) = raise Match
   | transform_pat ctxt avars c_assum (pat :: pats, thm) =
       let
         val (_, subps) = strip_comb pat
-        val eqs = map (Thm.cterm_of ctxt o HOLogic.mk_Trueprop o HOLogic.mk_eq) (avars ~~ subps)
+        val eqs = map2 (Thm.cterm_of ctxt o HOLogic.mk_Trueprop oo curry HOLogic.mk_eq) avars subps
         val c_eq_pat =
           simplify (put_simpset HOL_basic_ss ctxt
             |> Simplifier.add_simps (map Thm.assume eqs)) c_assum

@@ -290,7 +290,7 @@ fun generate_mash_suggestions algorithm ctxt =
     generate_mepo_or_mash_suggestions
      (fn ctxt => fn thy_name => fn params as {provers = prover :: _, ...} =>
           fn max_suggs => fn hyp_ts => fn concl_t =>
-        tap (Sledgehammer_MaSh.mash_learn_facts ctxt params prover 2 false
+        tap (Sledgehammer_MaSh.mash_learn_facts ctxt writeln params prover 2 false
           Sledgehammer_Util.one_year)
         #> Sledgehammer_MaSh.mash_suggested_facts ctxt thy_name params max_suggs hyp_ts concl_t
         #> fst) ctxt)) ()

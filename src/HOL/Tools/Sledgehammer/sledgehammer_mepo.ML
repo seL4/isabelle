@@ -343,11 +343,14 @@ fun fact_weight fudge stature const_tab rel_const_tab chained_const_tab
       0.0
     else
       let
-        val irrel = irrel |> filter_out (pconst_mem swap rel)
-        val rel_weight = 0.0 |> fold (curry (op +) o rel_pconst_weight fudge const_tab) rel
-        val irrel_weight =
-          ~ (stature_bonus fudge stature)
-          |> fold (curry (op +) o irrel_pconst_weight fudge const_tab chained_const_tab) irrel
+        fun add_rel_weight c weight = rel_pconst_weight fudge const_tab c + weight
+        fun add_irrel_weight c weight =
+          if pconst_mem swap rel c then
+            weight
+          else
+            irrel_pconst_weight fudge const_tab chained_const_tab c + weight
+        val rel_weight = fold add_rel_weight rel 0.0
+        val irrel_weight = fold add_irrel_weight irrel (~ (stature_bonus fudge stature))
         val res = rel_weight / (rel_weight + irrel_weight)
       in
         if Real.isFinite res then res else 0.0
@@ -420,9 +423,13 @@ fun relevance_filter ctxt thres0 decay max_facts
     val thy = Proof_Context.theory_of ctxt
     val const_tab = fold (count_fact_consts thy fudge) facts Symtab.empty
     val add_pconsts = add_pconsts_in_term thy
-    val chained_ts =
-      facts |> map_filter (try (fn ((_, (Chained, _)), th) => Thm.prop_of th))
-    val chained_const_tab = Symtab.empty |> fold add_pconsts chained_ts
+    val chained_const_tab =
+      let
+        fun add_chained_pconsts ((_, (Chained, _)), th) = add_pconsts (Thm.prop_of th)
+          | add_chained_pconsts _ = I
+      in
+        fold add_chained_pconsts facts Symtab.empty
+      end
     val goal_const_tab =
       Symtab.empty
       |> fold add_pconsts hyp_ts
@@ -445,21 +452,24 @@ fun relevance_filter ctxt thres0 decay max_facts
             let
               val (accepts, more_rejects) =
                 take_most_relevant ctxt max_facts remaining_max fudge candidates
-              val sps = maps (snd o fst) accepts
-              val rel_const_tab' =
-                rel_const_tab |> fold add_pconst_to_table sps
+              val rel_const_tab' = fold (fold add_pconst_to_table o snd o fst) accepts rel_const_tab
 
               fun is_dirty (s, _) = Symtab.lookup rel_const_tab' s <> Symtab.lookup rel_const_tab s
 
+              fun classify (ax as (_, consts), old_weight) =
+                if exists is_dirty consts then
+                  apfst (cons (ax, NONE))
+                else
+                  apsnd (cons (ax, old_weight))
+
+              fun invalidate_if_dirty (ax as (_, consts), old_weight) =
+                (ax, if exists is_dirty consts then NONE else SOME old_weight)
+
               val (hopeful_rejects, hopeless_rejects) =
-                 (rejects @ hopeless, ([], []))
-                 |-> fold (fn (ax as (_, consts), old_weight) =>
-                   if exists is_dirty consts then apfst (cons (ax, NONE))
-                   else apsnd (cons (ax, old_weight)))
-                 |>> append (more_rejects
-                             |> map (fn (ax as (_, consts), old_weight) =>
-                                        (ax, if exists is_dirty consts then NONE
-                                             else SOME old_weight)))
+                ([], [])
+                |> fold classify rejects
+                |> fold classify hopeless
+                |>> fold_rev (cons o invalidate_if_dirty) more_rejects
               val thres = 1.0 - (1.0 - thres) * Math.pow (decay, Real.fromInt (length accepts))
               val remaining_max = remaining_max - length accepts
             in

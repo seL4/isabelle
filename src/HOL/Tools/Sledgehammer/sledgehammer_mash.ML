@@ -71,9 +71,10 @@ sig
 
   val mash_unlearn : Proof.context -> unit
   val mash_learn_proof : Proof.context -> params -> term -> thm list -> unit
-  val mash_learn_facts : Proof.context -> params -> string -> int -> bool -> Time.time ->
-    lazy_fact list -> string
-  val mash_learn : Proof.context -> params -> fact_override -> thm list -> bool -> unit
+  val mash_learn_facts : Proof.context -> (string -> unit) -> params -> string -> int -> bool ->
+    Time.time -> lazy_fact list -> string
+  val mash_learn : Proof.context -> (string -> unit) -> params -> fact_override -> thm list ->
+    bool -> unit
   val mash_can_suggest_facts : Proof.context -> bool
   val mash_can_suggest_facts_fast : Proof.context -> bool
 
@@ -161,15 +162,28 @@ fun str_of_mash_algorithm MaSh_NB = "nb"
   | str_of_mash_algorithm MaSh_NB_Ext = "nb_ext"
   | str_of_mash_algorithm MaSh_kNN_Ext = "knn_ext"
 
-fun scaled_avg [] = 0
-  | scaled_avg xs = Real.ceil (100000000.0 * fold (curry (op +)) xs 0.0) div length xs
+local
 
-fun avg [] = 0.0
-  | avg xs = fold (curry (op +)) xs 0.0 / Real.fromInt (length xs)
+fun scaled_avg_of f xs =
+  let
+    fun add x (sum, n) = (case f x of SOME y => (sum + y, n + 1) | NONE => (sum, n))
+  in
+    (case fold add xs (0.0, 0) of
+      (_, 0) => 0
+    | (sum, n) => Real.ceil (100000000.0 * sum) div n)
+  end
 
 fun normalize_scores _ [] = []
   | normalize_scores max_facts xs =
-    map (apsnd (curry (op *) (1.0 / avg (map snd (take max_facts xs))))) xs
+    let
+      fun add (_, score) (sum, n) = (sum + score, n + 1)
+      val (sum, n) = fold add (take max_facts xs) (0.0, 0)
+      val avg = if n = 0 then 0.0 else sum / Real.fromInt n
+    in
+      map (apsnd (curry (op *) (1.0 / avg))) xs
+    end
+
+in
 
 fun mesh_facts maybe_distinct _ max_facts [(_, (sels, unks))] =
     map fst (take max_facts sels) @ take (max_facts - length sels) unks
@@ -179,18 +193,18 @@ fun mesh_facts maybe_distinct _ max_facts [(_, (sels, unks))] =
       val mess = mess |> map (apsnd (apfst (normalize_scores max_facts)))
 
       fun score_in fact (global_weight, (sels, unks)) =
-        let val score_at = try (nth sels) #> Option.map (fn (_, score) => global_weight * score) in
-          (case find_index (curry fact_eq fact o fst) sels of
-            ~1 => if member fact_eq unks fact then NONE else SOME 0.0
-          | rank => score_at rank)
-        end
+        (case find_first (curry fact_eq fact o fst) sels of
+          SOME (_, score) => SOME (global_weight * score)
+        | NONE => if member fact_eq unks fact then NONE else SOME 0.0)
 
-      fun weight_of fact = mess |> map_filter (score_in fact) |> scaled_avg
+      fun weight_of fact = scaled_avg_of (score_in fact) mess
     in
       fold (union fact_eq o map fst o take max_facts o fst o snd) mess []
       |> map (`weight_of) |> sort (int_ord o apply2 fst o swap)
-      |> map snd |> take max_facts
+      |> take max_facts |> map snd
     end
+
+end
 
 fun smooth_weight_of_fact rank = Math.pow (1.3, 15.5 - 0.2 * Real.fromInt rank) + 15.0 (* FUDGE *)
 fun steep_weight_of_fact rank = Math.pow (0.62, log2 (Real.fromInt (rank + 1))) (* FUDGE *)
@@ -794,16 +808,16 @@ fun crude_printed_term size t =
   end
 
 fun nickname_of_thm th =
-  if Thm.has_name_hint th then
-    let val hint = Thm_Name.short (Thm.get_name_hint th) in
+  (case try Thm.the_name_hint th of
+    SOME name =>
+    let val hint = Thm_Name.short name in
       (* There must be a better way to detect local facts. *)
       (case Long_Name.dest_local hint of
         SOME suf =>
         Long_Name.implode [Thm.theory_base_name th, suf, crude_printed_term 25 (Thm.prop_of th)]
       | NONE => hint)
     end
-  else
-    crude_printed_term 50 (Thm.prop_of th)
+  | NONE => crude_printed_term 50 (Thm.prop_of th))
 
 fun find_suggested_facts ctxt facts =
   let
@@ -820,7 +834,7 @@ fun type_feature_of s = "t" ^ s
 fun class_feature_of s = "s" ^ s
 val local_feature = "local"
 
-fun crude_thm_ord ctxt =
+fun gen_crude_thm_ord ctxt thm_of nickname_of =
   let
     val ancestor_lengths =
       fold (fn thy => Symtab.update (Context.theory_base_name thy, length (Context.ancestors_of thy)))
@@ -840,11 +854,11 @@ fun crude_thm_ord ctxt =
         | _ => string_ord (apply2 (Context.theory_id_name {long = false}) p))
   in
     fn p =>
-      (case crude_theory_ord (apply2 Thm.theory_id p) of
+      (case crude_theory_ord (apply2 (Thm.theory_id o thm_of) p) of
         EQUAL =>
         (* The hack below is necessary because of odd dependencies that are not reflected in the theory
            comparison. *)
-        let val q = apply2 nickname_of_thm p in
+        let val q = apply2 nickname_of p in
           (* Hack to put "xxx_def" before "xxxI" and "xxxE" *)
           (case bool_ord (apply2 (String.isSuffix "_def") (swap q)) of
             EQUAL => string_ord q
@@ -852,6 +866,8 @@ fun crude_thm_ord ctxt =
         end
       | ord => ord)
   end;
+
+fun crude_thm_ord ctxt = gen_crude_thm_ord ctxt I nickname_of_thm
 
 val thm_less_eq = Context.subthy_id o apply2 Thm.theory_id
 fun thm_less p = thm_less_eq p andalso not (thm_less_eq (swap p))
@@ -1140,7 +1156,7 @@ fun attach_parents_to_facts _ [] = []
       |> drop (length old_facts)
     end
 
-fun is_fact_in_graph access_G = can (Graph.get_node access_G) o nickname_of_thm
+fun is_fact_in_graph access_G = Graph.defined access_G o nickname_of_thm
 
 val chained_feature_factor = 0.5 (* FUDGE *)
 val extra_feature_factor = 0.1 (* FUDGE *)
@@ -1316,7 +1332,7 @@ fun sendback sub = Active.sendback_markup_command (sledgehammerN ^ " " ^ sub)
 val commit_timeout = seconds 30.0
 
 (* The timeout is understood in a very relaxed fashion. *)
-fun mash_learn_facts ctxt (params as {debug, verbose, ...}) prover auto_level run_prover
+fun mash_learn_facts ctxt output (params as {debug, verbose, ...}) prover auto_level run_prover
     learn_timeout facts =
   let
     val timer = Timer.startRealTimer ()
@@ -1331,8 +1347,8 @@ fun mash_learn_facts ctxt (params as {debug, verbose, ...}) prover auto_level ru
       in
         if no_new_facts andalso not run_prover then
           if auto_level < 2 then
-            "No new " ^ (if run_prover then "automatic" else "Isar") ^ " proofs to learn" ^
-            (if auto_level = 0 andalso not run_prover then
+            "No new Isar proofs to learn" ^
+            (if auto_level = 0 then
                "\n\nHint: Try " ^ sendback learn_proverN ^ " to learn from an automatic prover"
              else
                "")
@@ -1382,11 +1398,11 @@ fun mash_learn_facts ctxt (params as {debug, verbose, ...}) prover auto_level ru
                 end
 
             fun commit last learns relearns flops =
-              (if debug andalso auto_level = 0 then writeln "Committing..." else ();
+              (if debug andalso auto_level = 0 then output "Committing..." else ();
                map_state ctxt (do_commit (rev learns) relearns flops);
                if not last andalso auto_level = 0 then
                  let val num_proofs = length learns + length relearns in
-                   writeln ("Learned " ^ string_of_int num_proofs ^ " " ^
+                   output ("Learned " ^ string_of_int num_proofs ^ " " ^
                      (if run_prover then "automatic" else "Isar") ^ " proof" ^
                      plural_s num_proofs ^ " in the last " ^ string_of_time commit_timeout)
                  end
@@ -1394,14 +1410,13 @@ fun mash_learn_facts ctxt (params as {debug, verbose, ...}) prover auto_level ru
                  ())
 
             fun learn_new_fact _ (accum as (_, (_, _, true))) = accum
-              | learn_new_fact (parents, ((_, stature as (_, status)), th))
+              | learn_new_fact (name, ((_, stature as (_, status)), th))
                   (learns, (num_nontrivial, next_commit, _)) =
                 let
-                  val name = nickname_of_thm th
                   val feats = features_of ctxt (Thm.theory_base_name th) stature [Thm.prop_of th]
                   val deps = these (deps_of status th)
                   val num_nontrivial = num_nontrivial |> not (null deps) ? Integer.add 1
-                  val learns = (name, parents, feats, deps) :: learns
+                  val learns = (name, [] (* ignore parents *), feats, deps) :: learns
                   val (learns, next_commit) =
                     if Timer.checkRealTimer timer > next_commit then
                       (commit false learns [] []; ([], next_commit_time ()))
@@ -1417,10 +1432,13 @@ fun mash_learn_facts ctxt (params as {debug, verbose, ...}) prover auto_level ru
                 (0, 0)
               else
                 let
+                  fun named_if_new (fact as (_, th)) =
+                    let val name = nickname_of_thm th in
+                      if Graph.defined access_G name then NONE else SOME (name, fact)
+                    end
                   val new_facts = facts
-                    |> sort (crude_thm_ord ctxt o apply2 snd)
-                    |> map (pair []) (* ignore parents *)
-                    |> filter_out (is_in_access_G o snd)
+                    |> map_filter named_if_new
+                    |> sort (gen_crude_thm_ord ctxt (snd o snd) fst)
                   val (learns, (num_nontrivial, _, _)) =
                     ([], (0, next_commit_time (), false))
                     |> fold learn_new_fact new_facts
@@ -1486,31 +1504,33 @@ fun mash_learn_facts ctxt (params as {debug, verbose, ...}) prover auto_level ru
       end)
   end
 
-fun mash_learn ctxt (params as {provers, timeout, induction_rules, ...}) fact_override chained
-    run_prover =
+fun mash_learn ctxt output (params as {provers, timeout, induction_rules, ...}) fact_override
+    chained run_prover =
   let
     val css = Sledgehammer_Fact.clasimpset_rule_table_of ctxt
     val facts =
       nearly_all_facts ctxt (induction_rules = SOME Instantiate) fact_override
         Keyword.empty_keywords css chained [] \<^prop>\<open>True\<close>
-      |> sort (crude_thm_ord ctxt o apply2 snd o swap)
+      |> map (fn fact as (_, th) => (nickname_of_thm th, fact))
+      |> sort (gen_crude_thm_ord ctxt (snd o snd) fst o swap)
+      |> map snd
     val num_facts = length facts
     val prover = hd provers
 
     fun learn auto_level run_prover =
-      mash_learn_facts ctxt params prover auto_level run_prover one_year facts
-      |> writeln
+      mash_learn_facts ctxt output params prover auto_level run_prover one_year facts
+      |> output
   in
     if run_prover then
-      (writeln ("MaShing through " ^ string_of_int num_facts ^ " fact" ^
+      (output ("MaShing through " ^ string_of_int num_facts ^ " fact" ^
          plural_s num_facts ^ " for automatic proofs (" ^ quote prover ^ " timeout: " ^
          string_of_time timeout ^ ").\n\nCollecting Isar proofs first...");
        learn 1 false;
-       writeln "Now collecting automatic proofs\n\
+       output "Now collecting automatic proofs\n\
          \This may take several hours; you can safely stop the learning process at any point";
        learn 0 true)
     else
-      (writeln ("MaShing through " ^ string_of_int num_facts ^ " fact" ^
+      (output ("MaShing through " ^ string_of_int num_facts ^ " fact" ^
          plural_s num_facts ^ " for Isar proofs...");
        learn 0 false)
   end
@@ -1560,7 +1580,7 @@ fun relevant_facts ctxt (params as {verbose, learn, fact_filter, timeout, ...}) 
              else
                ());
             launch_thread timeout
-              (fn () => (true, mash_learn_facts ctxt params prover 2 false timeout facts))
+              (fn () => (true, mash_learn_facts ctxt writeln params prover 2 false timeout facts))
           end
         else
           ()
@@ -1574,15 +1594,15 @@ fun relevant_facts ctxt (params as {verbose, learn, fact_filter, timeout, ...}) 
             NONE => maybe_launch_thread false (length facts)
           | SOME {access_G, xtabs = ((num_facts0, _), _), ...} =>
             let
-              val is_in_access_G = is_fact_in_graph access_G o snd
+              fun count_unlearned (_, th) n = if is_fact_in_graph access_G th then n else n + 1
               val min_num_facts_to_learn = length facts - num_facts0
             in
               if min_num_facts_to_learn <= max_facts_to_learn_before_query then
-                (case length (filter_out is_in_access_G facts) of
+                (case fold count_unlearned facts 0 of
                   0 => ()
                 | num_facts_to_learn =>
                   if num_facts_to_learn <= max_facts_to_learn_before_query then
-                    mash_learn_facts ctxt params prover 2 false timeout facts
+                    mash_learn_facts ctxt writeln params prover 2 false timeout facts
                     |> (fn "" => () | s => writeln (MaShN ^ ": " ^ s))
                   else
                     maybe_launch_thread true num_facts_to_learn)

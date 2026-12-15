@@ -82,6 +82,9 @@ no class target syntax is applied.  Minor INCOMPATIBILITY.
     Mirabelle.action). This requires the new system option
     "mirabelle_parallel_group_per_goal", so that parallel groups of actions
     do not span several goals. Minor INCOMPATIBILITY for custom actions.
+  - Added argument "learn_mash_before_goal" to the action "sledgehammer" to
+    let MaSh learn before each goal, as if "sledgehammer learn_isar" had been
+    written there.
 
 * Theory "HOL.Product_Type":
   - Renamed lemmas. The old names are still available as legacy bindings.

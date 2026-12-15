@@ -64,8 +64,11 @@ fun del ts = Thm.declaration_attribute (fn th => fn context =>
      (Simplifier.simpset_map (Context.proof_of context) (Simplifier.del_simp th) ss,
       subtract (op aconv) ts' ts)))
 
-fun simp_thms_conv ctxt =
-  Simplifier.rewrite (put_simpset HOL_basic_ss ctxt |> Simplifier.add_simps @{thms simp_thms});
+val simp_thms_ss =
+  HOL_basic_ss
+  |> Simplifier.simpset_map \<^context> (Simplifier.add_simps @{thms simp_thms});
+
+fun simp_thms_conv ctxt = Simplifier.rewrite (put_simpset simp_thms_ss ctxt);
 val FWD = Drule.implies_elim_list;
 
 val true_tm = \<^cterm>\<open>True\<close>;
@@ -297,10 +300,15 @@ fun lin (vs as _::_) (Const (\<^const_name>\<open>Not\<close>, _) $ (Const (\<^c
   | lin vs fm = fm;
 
 fun lint_conv ctxt vs ct =
-let val t = Thm.term_of ct
-in (provelin ctxt ((HOLogic.eq_const iT)$t$(lint vs t) |> HOLogic.mk_Trueprop))
-             RS eq_reflection
-end;
+  let
+    val t = Thm.term_of ct
+    val t' = lint vs t
+  in
+    if t' aconv t then
+      Thm.reflexive ct
+    else
+      provelin ctxt ((HOLogic.eq_const iT)$t$t' |> HOLogic.mk_Trueprop) RS eq_reflection
+  end;
 
 fun is_intrel_type T = T = \<^typ>\<open>int => int => bool\<close>;
 
@@ -316,6 +324,10 @@ fun linearize_conv ctxt vs ct = case Thm.term_of ct of
     val (dt',tt') = (Thm.term_of d', Thm.term_of t')
   in if is_number dt' andalso is_number tt'
      then Conv.fconv_rule (Conv.arg_conv (Simplifier.rewrite (put_simpset presburger_ss ctxt))) th
+     else if dt' aconv zero
+     then
+       Conv.fconv_rule (Conv.arg_conv (Conv.rewr_conv @{thm dvd_0_left_iff [THEN eq_reflection]}
+         then_conv linearize_conv ctxt vs)) th
      else
      let
        val dth =
@@ -338,10 +350,16 @@ fun linearize_conv ctxt vs ct = case Thm.term_of ct of
      end
   end
 | Const (\<^const_name>\<open>Not\<close>,_)$(Const(\<^const_name>\<open>Rings.dvd\<close>,_)$_$_) => Conv.arg_conv (linearize_conv ctxt vs) ct
-| t => if is_intrel t
-      then (provelin ctxt ((HOLogic.eq_const bT)$t$(lin vs t) |> HOLogic.mk_Trueprop))
-       RS eq_reflection
-      else Thm.reflexive ct;
+| t =>
+  if is_intrel t then
+    let val t' = lin vs t in
+      if t' aconv t then
+        Thm.reflexive ct
+      else
+        provelin ctxt ((HOLogic.eq_const bT)$t$t' |> HOLogic.mk_Trueprop) RS eq_reflection
+    end
+  else
+    Thm.reflexive ct;
 
 val dvdc = \<^cterm>\<open>(dvd) :: int => _\<close>;
 
@@ -369,9 +387,15 @@ fun unify ctxt q =
   val (cs,ds) = h ([],[]) p
   val l = Integer.lcms (union (op =) cs ds)
   fun cv k ct =
-    let val (tm as b$s$t) = Thm.term_of ct
-    in ((HOLogic.eq_const bT)$tm$(b$(linear_cmul k s)$(linear_cmul k t))
-         |> HOLogic.mk_Trueprop |> provelin ctxt) RS eq_reflection end
+    let
+      val (tm as b$s$t) = Thm.term_of ct
+      val tm' = b$(linear_cmul k s)$(linear_cmul k t)
+    in
+      if tm' aconv tm then
+        Thm.reflexive ct
+      else
+        ((HOLogic.eq_const bT)$tm$tm' |> HOLogic.mk_Trueprop |> provelin ctxt) RS eq_reflection
+    end
   fun nzprop x =
    let
     val th =
@@ -381,8 +405,7 @@ fun unify ctxt q =
            \<^cterm>\<open>0::int\<close>)))
    in Thm.equal_elim (Thm.symmetric th) TrueI end;
   val notz =
-    let val tab = fold Inttab.update
-          (ds ~~ (map (fn x => nzprop (l div x)) ds)) Inttab.empty
+    let val tab = fold (fn x => Inttab.update (x, nzprop (l div x))) ds Inttab.empty
     in
       fn ct => the (Inttab.lookup tab (ct |> Thm.term_of |> dest_number))
         handle Option.Option =>
@@ -473,7 +496,7 @@ let
            (Thm.apply (Thm.apply dvdc (Numeral.mk_cnumber \<^ctyp>\<open>int\<close> x)) cd))
    in Thm.equal_elim (Thm.symmetric th) TrueI end;
  val dvd =
-   let val tab = fold Inttab.update (ds ~~ (map divprop ds)) Inttab.empty in
+   let val tab = fold (fn d => Inttab.update (d, divprop d)) ds Inttab.empty in
      fn ct => the (Inttab.lookup tab (Thm.term_of ct |> dest_number))
        handle Option.Option =>
         (writeln ("dvd: Theorems-Table contains no entry for" ^
@@ -522,12 +545,12 @@ let
                          asetdisj,infDconj, infDdisj]),cppi)
  val cpth =
   let
-   val sths = map (fn (tl,t0) =>
+   val sths = map2 (fn tl => fn t0 =>
                       if tl = Thm.term_of t0
                       then Thm.instantiate' [SOME \<^ctyp>\<open>int\<close>] [SOME t0] refl
                       else provelin ctxt ((HOLogic.eq_const iT)$tl$(Thm.term_of t0)
                                  |> HOLogic.mk_Trueprop))
-                   (sl ~~ s0)
+                   sl s0
    val csl = distinct (op aconvc) (map (Thm.cprop_of #> Thm.dest_arg #> Thm.dest_arg1) sths)
    val S = mkISet csl
    val inStab = fold (fn ct => fn tab => Termtab.update (Thm.term_of ct, provein ct S) tab)
@@ -535,15 +558,16 @@ let
    val eqelem_th = Thm.instantiate' [SOME \<^ctyp>\<open>int\<close>] [NONE,NONE, SOME S] eqelem_imp_imp
    val inS =
      let
-      val tab = fold Termtab.update
-        (map (fn eq =>
-                let val (s,t) = Thm.cprop_of eq |> Thm.dest_arg |> Thm.dest_binop
-                    val th =
-                      if s aconvc t
-                      then the (Termtab.lookup inStab (Thm.term_of s))
-                      else FWD (Thm.instantiate' [] [SOME s, SOME t] eqelem_th)
-                        [eq, the (Termtab.lookup inStab (Thm.term_of s))]
-                 in (Thm.term_of t, th) end) sths) Termtab.empty
+      fun entry eq =
+        let
+          val (s,t) = Thm.cprop_of eq |> Thm.dest_arg |> Thm.dest_binop
+          val th =
+            if s aconvc t
+            then the (Termtab.lookup inStab (Thm.term_of s))
+            else FWD (Thm.instantiate' [] [SOME s, SOME t] eqelem_th)
+              [eq, the (Termtab.lookup inStab (Thm.term_of s))]
+        in (Thm.term_of t, th) end
+      val tab = fold (Termtab.update o entry) sths Termtab.empty
         in
           fn ct => the (Termtab.lookup tab (Thm.term_of ct))
             handle Option.Option =>

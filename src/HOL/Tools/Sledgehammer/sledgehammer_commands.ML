@@ -11,6 +11,8 @@ sig
   val provers : string Unsynchronized.ref
   val default_params : theory -> (string * string) list -> params
   val parse_params: (string * string) list parser
+  val hammer_away : (string * string list) list -> (string -> unit) option -> string ->
+    int option -> Sledgehammer_Fact.fact_override -> Proof.state -> unit
 end;
 
 structure Sledgehammer_Commands : SLEDGEHAMMER_COMMANDS =
@@ -195,6 +197,8 @@ fun default_raw_params thy =
          end)]
   end
 
+local
+
 fun extract_params mode default_params override_params =
   let
     val raw_params = rev override_params @ rev default_params
@@ -293,15 +297,22 @@ fun extract_params mode default_params override_params =
      preplay_timeout = preplay_timeout, expect = expect, cache_dir = cache_dir}
   end
 
-fun get_params mode = extract_params mode o default_raw_params
+fun mode_params MaSh override_params =
+      ("timeout", ["2.0"]) :: ("slices", ["1"]) :: (override_params @ [("preplay_timeout", ["0"])])
+  | mode_params _ override_params = override_params
+
+in
+
+fun get_params mode thy = extract_params mode (default_raw_params thy) o mode_params mode
+
+end
+
 fun default_params thy = get_params Normal thy o map (apsnd single)
 
 val silence_state =
   Proof.map_contexts (Try0_HOL.silence_methods #> Config.put SMT_Config.verbose false)
 
 (* Sledgehammer the given subgoal *)
-
-val default_learn_prover_timeout = 2.0
 
 fun hammer_away override_params writeln_result subcommand opt_i fact_override state0 =
   let
@@ -324,15 +335,9 @@ fun hammer_away override_params writeln_result subcommand opt_i fact_override st
             subcommand = relearn_isarN orelse subcommand = relearn_proverN then
       (if subcommand = relearn_isarN orelse subcommand = relearn_proverN then mash_unlearn ctxt
        else ();
-       mash_learn ctxt
-           (* TODO: Use MaSh mode instead and have the special defaults hardcoded in "get_params". *)
-           (get_params Normal thy
-                ([("timeout", [string_of_real default_learn_prover_timeout]),
-                  ("slice", ["false"])] @
-                 override_params @
-                 [("preplay_timeout", ["0"])]))
-           fact_override (#facts (Proof.goal state))
-           (subcommand = learn_proverN orelse subcommand = relearn_proverN))
+       mash_learn ctxt (the_default writeln writeln_result) (get_params MaSh thy override_params)
+         fact_override (#facts (Proof.goal state))
+         (subcommand = learn_proverN orelse subcommand = relearn_proverN))
     else if subcommand = refresh_tptpN then
       refresh_systems_on_tptp ()
     else

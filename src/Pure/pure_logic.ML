@@ -6,24 +6,25 @@ The pure logic behind Isabelle/Pure: types, terms, and proofs.
 
 signature BASIC_PURE_LOGIC =
 sig
-  type thm_name = string * int
+  type thm_name = {theory_name: string, thm_name: Pure_Name.thm * Position.T, serial: serial}
+  type type_inst = Pure_Term.T Pure_TVars.table
+  type term_inst = Pure_Term.t Pure_Vars.table
   datatype proof_name =
       Axiom of string
     | Oracle of string
-    | Thm of {theory_name: string, thm_name: thm_name * Position.T, serial: serial}
-  type proof_const =
-    (proof_name * Pure_Term.t) * (Pure_Term.T Pure_TVars.table * Pure_Term.t Pure_Vars.table);
+    | Thm of thm_name
+  type proof_const = (proof_name * Pure_Term.t) * (type_inst * term_inst);
   datatype proof =
       Nop
     | Constp of proof_const
     | BVp of int
-    | Abst of Var_Name.T * Pure_Term.T * proof
-    | Absp of thm_name * Pure_Term.t * proof
+    | Abst of Pure_Name.var * Pure_Term.T * proof
+    | Absp of Pure_Name.thm * Pure_Term.t * proof
     | Appt of proof * Pure_Term.t
     | Appp of proof * proof
     | Hypp of Pure_Term.t
     | OFCLASSp of Pure_Term.T * Pure_Term.class
-  val Absts: (Var_Name.T * Pure_Term.T) list -> proof -> proof
+  val Absts: (Pure_Name.var * Pure_Term.T) list -> proof -> proof
   val Absps: Pure_Term.t list -> proof -> proof
   val Appts: proof * Pure_Term.t list -> proof
   val Appps: proof * proof list -> proof
@@ -32,12 +33,16 @@ end;
 signature PURE_LOGIC =
 sig
   include BASIC_PURE_LOGIC
+  val make_imp: Pure_Term.t -> Pure_Term.t -> Pure_Term.t
+  val make_imps: Pure_Term.t list -> Pure_Term.t -> Pure_Term.t
+  val make_all: Pure_Name.var * Pure_Term.T -> Pure_Term.t -> Pure_Term.t
   exception FAILURE of
     string * Pure_Term.sort list * Pure_Term.T list * Pure_Term.t list * proof list
   val failure: string -> 'a
   val failure_sort: string -> Pure_Term.sort -> 'a
   val failure_type: string -> Pure_Term.T -> 'a
   val failure_term: string -> Pure_Term.t -> 'a
+  val failure_proof: string -> proof -> 'a
   val incr_bv_same: int -> int -> Pure_Term.t Same.operation
   val incr_proof_bv_same: int -> int -> int -> int -> proof Same.operation
   val incr_bv: int -> int -> Pure_Term.t -> Pure_Term.t
@@ -50,19 +55,19 @@ sig
   val subst_term_bound: Pure_Term.t -> Pure_Term.t -> Pure_Term.t
   val subst_proof_bound: Pure_Term.t -> proof -> proof
   val subst_proof_boundp: proof -> proof -> proof
-  val subst_type_same: (Var_Name.T * Pure_Term.sort, Pure_Term.T) Same.function ->
+  val subst_type_same: (Pure_Name.var * Pure_Term.sort, Pure_Term.T) Same.function ->
     Pure_Term.T Same.operation
   val subst_term_same:
-    Pure_Term.T Same.operation -> (Var_Name.T * Pure_Term.T, Pure_Term.t) Same.function ->
+    Pure_Term.T Same.operation -> (Pure_Name.var * Pure_Term.T, Pure_Term.t) Same.function ->
       Pure_Term.t Same.operation
-  val instantiate_type_same: Pure_Term.T Pure_TVars.table -> Pure_Term.T Same.operation
-  val instantiate_type: Pure_Term.T Pure_TVars.table -> Pure_Term.T -> Pure_Term.T
-  val instantiate_term_same: Pure_Term.T Same.operation -> Pure_Term.t Pure_Vars.table ->
+  val instantiate_type_same: type_inst -> Pure_Term.T Same.operation
+  val instantiate_type: type_inst -> Pure_Term.T -> Pure_Term.T
+  val instantiate_term_same: Pure_Term.T Same.operation -> term_inst ->
     Pure_Term.t Same.operation
-  exception BAD_INST of ((Var_Name.T * Pure_Term.T) * Pure_Term.t) list
+  val instantiate_term: type_inst * term_inst -> Pure_Term.t -> Pure_Term.t
+  exception BAD_INST of ((Pure_Name.var * Pure_Term.T) * Pure_Term.t) list
   val map_insts_same: Pure_Term.T Same.operation -> Pure_Term.t Same.operation ->
-    Pure_Term.T Pure_TVars.table * Pure_Term.t Pure_Vars.table ->
-    Pure_Term.T Pure_TVars.table * Pure_Term.t Pure_Vars.table
+    type_inst * term_inst -> type_inst * term_inst
   val fold_proof: {hyps: bool} -> (Pure_Term.T -> 'a -> 'a) -> (Pure_Term.t -> 'a -> 'a) ->
     proof -> 'a -> 'a
   val fold_proof_types: {hyps: bool} -> (Pure_Term.T -> 'a -> 'a) -> proof -> 'a -> 'a
@@ -78,9 +83,10 @@ sig
   val beta_norm_term: Pure_Term.t -> Pure_Term.t
   val beta_norm_prooft: proof -> proof
   val beta_norm_proof: proof -> proof
+  val beta_eq: Pure_Term.t * Pure_Term.t -> bool
   val proof_const: proof_name * Pure_Term.t -> proof_const
-  val proof_const_typargs: proof_const -> ((Var_Name.T * Pure_Term.sort) * Pure_Term.T) list
-  val proof_const_args: proof_const -> ((Var_Name.T * Pure_Term.T) * Pure_Term.t) list
+  val proof_const_typargs: proof_const -> ((Pure_Name.var * Pure_Term.sort) * Pure_Term.T) list
+  val proof_const_args: proof_const -> ((Pure_Name.var * Pure_Term.T) * Pure_Term.t) list
   val make_const_proof: (string -> Pure_Term.T) * (string -> Pure_Term.t) -> proof_const -> proof
 end;
 
@@ -92,31 +98,42 @@ open Basic_Pure_Term;
 
 (* datatypes *)
 
-type thm_name = string * int;
+type thm_name = {theory_name: string, thm_name: Pure_Name.thm * Position.T, serial: serial};
+
+type type_inst = Pure_Term.T Pure_TVars.table;
+type term_inst = Pure_Term.t Pure_Vars.table;
 
 datatype proof_name =
     Axiom of string
   | Oracle of string
-  | Thm of {theory_name: string, thm_name: thm_name * Position.T, serial: serial};
+  | Thm of {theory_name: string, thm_name: Pure_Name.thm * Position.T, serial: serial};
 
-type proof_const = (proof_name * t) * (T Pure_TVars.table * t Pure_Vars.table);
+type proof_const = (proof_name * t) * (type_inst * term_inst);
 
 datatype proof =
     Nop
   | Constp of proof_const
   | BVp of int
-  | Abst of Var_Name.T * T * proof
-  | Absp of thm_name * t * proof
+  | Abst of Pure_Name.var * T * proof
+  | Absp of Pure_Name.thm * t * proof
   | Appt of proof * t
   | Appp of proof * proof
   | Hypp of Pure_Term.t
   | OFCLASSp of Pure_Term.T * class;      (*OFCLASS proof from sorts algebra*)
 
+
+(* derived operations *)
+
 val Absts = fold_rev (fn (x, T) => fn prf => Abst (x, T, prf));
-val Absps = fold_rev (fn t => fn prf => Absp (Var_Name.H, t, prf));
+val Absps = fold_rev (fn t => fn prf => Absp (Pure_Name.H, t, prf));
 
 val Appts = Library.foldl Appt;
 val Appps = Library.foldl Appp;
+
+fun make_imp A B = APP (APP (CONST0 "Pure.imp", A), B);
+val make_imps = fold_rev make_imp;
+
+fun make_all (x, A) B = APP (CONST1 ("Pure.all", A), ABS (x, A, B));
 
 
 (* failure *)
@@ -127,6 +144,48 @@ fun failure msg = raise FAILURE (msg, [], [], [], []);
 fun failure_sort msg S = raise FAILURE (msg, [S], [], [], []);
 fun failure_type msg T = raise FAILURE (msg, [], [T], [], []);
 fun failure_term msg t = raise FAILURE (msg, [], [], [t], []);
+fun failure_proof msg prf = raise FAILURE (msg, [], [], [], [prf]);
+
+
+(* map arguments of Constp *)
+
+exception BAD_INST of ((Pure_Name.var * T) * t) list;
+
+fun make_inst inst =
+  Pure_Vars.build (inst |> fold (Pure_Vars.insert Pure_Term.alpha_eq))
+    handle Pure_Vars.DUP _ => raise BAD_INST inst;
+
+fun map_insts_same typ term (instT, inst) =
+  let
+    val changed = Unsynchronized.ref false;
+    fun apply f x =
+      (case Same.catch f x of
+        NONE => NONE
+      | some => (changed := true; some));
+
+    val instT' =
+      (instT, instT) |-> Pure_TVars.fold (fn (v, T) =>
+        (case apply typ T of
+          NONE => I
+        | SOME T' => Pure_TVars.update (v, T')));
+
+    val vars' =
+      (inst, Pure_Vars.empty) |-> Pure_Vars.fold (fn ((v, T), _) =>
+        (case apply typ T of
+          NONE => I
+        | SOME T' => Pure_Vars.add ((v, T), (v, T'))));
+
+    val inst' =
+      if Pure_Vars.is_empty vars' then
+        (inst, inst) |-> Pure_Vars.fold (fn (v, t) =>
+          (case apply term t of
+            NONE => I
+          | SOME t' => Pure_Vars.update (v, t')))
+      else
+        build (inst |> Pure_Vars.fold_rev (fn (v, t) =>
+          cons (the_default v (Pure_Vars.lookup vars' v), the_default t (apply term t))))
+        |> make_inst;
+  in if ! changed then (instT', inst') else raise Same.SAME end;
 
 
 (* increment bound variables *)
@@ -160,6 +219,8 @@ fun incr_proof_bv_same incp inct =
         | proof plev tlev (Appt (p, t)) =
             (Appt (proof plev tlev p, Same.commit (term tlev) t)
               handle Same.SAME => Appt (p, term tlev t))
+        | proof _ tlev (Constp (a, insts)) =
+            Constp (a, map_insts_same Same.same (term tlev) insts)
         | proof _ _ _ = raise Same.SAME;
     in proof end;
 
@@ -199,6 +260,8 @@ fun subst_proof_bound_same arg =
       | proof lev (Appt (p, t)) =
           (Appt (proof lev p, Same.commit (term lev) t)
             handle Same.SAME => Appt (p, term lev t))
+      | proof lev (Constp (a, insts)) =
+          Constp (a, map_insts_same Same.same (term lev) insts)
       | proof _ _ = raise Same.SAME;
   in proof end;
 
@@ -222,7 +285,7 @@ fun subst_proof_bound arg body = Same.commit (subst_proof_bound_same arg 0) body
 fun subst_proof_boundp arg body = Same.commit (subst_proof_boundp_same arg 0 0) body;
 
 
-(* substitution of free or schematic variables *)
+(* substitution of variables *)
 
 fun subst_type_same tvar =
   let
@@ -257,6 +320,9 @@ fun subst_term_same typ var =
       | term (OFCLASS (T, c)) = OFCLASS (typ T, c);
   in term end;
 
+
+(* instantiation *)
+
 fun instantiate_type_same instT =
   if Pure_TVars.is_empty instT then Same.same
   else
@@ -267,6 +333,9 @@ val instantiate_type = Same.commit o instantiate_type_same;
 
 fun instantiate_term_same typ inst =
   subst_term_same typ (Same.function (Pure_Vars.lookup inst));
+
+fun instantiate_term (instT, inst) =
+  Same.commit (instantiate_term_same (instantiate_type_same instT) inst);
 
 
 (* fold types/terms within proof *)
@@ -290,44 +359,6 @@ fun fold_proof_types hyps typ =
 
 
 (* map types/terms within proof *)
-
-exception BAD_INST of ((Var_Name.T * T) * t) list;
-
-fun make_inst inst =
-  Pure_Vars.build (inst |> fold (Pure_Vars.insert Pure_Term.alpha_eq))
-    handle Pure_Vars.DUP _ => raise BAD_INST inst;
-
-fun map_insts_same typ term (instT, inst) =
-  let
-    val changed = Unsynchronized.ref false;
-    fun apply f x =
-      (case Same.catch f x of
-        NONE => NONE
-      | some => (changed := true; some));
-
-    val instT' =
-      (instT, instT) |-> Pure_TVars.fold (fn (v, T) =>
-        (case apply typ T of
-          NONE => I
-        | SOME T' => Pure_TVars.update (v, T')));
-
-    val vars' =
-      (inst, Pure_Vars.empty) |-> Pure_Vars.fold (fn ((v, T), _) =>
-        (case apply typ T of
-          NONE => I
-        | SOME T' => Pure_Vars.add ((v, T), (v, T'))));
-
-    val inst' =
-      if Pure_Vars.is_empty vars' then
-        (inst, inst) |-> Pure_Vars.fold (fn (v, t) =>
-          (case apply term t of
-            NONE => I
-          | SOME t' => Pure_Vars.update (v, t')))
-      else
-        build (inst |> Pure_Vars.fold_rev (fn (v, t) =>
-          cons (the_default v (Pure_Vars.lookup vars' v), the_default t (apply term t))))
-        |> make_inst;
-  in if ! changed then (instT', inst') else raise Same.SAME end;
 
 fun map_proof_same {hyps} typ term =
   let
@@ -424,6 +455,8 @@ val beta_norm_proof_same =
 val beta_norm_term = Same.commit beta_norm_term_same;
 val beta_norm_proof = Same.commit beta_norm_proof_same;
 val beta_norm_prooft = Same.commit beta_norm_prooft_same;
+
+fun beta_eq ts = Pure_Term.alpha_eq ts orelse Pure_Term.alpha_eq (apply2 beta_norm_term ts);
 
 
 (* proof constants *)
