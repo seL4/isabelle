@@ -414,4 +414,9 @@ class Pretty_Text_Area(
     rich_text_area.deactivate()
     super.removeNotify()
   }
+
+  override def dispose(): Unit = {
+    future_refresh.change({ old => old.foreach(_.cancel()); None })
+    super.dispose()
+  }
 }
