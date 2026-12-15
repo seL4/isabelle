@@ -405,5 +405,13 @@ class Pretty_Text_Area(
   getBuffer.setTokenMarker(Isabelle.mode_token_marker("isabelle-output").get)
   getBuffer.setStringProperty("noWordSep", Symbol.decode("""_'?\<^sub>"""))
 
-  rich_text_area.activate()
+  override def addNotify(): Unit = {
+    super.addNotify()
+    rich_text_area.activate()
+  }
+
+  override def removeNotify(): Unit = {
+    rich_text_area.deactivate()
+    super.removeNotify()
+  }
 }
