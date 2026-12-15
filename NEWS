@@ -31,6 +31,13 @@ see Monitor dockable "GC", or status widget at the bottom line.
 * Reduced memory requirements due to removal of unused document
 snapshot (garbage collection).
 
+
+*** Isabelle/VSCode Prover IDE ***
+
+* Proper node perspective for open documents based on editor view ranges
+(instead of caret position).
+
+
 *** Pure ***
 
 * Base sort for type classes is honored more accurately in class target syntax.
