@@ -178,14 +178,14 @@ fun lookup_arity thy arities (s, T) = case Symtab.lookup arities s of
 fun lookup_rule thy f rules = find_most_specific
   (swap #> Pattern.matches thy) (f #> fst) (op aconv) rules;
 
-fun infer_arities thy arities (optf, t) fs = case strip_comb t of
-    (Abs (_, _, u), []) => infer_arities thy arities (NONE, u) fs
-  | (Abs _, _) => infer_arities thy arities (NONE, Envir.beta_norm t) fs
+fun infer_arities thy arities optf t fs = case strip_comb t of
+    (Abs (_, _, u), []) => infer_arities thy arities NONE u fs
+  | (Abs _, _) => infer_arities thy arities NONE (Envir.beta_norm t) fs
   | (u, ts) => (case Option.map (lookup_arity thy arities) (name_type_of u) of
       SOME (SOME (_, (arity, _))) =>
-        (fold (infer_arities thy arities) (arity ~~ List.take (ts, length arity)) fs
+        (fold2 (infer_arities thy arities) arity (List.take (ts, length arity)) fs
            handle General.Subscript => error "infer_arities: bad term")
-    | _ => fold (infer_arities thy arities) (map (pair NONE) ts)
+    | _ => fold (infer_arities thy arities NONE) ts
       (case optf of
          NONE => fs
        | SOME f => AList.update op = (u, the_default f
@@ -339,7 +339,7 @@ fun to_pred thms context thm =
     val {to_pred_simps, set_arities, pred_arities, ...} =
       fold (add context) thms (Data.get context);
     val fs = filter (is_Var o fst)
-      (infer_arities thy set_arities (NONE, Thm.prop_of thm) []);
+      (infer_arities thy set_arities NONE (Thm.prop_of thm) []);
     (* instantiate each set parameter with {(x, y). p x y} *)
     val insts = mk_to_pred_inst ctxt fs
   in
@@ -365,7 +365,7 @@ fun to_set thms context thm =
     val {to_set_simps, pred_arities, ...} =
       fold (add context) thms (Data.get context);
     val fs = filter (is_Var o fst)
-      (infer_arities thy pred_arities (NONE, Thm.prop_of thm) []);
+      (infer_arities thy pred_arities NONE (Thm.prop_of thm) []);
     (* instantiate each predicate parameter with %x y. (x, y) : s *)
     val insts = map (fn (x, ps) =>
       let
@@ -405,7 +405,7 @@ fun add_ind_set_def
       Data.get (Context.Proof lthy);
     fun infer (Abs (_, _, t)) = infer t
       | infer \<^Const_>\<open>Set.member _ for t u\<close> =
-          infer_arities thy set_arities (SOME (HOLogic.flat_tuple_paths t), u)
+          infer_arities thy set_arities (SOME (HOLogic.flat_tuple_paths t)) u
       | infer (t $ u) = infer t #> infer u
       | infer _ = I;
     val new_arities = filter_out
@@ -473,15 +473,15 @@ fun add_ind_set_def
     (* define inductive sets using previously defined predicates *)
     val (defs, lthy2) = lthy1
       |> fold_map Local_Theory.define
-        (map (fn (((b, mx), (fs, U, _)), p) =>
+        (@{map 3} (fn (b, mx) => fn (fs, U, _) => fn p =>
           ((b, mx), ((Thm.def_binding b, []),
             fold_rev lambda params (\<^Const>\<open>Collect U\<close> $
               HOLogic.mk_ptupleabs fs U \<^Type>\<open>bool\<close> (list_comb (p, params3))))))
-            (cnames_syn ~~ cs_info ~~ preds));
+            cnames_syn cs_info preds);
 
     (* prove theorems for converting predicate to set notation *)
-    val lthy3 = fold
-      (fn (((p, c as Free (s, _)), (fs, U, Ts)), (_, (_, def))) => fn lthy =>
+    val lthy3 = @{fold 4}
+      (fn p => fn c as Free (s, _) => fn (fs, U, Ts) => fn (_, (_, def)) => fn lthy =>
         let val conv_thm =
           Goal.prove lthy (map (fst o dest_Free) params) []
             (HOLogic.mk_Trueprop (HOLogic.mk_eq
@@ -496,7 +496,7 @@ fun add_ind_set_def
           lthy |> Local_Theory.note ((Binding.name (s ^ "p_" ^ s ^ "_eq"),
             [Attrib.internal \<^here> (K pred_set_conv_att)]),
               [conv_thm]) |> snd
-        end) (preds ~~ cs ~~ cs_info ~~ defs) lthy2;
+        end) preds cs cs_info defs lthy2;
 
     (* convert theorems to set notation *)
     val rec_name =

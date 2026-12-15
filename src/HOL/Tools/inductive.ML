@@ -373,7 +373,7 @@ fun check_rule ctxt cs params ((binding, att), rule) =
         \<^Const_>\<open>Trueprop for t\<close> =>
           if member (op =) cs (head_of t) then
            (check_ind (err_in_rule ctxt binding rule') t;
-            List.app check_prem (prems ~~ aprems))
+            ListPair.appEq check_prem (prems, aprems))
           else err_in_rule ctxt binding rule' bad_concl
        | _ => err_in_rule ctxt binding rule' bad_concl);
   in
@@ -746,10 +746,10 @@ fun prove_indrule quiet_mode cs argTs bs xs rec_const params intr_ts mono
     val (xnames, ctxt'') = Variable.variant_fixes (mk_names "x" (length (flat Tss))) ctxt';
     val mutual_ind_concl =
       HOLogic.mk_Trueprop (foldr1 HOLogic.mk_conj
-        (map (fn (((xnames, Ts), c), P) =>
+        (@{map 4} (fn xnames => fn Ts => fn c => fn P =>
           let val frees = map Free (xnames ~~ Ts)
           in HOLogic.mk_imp (list_comb (c, params @ frees), list_comb (P, frees)) end)
-        (unflat Tss xnames ~~ Tss ~~ cs ~~ preds)));
+        (unflat Tss xnames) Tss cs preds));
 
 
     (* make predicate for instantiation of abstract induction rule *)
@@ -1276,19 +1276,19 @@ fun infer_intro_vars thy elim arity intros =
       let
         val params = Logic.strip_params t;
         val vars =
-          map (Var o apfst (rpair 0))
-            (Name.variant_list used (map fst params) ~~ map snd params);
+          map2 (fn x => fn T => Var ((x, 0), T))
+            (Name.variant_list used (map fst params)) (map snd params);
         val ts =
           map (curry subst_bounds (rev vars))
             (List.drop (Logic.strip_assums_hyp t, arity));
         val us = Logic.strip_imp_prems u;
         val tab =
-          fold (Pattern.first_order_match thy) (ts ~~ us) (Vartab.empty, Vartab.empty);
+          fold2 (curry (Pattern.first_order_match thy)) ts us (Vartab.empty, Vartab.empty);
       in
         map (Envir.subst_term tab) vars
       end
   in
-    map (mtch o apsnd Thm.prop_of) (cases ~~ intros)
+    map2 (fn t => fn thm => mtch (t, Thm.prop_of thm)) cases intros
   end;
 
 
