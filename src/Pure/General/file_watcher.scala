@@ -132,6 +132,7 @@ object File_Watcher {
       watcher_thread.interrupt()
       watcher_thread.join()
       delay_changed.revoke()
+      watcher.close()
     }
   }
 }
