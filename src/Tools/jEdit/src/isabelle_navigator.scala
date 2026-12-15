@@ -40,7 +40,10 @@ object Isabelle_Navigator {
   }
 
   def exit(view: View): Unit = GUI_Thread.require {
-    if (view != null) _navigators = _navigators - view
+    for (navigator <- _navigators.get(view)) {
+      navigator.del_listener(JEdit_Lib.jedit_buffers().toList)
+      _navigators = _navigators - view
+    }
   }
 
   def add_listener(buffers: List[Buffer]): Unit = GUI_Thread.require {
