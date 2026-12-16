@@ -135,55 +135,64 @@ val bool_conv =
   |> Conv.rewrs_conv
   |> Conv.try_conv;
 
-fun discharge_prem_by_eval ctxt th =
-  Thm.implies_elim th
-    (Thm.equal_elim (Thm.symmetric (eval_simp_conv ctxt (Thm.cprem_of th 1))) TrueI);
+val int_le_conv = Numeral_Conv.le_neg_conv \<^ctyp>\<open>int\<close>;
+val int_plus1_conv = Numeral_Conv.plus1_conv \<^ctyp>\<open>int\<close>;
+
+fun is_nonneg_number t = (case perhaps_number t of SOME n => n >= 0 | NONE => false);
 
 fun eval_conv ctxt = eval_simp_conv ctxt then_conv expand_conv ctxt
 
 and expand_conv ctxt ct =
   (case Thm.term_of ct of
     \<^Const_>\<open>Bex _ for \<^Const_>\<open>atLeastAtMost \<^Type>\<open>int\<close> for i j\<close> _\<close> =>
-      if is_number i andalso is_number j then
+      if is_nonneg_number i andalso is_number j then
         let
           val (cS, cP) = Thm.dest_binop ct;
           val (ci, cj) = Thm.dest_binop cS;
           val th = \<^instantiate>\<open>A = ct in lemma \<open>A \<equiv> False \<or> A\<close> for A :: bool by simp\<close>;
           val cL = Thm.dest_arg1 (Thm.rhs_of th);
-        in expand_bex_interval ctxt cL (ci, dest_number i) (cj, dest_number j) cP th end
+        in expand_bex_interval ctxt cL ci cj cP th end
       else Conv.all_conv ct
   | _ $ _ => (Conv.comb_conv (expand_conv ctxt) then_conv bool_conv) ct
   | _ => Conv.all_conv ct)
 
 (* th: Bex {i0..j} P == L \/ Bex {i..j} P where L (given as cL) is the disjunction of the evaluated
    instances i0, ..., i - 1; tail-recursive to avoid deep recursion *)
-and expand_bex_interval ctxt cL (ci, i) (cj, j) cP th =
-  if j < i then
-    \<^instantiate>\<open>L = cL and i = ci and j = cj and P = cP in
-      lemma \<open>j < i \<Longrightarrow> L \<or> Bex {i..j} P \<equiv> L\<close>
-        for i j :: int and P :: \<open>int \<Rightarrow> bool\<close>
-      by simp\<close>
-    |> discharge_prem_by_eval ctxt
-    |> Thm.transitive th
-  else
-    let
-      val ck = Numeral.mk_cnumber \<^ctyp>\<open>int\<close> (i + 1);
-      val th' =
-        \<^instantiate>\<open>L = cL and i = ci and j = cj and k = ck and P = cP in
-          lemma \<open>i \<le> j \<Longrightarrow> k = i + 1 \<Longrightarrow> L \<or> Bex {i..j} P \<equiv> (L \<or> P i) \<or> Bex {k..j} P\<close>
-            for i j k :: int and P :: \<open>int \<Rightarrow> bool\<close>
-          by (subst simp_from_to) (simp add: disj_assoc)\<close>
-        |> discharge_prem_by_eval ctxt
-        |> discharge_prem_by_eval ctxt
+and expand_bex_interval ctxt cL ci cj cP th =
+  let val le = int_le_conv ci cj in
+    (case Thm.term_of (Thm.rhs_of le) of
+      \<^Const_>\<open>False\<close> =>
+        Thm.implies_elim
+          \<^instantiate>\<open>L = cL and i = ci and j = cj and P = cP in
+            lemma \<open>(i \<le> j) \<equiv> False \<Longrightarrow> L \<or> Bex {i..j} P \<equiv> L\<close>
+              for i j :: int and P :: \<open>int \<Rightarrow> bool\<close>
+            by simp\<close>
+          le
         |> Thm.transitive th
-        |> Conv.fconv_rule (Conv.arg_conv (Conv.arg1_conv
-            (Conv.arg_conv (eval_conv ctxt) then_conv bool_conv)));
-      val cL' = Thm.dest_arg1 (Thm.rhs_of th');
-    in
-      (case Thm.term_of cL' of
-        \<^Const_>\<open>True\<close> => Conv.fconv_rule (Conv.arg_conv bool_conv) th'
-      | _ => expand_bex_interval ctxt cL' (ck, i + 1) (cj, j) cP th')
-    end;
+    | _ =>
+        let
+          val plus1 = int_plus1_conv ci;
+          val ck = Thm.rhs_of plus1;
+          val th' =
+            Thm.implies_elim
+              (Thm.implies_elim
+                \<^instantiate>\<open>L = cL and i = ci and j = cj and k = ck and P = cP in
+                  lemma \<open>(i \<le> j) \<equiv> True \<Longrightarrow> i + 1 \<equiv> k \<Longrightarrow>
+                    L \<or> Bex {i..j} P \<equiv> (L \<or> P i) \<or> Bex {k..j} P\<close>
+                    for i j k :: int and P :: \<open>int \<Rightarrow> bool\<close>
+                  by (unfold atomize_eq) (subst simp_from_to, simp add: disj_assoc)\<close>
+                le)
+              plus1
+            |> Thm.transitive th
+            |> Conv.fconv_rule (Conv.arg_conv (Conv.arg1_conv
+                (Conv.arg_conv (eval_conv ctxt) then_conv bool_conv)));
+          val cL' = Thm.dest_arg1 (Thm.rhs_of th');
+        in
+          (case Thm.term_of cL' of
+            \<^Const_>\<open>True\<close> => Conv.fconv_rule (Conv.arg_conv bool_conv) th'
+          | _ => expand_bex_interval ctxt cL' ck cj cP th')
+        end)
+  end;
 
 in
 
