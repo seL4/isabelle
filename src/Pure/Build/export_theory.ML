@@ -369,8 +369,7 @@ val _ = (Theory.setup o Thy_Presentation.add_hook) (fn context => fn thy =>
           val export_arities = map (`Logic.mk_arity) #> encode_arities;
 
           val {classrel, arities} =
-            Sorts.dest_algebra (map (#2 o #classes o Type.rep_tsig o Sign.tsig_of) parents)
-              (#2 (#classes rep_tsig));
+            Sorts.dest_algebra (map Sign.classes_of parents) (#2 (#classes rep_tsig));
         in
           if null classrel then () else export_body thy "classrel" (export_classrel classrel);
           if null arities then () else export_body thy "arities" (export_arities arities)

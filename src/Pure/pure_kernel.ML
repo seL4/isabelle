@@ -294,8 +294,8 @@ fun certify_proof' thy {check_oracle, check_thm, check_hyp} =
         Nop => ()
       | Constp ((_, prop), (instT, inst)) =>
          (check_prop bs prop;
-          Pure_TVars.fold (fn ((_, S), T) => fn () => (check_sort S; check_type T)) instT ();
-          Pure_Vars.fold (fn ((_, T), t) => fn () => (check_type T; ignore (check_term bs t))) inst ())
+          Pure_TVars.app (fn ((_, S), T) => (check_sort S; check_type T)) instT;
+          Pure_Vars.app (fn ((_, T), t) => (check_type T; ignore (check_term bs t))) inst)
       | BVp _ => ()
       | Abst (_, T, p) => (check_type T; term_check (T :: bs) ps p)
       | Absp (_, A, p) => (check_prop bs A; term_check bs (A :: ps) p)

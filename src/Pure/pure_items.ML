@@ -18,6 +18,7 @@ sig
   val size: 'a table -> int
   val is_empty: 'a table -> bool
   val map: (key -> 'a -> 'b) -> 'a table -> 'b table
+  val app: (key * 'a -> unit) -> 'a table -> unit
   val fold: (key * 'b -> 'a -> 'a) -> 'b table -> 'a -> 'a
   val fold_rev: (key * 'b -> 'a -> 'a) -> 'b table -> 'a -> 'a
   val rebuild: (key * 'a -> key * 'b) -> 'a table -> 'b table
@@ -122,6 +123,7 @@ fun subset (A: set, B: set) = forall (defined B o #1) A;
 fun eq_set (A: set, B: set) = pointer_eq (A, B) orelse size A = size B andalso subset (A, B);
 
 fun map f (Table tab) = Table (Table.map f tab);
+fun app f (Table tab) = Table.app f tab;
 fun fold f (Table tab) = Table.fold f tab;
 fun fold_rev f (Table tab) = Table.fold_rev f tab;
 fun rebuild f = build o fold_rev (add o f);

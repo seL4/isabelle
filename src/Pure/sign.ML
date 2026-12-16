@@ -194,7 +194,7 @@ val syntax_of = #syn o rep_sg;
 
 val tsig_of = #tsig o rep_sg;
 
-val classes_of = #2 o #classes o Type.rep_tsig o tsig_of;
+val classes_of = Type.classes_of o tsig_of;
 val all_classes = Sorts.all_classes o classes_of;
 val super_classes = Sorts.super_classes o classes_of;
 val minimize_sort = Sorts.minimize_sort o classes_of;
@@ -333,56 +333,9 @@ val certify_typ = certify_typ_mode Type.mode_default;
 
 (* certify term/prop *)
 
-local
-
-fun type_check context tm =
+fun certify_flags flags context consts thy tm =
   let
-    fun err_appl bs t T u U =
-      let
-        val xs = map Free bs;           (*we do not rename here*)
-        val t' = subst_bounds (xs, t);
-        val u' = subst_bounds (xs, u);
-        val msg = Type.appl_error (Syntax.init_pretty context) t' T u' U;
-      in raise TYPE (msg, [T, U], [t', u']) end;
-
-    fun typ_of (_, Const (_, T)) = T
-      | typ_of (_, Free  (_, T)) = T
-      | typ_of (_, Var (_, T)) = T
-      | typ_of (bs, Bound i) = snd (nth bs i handle General.Subscript =>
-          raise TYPE ("Loose bound variable: B." ^ string_of_int i, [], [Bound i]))
-      | typ_of (bs, Abs (x, T, body)) = T --> typ_of ((x, T) :: bs, body)
-      | typ_of (bs, t $ u) =
-          let val T = typ_of (bs, t) and U = typ_of (bs, u) in
-            (case T of
-              Type ("fun", [T1, T2]) =>
-                if T1 = U then T2 else err_appl bs t T u U
-            | _ => err_appl bs t T u U)
-          end;
-  in typ_of ([], tm) end;
-
-fun err msg = raise TYPE (msg, [], []);
-
-fun check_vars (t $ u) = (check_vars t; check_vars u)
-  | check_vars (Abs (_, _, t)) = check_vars t
-  | check_vars (Free (x, _)) =
-      if Long_Name.is_qualified x then err ("Malformed variable: " ^ quote x) else ()
-  | check_vars (Var (xi as (_, i), _)) =
-      if i < 0 then err ("Malformed variable: " ^ quote (Term.string_of_vname xi)) else ()
-  | check_vars _ = ();
-
-in
-
-fun certify_flags {prop, normalize} context consts thy tm =
-  let
-    val tsig = tsig_of thy;
-    fun check_term t =
-      let
-        val _ = check_vars t;
-        val t' = Type.certify_types Type.mode_default tsig t;
-        val T = type_check context t';
-        val t'' = Consts.certify {normalize = normalize} context tsig consts t';
-      in if prop andalso T <> propT then err "Term not of type prop" else (t'', T) end;
-
+    val check_term = Consts.certify_term flags context (tsig_of thy) consts;
     val (tm1, ty1) = check_term tm;
     val tm' = Soft_Type_System.global_purge thy tm1;
     val (tm2, ty2) = if tm1 = tm' then (tm1, ty1) else check_term tm';
@@ -398,8 +351,6 @@ val cert_term = #1 oo certify_term;
 
 fun cert_prop thy =
   #1 o certify_flags {prop = true, normalize = true} (Context.Theory thy) (consts_of thy) thy;
-
-end;
 
 
 (* specifications *)
