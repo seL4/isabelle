@@ -16,8 +16,6 @@ object Component_Hugo {
   sealed case class Download_Platform(platform_name: String, url_template: String) {
     override def toString: String = platform_name
 
-    def is_windows: Boolean = url_template.contains("windows")
-
     def download(base_url: String, version: String): String =
       base_url + "/v" + version + "/" + url_template.replacing("{V}" -> version)
   }
@@ -25,8 +23,7 @@ object Component_Hugo {
   val platforms: List[Download_Platform] =
     List(
       Download_Platform("x86_64-darwin", "hugo_extended_{V}_darwin-universal.tar.gz"),
-      Download_Platform("x86_64-linux", "hugo_extended_{V}_linux-amd64.tar.gz"),
-      Download_Platform("x86_64-windows", "hugo_extended_{V}_windows-amd64.zip"))
+      Download_Platform("x86_64-linux", "hugo_extended_{V}_linux-amd64.tar.gz"))
 
 
   /* build hugo */
@@ -58,7 +55,7 @@ object Component_Hugo {
         Url.get_base_name(download) getOrElse
           error("Malformed download name " + quote(download))
 
-      val exe = Path.basic("hugo").exe_if(platform.is_windows)
+      val exe = Path.basic("hugo")
 
       Isabelle_System.with_tmp_dir("download", component_dir.path.file) { download_dir =>
         Isabelle_System.with_tmp_dir("tmp", component_dir.path.file) { tmp_dir =>
@@ -77,7 +74,7 @@ object Component_Hugo {
     /* settings */
 
     component_dir.write_settings("""
-ISABELLE_HUGO="$COMPONENT/${ISABELLE_WINDOWS_PLATFORM64:-$ISABELLE_PLATFORM64}"
+ISABELLE_HUGO="$COMPONENT/$ISABELLE_PLATFORM64"
 """)
 
 
