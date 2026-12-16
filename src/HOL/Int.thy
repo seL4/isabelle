@@ -177,6 +177,55 @@ qed
 
 end
 
+text \<open>Tests of the evaluation of numeral comparisons (see \<^file>\<open>Tools/numeral_conv.ML\<close>):\<close>
+
+ML \<open>
+val () =
+  let
+    val le = Numeral_Conv.le_neg_conv \<^ctyp>\<open>int\<close>;
+    val lt = Numeral_Conv.less_neg_conv \<^ctyp>\<open>int\<close>;
+    fun le_proves m n prop = Thm.prop_of (le m n) aconv prop;
+    fun lt_proves m n prop = Thm.prop_of (lt m n) aconv prop;
+  in
+    (* Comparison of -1 with negative numerals ending in a 0 bit and in a 1 bit *)
+    (* -2 (-10 in binary) and -3 (-11 in binary) *)
+    \<^assert> (le_proves \<^cterm>\<open>-1::int\<close> \<^cterm>\<open>-1::int\<close> \<^prop>\<open>(-1::int) \<le> -1 \<equiv> True\<close>);
+    \<^assert> (le_proves \<^cterm>\<open>-1::int\<close> \<^cterm>\<open>-2::int\<close> \<^prop>\<open>(-1::int) \<le> -2 \<equiv> False\<close>);
+    \<^assert> (le_proves \<^cterm>\<open>-2::int\<close> \<^cterm>\<open>-1::int\<close> \<^prop>\<open>(-2::int) \<le> -1 \<equiv> True\<close>);
+    \<^assert> (le_proves \<^cterm>\<open>-1::int\<close> \<^cterm>\<open>-3::int\<close> \<^prop>\<open>(-1::int) \<le> -3 \<equiv> False\<close>);
+    \<^assert> (le_proves \<^cterm>\<open>-3::int\<close> \<^cterm>\<open>-1::int\<close> \<^prop>\<open>(-3::int) \<le> -1 \<equiv> True\<close>);
+    \<^assert> (lt_proves \<^cterm>\<open>-1::int\<close> \<^cterm>\<open>-1::int\<close> \<^prop>\<open>(-1::int) < -1 \<equiv> False\<close>);
+    \<^assert> (lt_proves \<^cterm>\<open>-1::int\<close> \<^cterm>\<open>-2::int\<close> \<^prop>\<open>(-1::int) < -2 \<equiv> False\<close>);
+    \<^assert> (lt_proves \<^cterm>\<open>-2::int\<close> \<^cterm>\<open>-1::int\<close> \<^prop>\<open>(-2::int) < -1 \<equiv> True\<close>);
+    \<^assert> (lt_proves \<^cterm>\<open>-1::int\<close> \<^cterm>\<open>-3::int\<close> \<^prop>\<open>(-1::int) < -3 \<equiv> False\<close>);
+    \<^assert> (lt_proves \<^cterm>\<open>-3::int\<close> \<^cterm>\<open>-1::int\<close> \<^prop>\<open>(-3::int) < -1 \<equiv> True\<close>);
+
+    (* Comparison of negative numerals that differ only in their lowest bit *)
+    (* -6 (-110 in binary) and -7 (-111 in binary):
+       -6 <= -7 switches from <= to < and
+       -7 < -6 from < to <= before comparing 11 with 11 *)
+    \<^assert> (le_proves \<^cterm>\<open>-6::int\<close> \<^cterm>\<open>-6::int\<close> \<^prop>\<open>(-6::int) \<le> -6 \<equiv> True\<close>);
+    \<^assert> (le_proves \<^cterm>\<open>-6::int\<close> \<^cterm>\<open>-7::int\<close> \<^prop>\<open>(-6::int) \<le> -7 \<equiv> False\<close>);
+    \<^assert> (le_proves \<^cterm>\<open>-7::int\<close> \<^cterm>\<open>-6::int\<close> \<^prop>\<open>(-7::int) \<le> -6 \<equiv> True\<close>);
+    \<^assert> (le_proves \<^cterm>\<open>-7::int\<close> \<^cterm>\<open>-7::int\<close> \<^prop>\<open>(-7::int) \<le> -7 \<equiv> True\<close>);
+    \<^assert> (lt_proves \<^cterm>\<open>-6::int\<close> \<^cterm>\<open>-6::int\<close> \<^prop>\<open>(-6::int) < -6 \<equiv> False\<close>);
+    \<^assert> (lt_proves \<^cterm>\<open>-6::int\<close> \<^cterm>\<open>-7::int\<close> \<^prop>\<open>(-6::int) < -7 \<equiv> False\<close>);
+    \<^assert> (lt_proves \<^cterm>\<open>-7::int\<close> \<^cterm>\<open>-6::int\<close> \<^prop>\<open>(-7::int) < -6 \<equiv> True\<close>);
+    \<^assert> (lt_proves \<^cterm>\<open>-7::int\<close> \<^cterm>\<open>-7::int\<close> \<^prop>\<open>(-7::int) < -7 \<equiv> False\<close>);
+
+    (* Comparison of negative with nonnegative numerals *)
+    (* -1 and 0, and -2 (-10 in binary) and 3 (11 in binary) *)
+    \<^assert> (le_proves \<^cterm>\<open>-1::int\<close> \<^cterm>\<open>0::int\<close> \<^prop>\<open>(-1::int) \<le> 0 \<equiv> True\<close>);
+    \<^assert> (le_proves \<^cterm>\<open>0::int\<close> \<^cterm>\<open>-1::int\<close> \<^prop>\<open>(0::int) \<le> -1 \<equiv> False\<close>);
+    \<^assert> (le_proves \<^cterm>\<open>-2::int\<close> \<^cterm>\<open>3::int\<close> \<^prop>\<open>(-2::int) \<le> 3 \<equiv> True\<close>);
+    \<^assert> (le_proves \<^cterm>\<open>3::int\<close> \<^cterm>\<open>-2::int\<close> \<^prop>\<open>(3::int) \<le> -2 \<equiv> False\<close>);
+    \<^assert> (lt_proves \<^cterm>\<open>-1::int\<close> \<^cterm>\<open>0::int\<close> \<^prop>\<open>(-1::int) < 0 \<equiv> True\<close>);
+    \<^assert> (lt_proves \<^cterm>\<open>0::int\<close> \<^cterm>\<open>-1::int\<close> \<^prop>\<open>(0::int) < -1 \<equiv> False\<close>);
+    \<^assert> (lt_proves \<^cterm>\<open>-2::int\<close> \<^cterm>\<open>3::int\<close> \<^prop>\<open>(-2::int) < 3 \<equiv> True\<close>);
+    \<^assert> (lt_proves \<^cterm>\<open>3::int\<close> \<^cterm>\<open>-2::int\<close> \<^prop>\<open>(3::int) < -2 \<equiv> False\<close>)
+  end
+\<close>
+
 instance int :: discrete_linordered_semidom
 proof
   fix k l :: int
