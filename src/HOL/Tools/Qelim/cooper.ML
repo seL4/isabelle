@@ -1,5 +1,6 @@
 (*  Title:      HOL/Tools/Qelim/cooper.ML
     Author:     Amine Chaieb, TU Muenchen
+    Author:     Martin Desharnais-Schäfer, LMU München
 
 Presburger arithmetic by Cooper's algorithm.
 *)
@@ -114,9 +115,83 @@ val [dvd_uminus, dvd_uminus'] = @{thms "uminus_dvd_conv"};
 val eval_ss =
   presburger_ss
   |> Simplifier.simpset_map \<^context>
-    (Simplifier.add_simps @{thms simp_from_to}
-    #> Simplifier.del_simps @{thms insert_iff bex_triv});
-fun eval_conv ctxt = Simplifier.rewrite (put_simpset eval_ss ctxt);
+    (Simplifier.del_simps @{thms insert_iff bex_triv});
+fun eval_simp_conv ctxt = Simplifier.rewrite (put_simpset eval_ss ctxt);
+
+local
+
+val bool_conv =
+  @{lemma
+      "(True \<and> P) \<equiv> P"
+      "(P \<and> True) \<equiv> P"
+      "(False \<and> P) \<equiv> False"
+      "(P \<and> False) \<equiv> False"
+      "(True \<or> P) \<equiv> True"
+      "(P \<or> True) \<equiv> True"
+      "(False \<or> P) \<equiv> P"
+      "(P \<or> False) \<equiv> P"
+      "(\<not> True) \<equiv> False" "(\<not> False) \<equiv> True"
+    by simp_all}
+  |> Conv.rewrs_conv
+  |> Conv.try_conv;
+
+fun discharge_prem_by_eval ctxt th =
+  Thm.implies_elim th
+    (Thm.equal_elim (Thm.symmetric (eval_simp_conv ctxt (Thm.cprem_of th 1))) TrueI);
+
+fun eval_conv ctxt = eval_simp_conv ctxt then_conv expand_conv ctxt
+
+and expand_conv ctxt ct =
+  (case Thm.term_of ct of
+    \<^Const_>\<open>Bex _ for \<^Const_>\<open>atLeastAtMost \<^Type>\<open>int\<close> for i j\<close> _\<close> =>
+      if is_number i andalso is_number j then
+        let
+          val (cS, cP) = Thm.dest_binop ct;
+          val (ci, cj) = Thm.dest_binop cS;
+          val th = \<^instantiate>\<open>A = ct in lemma \<open>A \<equiv> False \<or> A\<close> for A :: bool by simp\<close>;
+          val cL = Thm.dest_arg1 (Thm.rhs_of th);
+        in expand_bex_interval ctxt cL (ci, dest_number i) (cj, dest_number j) cP th end
+      else Conv.all_conv ct
+  | _ $ _ => (Conv.comb_conv (expand_conv ctxt) then_conv bool_conv) ct
+  | _ => Conv.all_conv ct)
+
+(* th: Bex {i0..j} P == L \/ Bex {i..j} P where L (given as cL) is the disjunction of the evaluated
+   instances i0, ..., i - 1; tail-recursive to avoid deep recursion *)
+and expand_bex_interval ctxt cL (ci, i) (cj, j) cP th =
+  if j < i then
+    \<^instantiate>\<open>L = cL and i = ci and j = cj and P = cP in
+      lemma \<open>j < i \<Longrightarrow> L \<or> Bex {i..j} P \<equiv> L\<close>
+        for i j :: int and P :: \<open>int \<Rightarrow> bool\<close>
+      by simp\<close>
+    |> discharge_prem_by_eval ctxt
+    |> Thm.transitive th
+  else
+    let
+      val ck = Numeral.mk_cnumber \<^ctyp>\<open>int\<close> (i + 1);
+      val th' =
+        \<^instantiate>\<open>L = cL and i = ci and j = cj and k = ck and P = cP in
+          lemma \<open>i \<le> j \<Longrightarrow> k = i + 1 \<Longrightarrow> L \<or> Bex {i..j} P \<equiv> (L \<or> P i) \<or> Bex {k..j} P\<close>
+            for i j k :: int and P :: \<open>int \<Rightarrow> bool\<close>
+          by (subst simp_from_to) (simp add: disj_assoc)\<close>
+        |> discharge_prem_by_eval ctxt
+        |> discharge_prem_by_eval ctxt
+        |> Thm.transitive th
+        |> Conv.fconv_rule (Conv.arg_conv (Conv.arg1_conv
+            (Conv.arg_conv (eval_conv ctxt) then_conv bool_conv)));
+      val cL' = Thm.dest_arg1 (Thm.rhs_of th');
+    in
+      (case Thm.term_of cL' of
+        \<^Const_>\<open>True\<close> => Conv.fconv_rule (Conv.arg_conv bool_conv) th'
+      | _ => expand_bex_interval ctxt cL' (ck, i + 1) (cj, j) cP th')
+    end;
+
+in
+
+(* bounded quantification over integer intervals, e.g. EX j:{1..D} from cpmi and cppi in
+   cooperex_conv, expanded one instance at a time *)
+val eval_conv = eval_conv;
+
+end;
 
 (* recognising cterm without moving to terms *)
 
