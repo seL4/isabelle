@@ -548,11 +548,47 @@ val [A_v,B_v] =
 
 val D_v = (("D", 0), \<^typ>\<open>int\<close>);
 
-fun cooperex_conv ctxt vs q =
+(* EX x. P x == P t if x = t is a conjunct of P x; NONE if there is no such conjunct *)
+
+local
+
+(* prj: projection from the theorem for the whole conjunction to the one for ct; it is only applied
+   once an equality is found, so that the search itself does not perform any inferences *)
+fun find_eq_conjunct x prj ct =
+  (case whatis x ct of
+    Eq t => SOME (t, prj)
+  | And (p, q) =>
+      let
+        fun prj1 th = Thm.implies_elim
+          \<^instantiate>\<open>p and q in lemma \<open>p \<and> q \<Longrightarrow> p\<close> by (rule conjunct1)\<close> (prj th);
+        fun prj2 th = Thm.implies_elim
+          \<^instantiate>\<open>p and q in lemma \<open>p \<and> q \<Longrightarrow> q\<close> by (rule conjunct2)\<close> (prj th);
+      in
+        (case find_eq_conjunct x prj1 p of
+          NONE => find_eq_conjunct x prj2 q
+        | res => res)
+      end
+  | _ => NONE);
+
+fun subst_eq_conv ct =
+  let
+    val P = Thm.dest_arg ct;
+    val (x, p) = Thm.dest_abs_global P;
+    fun subst_eq (t, prj) =
+      let val cp = HOLogic.mk_judgment p in
+        Thm.implies_elim
+          \<^instantiate>\<open>P and t in
+            lemma \<open>(\<And>x. P x \<Longrightarrow> x = t) \<Longrightarrow> \<exists>x. P x \<equiv> P t\<close>
+              for P :: \<open>int \<Rightarrow> bool\<close> and t :: int
+            by (rule eq_reflection) blast\<close>
+          (Thm.forall_intr x (Thm.implies_intr cp (prj (Thm.assume cp))))
+      end;
+  in Option.map subst_eq (find_eq_conjunct x I p) end;
+
+fun cooper_conv ctxt vs ct =
 let
 
- val uth = unify ctxt q
- val (x,p) = Thm.dest_abs_global (Thm.dest_arg (Thm.rhs_of uth))
+ val (x,p) = Thm.dest_abs_global (Thm.dest_arg ct)
  val ins = insert (op aconvc)
  fun h t (bacc,aacc,dacc) =
   case (whatis x t) of
@@ -661,9 +697,25 @@ let
        val (inf, nb, pd) = divide_and_conquer (f x dvd inS (abths S)) p
    in [dp, inf, nb, pd] MRS cpth
    end
- val cpth' = Thm.transitive uth (cpth RS eq_reflection)
-in Thm.transitive cpth' ((simp_thms_conv ctxt then_conv eval_conv ctxt) (Thm.rhs_of cpth'))
-end;
+in cpth RS eq_reflection end;
+
+fun elim_conv ctxt vs ct =
+  (case subst_eq_conv ct of
+    SOME th => th
+  | NONE => cooper_conv ctxt vs ct);
+
+in
+
+fun cooperex_conv ctxt vs =
+  unify ctxt then_conv elim_conv ctxt vs then_conv simp_thms_conv ctxt then_conv eval_conv ctxt;
+
+end
+
+val () =
+  let
+    val ct = \<^cterm>\<open>\<exists>x::int. 5 * x = 1 * y + 0 \<and> 1 * x \<noteq> 1 * z + 0\<close>;
+    val th = cooperex_conv \<^context> [\<^term>\<open>y::int\<close>, \<^term>\<open>z::int\<close>] ct;
+  in \<^assert> (Thm.term_of (Thm.rhs_of th) aconv \<^term>\<open>5 dvd y \<and> y \<noteq> 5 * (z::int)\<close>) end;
 
 fun literals_conv bops uops env cv =
  let fun h t =

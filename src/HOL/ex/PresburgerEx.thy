@@ -131,6 +131,38 @@ lemma "\<not> (\<exists>x::int. 2 * x mod 500 = 1)"
   \<comment> \<open>no quick exit: unsatisfiable, all instances of all expansions are evaluated\<close>
   by presburger
 
+text \<open>Equalities: if \<open>x = t\<close> is a conjunct (after normalizing the coefficient of \<open>x\<close>),
+\<open>\<exists>x\<close> is eliminated by substituting \<open>t\<close> for \<open>x\<close>, without expanding the disjunction over \<open>j \<in> {1..D}\<close>.
+With the expansion, each of these examples takes about 30 to 60 seconds (in 2026).
+
+Coprime coefficients are the worst case for the expansion: \<open>D\<close> is a multiple of their least common
+multiple, which is then their product.\<close>
+
+lemma "(\<exists>x::int. 30 * x = y \<and> x \<noteq> z) \<longleftrightarrow> 30 dvd y \<and> y \<noteq> 30 * z"
+  \<comment> \<open>coefficient and disequality\<close>
+  by presburger
+
+lemma "(\<exists>x::int. 20 * x = y \<and> z < x \<and> x < u) \<longleftrightarrow> 20 dvd y \<and> 20 * z < y \<and> y < 20 * u"
+  \<comment> \<open>coefficient and bounds on both sides\<close>
+  by presburger
+
+lemma "(\<exists>x::int. 50 * x = y \<and> 51 * x = z) \<longleftrightarrow> 50 dvd y \<and> 51 * y = 50 * z"
+  \<comment> \<open>two equalities with coprime coefficients\<close>
+  by presburger
+
+lemma "(\<exists>x::int. x \<noteq> z \<and> 30 dvd x \<and> x + w = y) \<longleftrightarrow> y \<noteq> z + w \<and> 30 dvd y - w"
+  \<comment> \<open>divisor of a \<^const>\<open>dvd\<close> atom, no coefficient\<close>
+  by presburger
+
+lemma "(\<forall>x::int. 30 * x = y \<longrightarrow> x = z) \<longleftrightarrow> (30 dvd y \<longrightarrow> y = 30 * z)"
+  \<comment> \<open>universal quantifier, equality as premise\<close>
+  by presburger
+
+lemma "(\<exists>x y::int. 11 * x = y + w \<and> 2 * y = z \<and> x \<noteq> u) \<longleftrightarrow>
+    2 dvd z \<and> 22 dvd z + 2 * w \<and> z + 2 * w \<noteq> 22 * u"
+  \<comment> \<open>nested quantifiers, one equality for each of them, coprime coefficients\<close>
+  by presburger
+
 text\<open>This following theorem proves that all solutions to the
 recurrence relation $x_{i+2} = |x_{i+1}| - x_i$ are periodic with
 period 9.  The example was brought to our attention by John
