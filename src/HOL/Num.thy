@@ -1565,6 +1565,8 @@ lemma numeral_num_of_nat_unfold:
 end
 
 
+ML_file \<open>Tools/numeral_conv.ML\<close>
+
 hide_const (open) One Bit0 Bit1 BitM inc pow sqr sub dbl dbl_inc dbl_dec
 
 end

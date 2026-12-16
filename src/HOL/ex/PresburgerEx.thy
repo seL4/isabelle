@@ -91,6 +91,46 @@ theorem "~ (\<forall>j (i::int). j \<le> i --> (\<exists>x y. 0 \<le> x & 0 \<le
 theorem "(\<exists>m::nat. n = 2 * m) --> (n + 1) div 2 = n div 2"
   by presburger
 
+text \<open>Large divisors: Cooper's algorithm eliminates \<open>\<exists>x\<close> by a finite disjunction over
+\<open>j \<in> {1..D}\<close> (see theorems @{thm [source] cpmi} and @{thm [source] cppi}), where \<open>D\<close> is
+the least common multiple of the divisors of \<^const>\<open>dvd\<close> atoms and of the coefficients of \<open>x\<close>.
+Since \<open>D\<close> can be large (500 or 1000 below), the disjunction must be expanded in time linear
+in \<open>D\<close>; these examples guard against a quadratic expansion.
+
+The expansion starts at \<open>j = 1\<close> and stops at the first instance that evaluates to
+\<^const>\<open>True\<close>. Such a quick exit is only possible if the formula is satisfiable; if it is
+unsatisfiable (e.g., the negation of a valid formula), all \<open>D\<close> instances must be evaluated.\<close>
+
+text \<open>Divisors of \<^const>\<open>dvd\<close> atoms:\<close>
+
+lemma "\<exists>x::int. 500 dvd x + 499"
+  \<comment> \<open>quick exit: the witness \<open>x = 1\<close> is the first instance\<close>
+  by presburger
+
+lemma "\<not> (\<exists>x::int. 1000 dvd 2 * x + 1)"
+  \<comment> \<open>no quick exit: unsatisfiable, every instance is \<^const>\<open>False\<close>\<close>
+  by presburger
+
+text \<open>Coefficients of \<open>x\<close> (normalizing \<open>500 * x\<close> to \<open>x'\<close> adds the atom \<open>500 dvd x'\<close>):\<close>
+
+lemma "\<exists>x::int. 500 * x = 1000"
+  \<comment> \<open>no expansion: simplification removes the bounded quantifier before expanding it\<close>
+  by presburger
+
+lemma "\<not> (\<exists>x::int. 1 < 500 * x \<and> 500 * x < 500)"
+  \<comment> \<open>no quick exit: unsatisfiable, every instance is \<^const>\<open>False\<close>\<close>
+  by presburger
+
+text \<open>Divisors of \<^const>\<open>modulo\<close> (splitting \<open>x mod 500\<close> introduces \<open>x = 500 * q + r\<close>):\<close>
+
+lemma "\<exists>x::nat. x mod 500 = 1"
+  \<comment> \<open>quick exit in one of the expansions: its first instance is \<^const>\<open>True\<close>\<close>
+  by presburger
+
+lemma "\<not> (\<exists>x::int. 2 * x mod 500 = 1)"
+  \<comment> \<open>no quick exit: unsatisfiable, all instances of all expansions are evaluated\<close>
+  by presburger
+
 text\<open>This following theorem proves that all solutions to the
 recurrence relation $x_{i+2} = |x_{i+1}| - x_i$ are periodic with
 period 9.  The example was brought to our attention by John
