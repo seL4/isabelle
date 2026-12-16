@@ -113,11 +113,9 @@ object Hugo {
           " -t " + Bash.string(theme) +
           " -s " + File.bash_platform_path(dir.absolute) +
           " -d " + File.bash_platform_path(out_dir.absolute)
-      val res =  Isabelle_System.bash(script, progress_stdout = progress.echo(_, verbose = true))
-      if (!res.ok) {
-        if (!progress.verbose) progress.echo_error_message(cat_lines(res.out_lines))
-        error("Building hugo project failed")
-      }
+      Isabelle_System.bash(script,
+        progress_stdout = progress.echo(_, verbose = true),
+        progress_stderr = progress.echo_error_message(_)).check
     }
   }
 }

@@ -22,14 +22,14 @@ object Component_Hugo {
 
   val platforms: List[Download_Platform] =
     List(
-      Download_Platform("x86_64-darwin", "hugo_extended_{V}_darwin-universal.tar.gz"),
+      Download_Platform("x86_64-darwin", "hugo_extended_{V}_darwin-universal.pkg"),
       Download_Platform("x86_64-linux", "hugo_extended_{V}_linux-amd64.tar.gz"))
 
 
   /* build hugo */
 
   val default_url = "https://github.com/gohugoio/hugo/releases/download"
-  val default_version = "0.152.0"
+  val default_version = "0.169.0"
 
   def component_hugo(
     base_url: String = default_url,
@@ -37,6 +37,11 @@ object Component_Hugo {
     target_dir: Path = Path.current,
     progress: Progress = new Progress
   ): Unit = {
+    Isabelle_System.require_command("xar")
+    Isabelle_System.require_command("gzip")
+    Isabelle_System.require_command("cpio")
+
+
     /* component */
 
     val component = "hugo-" + version
@@ -62,10 +67,19 @@ object Component_Hugo {
           val archive_file = download_dir + Path.basic(name)
 
           Isabelle_System.download_file(download, archive_file, progress = progress)
-          Isabelle_System.extract(archive_file, tmp_dir)
+
+          if (archive_file.get_ext == "pkg") {
+            Isabelle_System.bash(
+              "xar -xf " + File.bash_path(archive_file) + " Payload", cwd = tmp_dir).check
+            Isabelle_System.bash("gzip -dc Payload | cpio -i", cwd = tmp_dir).check
+          }
+          else Isabelle_System.extract(archive_file, tmp_dir)
+
           Isabelle_System.move_file(tmp_dir + exe, platform_dir)
-          Isabelle_System.move_file(tmp_dir + Path.basic("LICENSE"), component_dir.LICENSE)
           File.set_executable(platform_dir + exe)
+
+          val license = tmp_dir + Path.basic("LICENSE")
+          if (license.is_file) Isabelle_System.move_file(license, component_dir.LICENSE)
         }
       }
     }
