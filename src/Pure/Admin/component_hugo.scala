@@ -31,7 +31,7 @@ object Component_Hugo {
   val default_url = "https://github.com/gohugoio/hugo/releases/download"
   val default_version = "0.152.0"
 
-  def build_hugo(
+  def component_hugo(
     base_url: String = default_url,
     version: String = default_version,
     target_dir: Path = Path.current,
@@ -118,7 +118,7 @@ Usage: isabelle component_hugo [OPTIONS]
 
         val progress = new Console_Progress()
 
-        build_hugo(base_url = base_url, version = version, target_dir = target_dir,
+        component_hugo(base_url = base_url, version = version, target_dir = target_dir,
           progress = progress)
     })
 }
