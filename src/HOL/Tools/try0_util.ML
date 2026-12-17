@@ -160,16 +160,21 @@ fun apply_raw_named_method (name : string) all_goals (facts_config: facts_config
 
     val (method_args, usings) = mk_method_args_and_usings ctxt facts_config facts
 
-    val text =
-      name ^ method_args
-      |> parse_method ctxt
-      |> Method.method_cmd ctxt
-      |> Method.Basic
-      |> (fn m => Method.Combinator (Method.no_combinator_info, Method.Select_Goals 1, [m]))
-
-    val apply =
-      Proof.using [Attrib.eval_thms ctxt usings |> map (rpair [] o single)]
-      #> Proof.refine text #> Seq.filter_results
+    (* parse and apply under the timeout of run_tac *)
+    fun apply st =
+      let
+        val text =
+          name ^ method_args
+          |> parse_method ctxt
+          |> Method.method_cmd (Config.put Method.closure false ctxt)
+          |> Method.Basic
+          |> (fn m => Method.Combinator (Method.no_combinator_info, Method.Select_Goals 1, [m]))
+      in
+        st
+        |> Proof.using [map (rpair [] o single) (Attrib.eval_thms ctxt usings)]
+        |> Proof.refine text
+        |> Seq.filter_results
+      end
     val num_before = num_goals state
     val multiple_goals = all_goals andalso num_before > 1
     val (time, st') = apply_recursive multiple_goals Time.zeroTime timeout_opt apply state
