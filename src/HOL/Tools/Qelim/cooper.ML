@@ -140,7 +140,7 @@ val int_plus1_conv = Numeral_Conv.plus1_conv \<^ctyp>\<open>int\<close>;
 
 fun is_nonneg_number t = (case perhaps_number t of SOME n => n >= 0 | NONE => false);
 
-fun eval_conv ctxt = eval_simp_conv ctxt then_conv expand_conv ctxt
+fun expand_eval_conv ctxt = eval_simp_conv ctxt then_conv expand_conv ctxt
 
 and expand_conv ctxt ct =
   (case Thm.term_of ct of
@@ -185,7 +185,7 @@ and expand_bex_interval ctxt cL ci cj cP th =
               plus1
             |> Thm.transitive th
             |> Conv.fconv_rule (Conv.arg_conv (Conv.arg1_conv
-                (Conv.arg_conv (eval_conv ctxt) then_conv bool_conv)));
+                (Conv.arg_conv (expand_eval_conv ctxt) then_conv bool_conv)));
           val cL' = Thm.dest_arg1 (Thm.rhs_of th');
         in
           (case Thm.term_of cL' of
@@ -194,11 +194,57 @@ and expand_bex_interval ctxt cL ci cj cP th =
         end)
   end;
 
+(* Normalize a disjunction such that it is nested to the right: The expansion of bounded quantifiers
+   nests it to the left, and the simplifier would take quadratic time to normalize it. Moving the
+   disjuncts one by one from left to right, starting with the last one, takes a linear number of
+   steps; tail-recursive to avoid deep recursion. *)
+
+(* th: A == l \/ r; split r until it is not a disjunction anymore *)
+fun split_disj th =
+  let val rhs = Thm.rhs_of th in
+    (case Thm.term_of rhs of
+      \<^Const_>\<open>HOL.disj for _ \<open>\<^Const_>\<open>HOL.disj for _ _\<close>\<close>\<close> =>
+        let
+          val (p, cqr) = Thm.dest_binop rhs;
+          val (q, r) = Thm.dest_binop cqr;
+        in
+          split_disj (Thm.transitive th
+            \<^instantiate>\<open>p and q and r in lemma \<open>p \<or> (q \<or> r) \<equiv> (p \<or> q) \<or> r\<close> by simp\<close>)
+        end
+    | _ => th)
+  end;
+
+(* th: A == l \/ r where r is already normalized; move the disjuncts of l to r, last one first *)
+fun shift_disj th =
+  let val rhs = Thm.rhs_of th in
+    (case Thm.term_of rhs of
+      \<^Const_>\<open>HOL.disj for \<open>\<^Const_>\<open>HOL.disj for _ q\<close>\<close> _\<close> =>
+        let
+          val (cpq, r) = Thm.dest_binop rhs;
+          val (p, cq) = Thm.dest_binop cpq;
+        in
+          (case q of
+            \<^Const_>\<open>HOL.disj for _ _\<close> =>
+              let val (q1, q2) = Thm.dest_binop cq in
+                shift_disj (Thm.transitive th
+                  \<^instantiate>\<open>p and q1 and q2 and r in
+                    lemma \<open>(p \<or> (q1 \<or> q2)) \<or> r \<equiv> ((p \<or> q1) \<or> q2) \<or> r\<close> by simp\<close>)
+              end
+          | _ =>
+              shift_disj (Thm.transitive th
+                \<^instantiate>\<open>p and q = cq and r in
+                  lemma \<open>(p \<or> q) \<or> r \<equiv> p \<or> (q \<or> r)\<close> by simp\<close>))
+        end
+    | _ => th)
+  end;
+
+fun disj_assoc_conv ct = shift_disj (split_disj (Thm.reflexive ct));
+
 in
 
 (* bounded quantification over integer intervals, e.g. EX j:{1..D} from cpmi and cppi in
    cooperex_conv, expanded one instance at a time *)
-val eval_conv = eval_conv;
+fun eval_conv ctxt = expand_eval_conv ctxt then_conv disj_assoc_conv;
 
 end;
 

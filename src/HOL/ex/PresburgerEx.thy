@@ -163,6 +163,14 @@ lemma "(\<exists>x y::int. 11 * x = y + w \<and> 2 * y = z \<and> x \<noteq> u) 
   \<comment> \<open>nested quantifiers, one equality for each of them, coprime coefficients\<close>
   by presburger
 
+text \<open>Long disjunctions: eliminating a quantifier can yield a long chain of disjunctions, which is
+simplified later on. The simplifier rewrites such a chain to be nested to the right, which takes at
+least quadratic time if it is nested to the left. The chain should therefore already be nested to the
+right before it reaches the simplifier; otherwise, this example takes over 30 seconds (in 2026).\<close>
+
+lemma "\<exists>y::int. \<forall>x::int. 500 dvd x \<and> z < x \<and> x < w \<longrightarrow> x < y"
+  by presburger
+
 text\<open>This following theorem proves that all solutions to the
 recurrence relation $x_{i+2} = |x_{i+1}| - x_i$ are periodic with
 period 9.  The example was brought to our attention by John
